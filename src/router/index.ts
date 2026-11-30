@@ -766,7 +766,11 @@ router.beforeEach((to, from, next) => {
     console.info('[router/index] Route blocked, feature disabled:', featureGetter, to.path)
     useViewsStore().setView(ViewUserCollectionDisabled)
     // on first load there is nowhere to go back to
-    next(from.name ? false : { name: 'home', replace: true })
+    if (from.name) {
+      next(false)
+    } else {
+      next({ name: 'home', replace: true })
+    }
     return
   }
   next()
