@@ -15,15 +15,39 @@
         "
       />
     </template>
+    <template v-else-if="showPlanAccessInfo">
+      <button class="btn btn-link small" @click="isPlanInfoModalVisible = true">
+        {{ $t('noAccessPlan') }}
+      </button>
+      <Teleport to="body">
+        <InfoModal
+          :isVisible="isPlanInfoModalVisible"
+          :modal-title="$t('planInfoModalTitle')"
+          dialogClass="modal-md modal-dialog-centered"
+          @dismiss="isPlanInfoModalVisible = false"
+        >
+          <p class="m-0">
+            {{ $t('planInfoModalDescription') }}
+          </p>
+          <p v-if="featuresStore.isViewPlansEnabled" class="mt-3 mb-0">
+            <LinkToModal :view="ViewChangePlanRequest" @click="isPlanInfoModalVisible = false">
+              {{ $t('planInfoModalChangePlan') }}
+            </LinkToModal>
+          </p>
+        </InfoModal>
+      </Teleport>
+    </template>
   </div>
 </template>
 <script setup lang="ts">
 import { useFeaturesStore } from '@/stores/features'
 import { useUserStore } from '@/stores/user'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import ContentItemAccessButton from './ContentItemAccessButton.vue'
 import ContentItemAccessDimensions from './ContentItemAccessDimensions.vue'
-import { MaxPlanBitPosition } from '@/constants'
+import InfoModal from './InfoModal.vue'
+import LinkToModal from './LinkToModal.vue'
+import { MaxPlanBitPosition, ViewChangePlanRequest } from '@/constants'
 import {
   useContentItemAccess,
   type ContentItemAccessSource
@@ -96,6 +120,28 @@ const contentItemRequiresSpecialMembershipAccess = computed<boolean>(() => {
   )
 })
 
+/**
+ * True when the content item is protected by plan-level access, i.e. it has
+ * any access bit set.
+ */
+const contentItemRequiresPlanLevelAccess = computed<boolean>(() => {
+  return (
+    contentItemBitmapsAsBigInts.value.explore > 0n ||
+    contentItemBitmapsAsBigInts.value.transcript > 0n ||
+    (contentItemBitmapsAsBigInts.value.facsimile ?? 0n) > 0n
+  )
+})
+
+/** Show "no access" with an explanation when the user's plan does not grant full access. */
+const showPlanAccessInfo = computed<boolean>(
+  () =>
+    isLoggedIn.value &&
+    contentItemRequiresPlanLevelAccess.value &&
+    !contentItemRequiresSpecialMembershipAccess.value &&
+    accessLevel.value < FullAccessLevel
+)
+const isPlanInfoModalVisible = ref(false)
+
 const accessTranslationKey = computed(() => {
   let key = 'no_access'
   if (accessLevel.value === FullAccessLevel) {
@@ -124,6 +170,10 @@ const accessDescriptionTranslationKey = computed(() => {
 <i18n lang="json">
 {
   "en": {
+    "noAccessPlan": "No access",
+    "planInfoModalTitle": "Access to this content item",
+    "planInfoModalDescription": "Your current user plan does not give you full access to this content item. Access to this content depends on the plan you are subscribed to.",
+    "planInfoModalChangePlan": "Request a change of plan",
     "full_access": "Web App & Datalab access",
     "full_access_description": "Your current user plan provides access to all elements of this content item - metadata, digital surrogate, semantic enrichments, and transcript - in the Web App. In the Datalab, you can access and export all elements except the digital surrogate.",
     "full_access_guest": "Web App access (Public Domain)",

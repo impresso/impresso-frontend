@@ -88,6 +88,8 @@ export const AvailablePlansWithLabels = [
 ]
 
 export const InstitutionalAccessGroup = 'institutions-access'
+// Temporary: users in this group get the special membership requests feature.
+export const SpecialMembershipRequestsEnabledGroup = 'special-membership-requests-enabled'
 
 export const ViewTermsOfUse = 'terms-of-use'
 export const ViewChangePlanRequest = 'change-plan-request'
