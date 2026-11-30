@@ -100,18 +100,28 @@
             >
               <BDropdownItem
                 v-if="selectedItems.length > 0"
-                @click="showModal('nameSelectionCollection')"
+                @click="showCollectionModal('nameSelectionCollection')"
               >
                 <span class="dripicons-checklist pr-1"></span>
-                {{ $t('add_n_to_collection', selectedItems.length) }}
+                <span
+                  :class="{
+                    'text-decoration-line-through': !featuresStore.isUserCollectionEnabled
+                  }"
+                  >{{ $t('add_n_to_collection', selectedItems.length) }}</span
+                >
               </BDropdownItem>
               <BDropdownItem v-if="selectedItems.length > 0" @click="exportSelectedCsv">
                 <span class="dripicons-export pr-1"></span>
                 {{ $t('selected_export_csv') }}
               </BDropdownItem>
-              <BDropdownItem @click="showModal('nameCollection')">
+              <BDropdownItem @click="showCollectionModal('nameCollection')">
                 <span class="dripicons-archive pr-1"></span>
-                {{ $t('query_add_to_collection') }}
+                <span
+                  :class="{
+                    'text-decoration-line-through': !featuresStore.isUserCollectionEnabled
+                  }"
+                  >{{ $t('query_add_to_collection') }}</span
+                >
               </BDropdownItem>
               <BDropdownItem @click="exportQueryCsv">
                 <span class="dripicons-export pr-1"></span>
@@ -330,7 +340,8 @@ import { useFeaturesStore } from '@/stores/features'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useSearchQueriesStore } from '@/stores/searchQueries'
 import { useUserStore } from '@/stores/user'
-import { DatalabPublicApiUrl } from '@/constants'
+import { DatalabPublicApiUrl, ViewUserCollectionDisabled } from '@/constants'
+import { useViewsStore } from '@/stores/views'
 import { includes } from '@/util/fn'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import type { FacetType, Filter, Facet } from '@/models'
@@ -554,6 +565,13 @@ const facets = computed(() => [
 const isModalVisible = (name: string) => visibleModal.value === name
 const showModal = (name: string) => {
   visibleModal.value = name
+}
+const showCollectionModal = (name: string) => {
+  if (!featuresStore.isUserCollectionEnabled) {
+    useViewsStore().setView(ViewUserCollectionDisabled)
+    return
+  }
+  showModal(name)
 }
 const hideModal = (name: string | undefined = undefined) => {
   visibleModal.value = name

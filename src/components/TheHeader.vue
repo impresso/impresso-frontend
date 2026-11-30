@@ -88,7 +88,17 @@
           :to="getRouteWithSearchQuery({ name: 'collections' })"
           :active="$route.path.indexOf('/collections') === 0"
         >
-          <span>{{ $t('collections') }}</span>
+          <span :class="{ 'text-decoration-line-through': !userCollectionEnabled }">{{
+            $t('collections')
+          }}</span>
+          <InfoButton
+            v-if="!userCollectionEnabled"
+            name="user-collection-disabled"
+            :defaultContent="$t('collectionsDisabledInfo')"
+            placement="bottom"
+            teleport
+            class="ml-1"
+          />
         </b-nav-item>
 
         <!-- <b-nav-item :to="getRouteWithSearchQuery({ name: 'topics' })" active-class="active">
@@ -269,6 +279,7 @@ const errorMessages = computed<ErrorMessage[]>(() => {
 const showAlert = computed(() => errorMessages.value.length > 0)
 const connectivityStatus = computed(() => notificationsStore.connectivityStatus)
 const textReuseEnabled = computed(() => featuresStore.isTextReuseEnabled)
+const userCollectionEnabled = computed(() => featuresStore.isUserCollectionEnabled)
 
 function getRouteWithSearchQuery(
   routeParams: RouteLocationRaw,
@@ -610,6 +621,7 @@ watch(
     "logout": "Logout",
     "dashboard": "Dashboard",
     "collections": "Collections",
+    "collectionsDisabledInfo": "Collections are temporarily unavailable. This feature will be back soon.",
     "profile": "Profile",
     "label_home": "Home",
     "label_data_access": "Data Access",

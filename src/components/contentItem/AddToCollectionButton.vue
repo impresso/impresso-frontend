@@ -1,6 +1,14 @@
 <template>
+  <button
+    v-if="!featuresStore.isUserCollectionEnabled"
+    type="button"
+    class="btn btn-sm btn-outline-secondary"
+    @click="viewsStore.setView(ViewUserCollectionDisabled)"
+  >
+    <span class="text-decoration-line-through">{{ $t('actions.addToCollection') }}</span>
+  </button>
   <CollectionAddTo
-    v-if="props.contentItem"
+    v-else-if="props.contentItem"
     right
     :items="items"
     :text="$t('actions.addToCollection')"
@@ -23,8 +31,13 @@ import WithTooltip from '@/components/base/WithTooltip.vue'
 import CollectionAddTo from '@/components/modules/CollectionAddTo.vue'
 import type { ItemWithCollections } from '@/components/modules/CollectionAddToList.vue'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
+import { ViewUserCollectionDisabled } from '@/constants'
+import { useFeaturesStore } from '@/stores/features'
+import { useViewsStore } from '@/stores/views'
 
 const props = defineProps<{ contentItem: ContentItem | null }>()
+const featuresStore = useFeaturesStore()
+const viewsStore = useViewsStore()
 
 const items = computed<ItemWithCollections[]>(() => {
   const item = props.contentItem
