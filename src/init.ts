@@ -23,7 +23,8 @@ const DefaultImpressoFeatures = {
   textReuse: { enabled: true },
   viewPlans: { enabled: true },
   specialMemberships: { enabled: true },
-  specialMembershipRequests: { enabled: false }
+  specialMembershipRequests: { enabled: false },
+  enableUserCollection: { enabled: true }
 } satisfies Features
 
 type ApiVersion = {

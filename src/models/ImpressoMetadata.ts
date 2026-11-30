@@ -58,6 +58,10 @@ export interface ImpressoFeatures {
   specialMembershipRequests?: {
     enabled: boolean
   }
+  /** User collections feature configuration (enabled by default) */
+  enableUserCollection?: {
+    enabled: boolean
+  }
 }
 
 /**

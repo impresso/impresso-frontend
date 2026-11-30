@@ -19,7 +19,8 @@ import { useUserStore } from '@/stores/user'
 import { useViewsStore } from '@/stores/views'
 import { useNotificationsStore } from '@/stores/notifications'
 import { AnalyticsObject } from '@/plugins/analytics'
-import { Views, WebAppBaseUrl } from '@/constants'
+import { Views, ViewUserCollectionDisabled, WebAppBaseUrl } from '@/constants'
+import { useFeaturesStore } from '@/stores/features'
 import { Routes } from '@/router/routes'
 
 console.debug('[router] Router with BASE_URL set to:', WebAppBaseUrl)
@@ -236,6 +237,9 @@ const router = createRouter({
     {
       path: '/collections',
       component: () => import('@/pages/Collections.vue'),
+      meta: {
+        requiresFeature: 'isUserCollectionEnabled'
+      },
       children: [
         {
           path: '',
@@ -754,6 +758,19 @@ router.beforeEach(
     }
   }
 )
+
+router.beforeEach((to, from, next) => {
+  // Block routes whose feature is disabled and explain why in an info modal.
+  const featureGetter = to.meta.requiresFeature as 'isUserCollectionEnabled' | undefined
+  if (featureGetter && !useFeaturesStore()[featureGetter]) {
+    console.info('[router/index] Route blocked, feature disabled:', featureGetter, to.path)
+    useViewsStore().setView(ViewUserCollectionDisabled)
+    // on first load there is nowhere to go back to
+    next(from.name ? false : { name: 'home', replace: true })
+    return
+  }
+  next()
+})
 
 router.beforeEach((to, from, next) => {
   const pathWithPrefix = String(WebAppBaseUrl + to.path).replace(/\/+/g, '/')

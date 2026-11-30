@@ -13,7 +13,11 @@
     <!-- generic message Modal -->
     <InfoModal
       :isVisible="
-        [ViewChangePasswordSuccess, ViewCreateSpecialMembershipRequestSuccess].includes(view as any)
+        [
+          ViewChangePasswordSuccess,
+          ViewCreateSpecialMembershipRequestSuccess,
+          ViewUserCollectionDisabled
+        ].includes(view as any)
       "
       :modalTitle="$t('view_' + view + '_modalTitle')"
       :title="$t('view_' + view + '_title')"
@@ -145,7 +149,8 @@ import {
   PlanNone,
   ViewSpecialMembership,
   ViewCreateSpecialMembershipRequest,
-  ViewCreateSpecialMembershipRequestSuccess
+  ViewCreateSpecialMembershipRequestSuccess,
+  ViewUserCollectionDisabled
 } from '@/constants'
 import { useViewsStore } from '@/stores/views'
 import { feedback as feedbackService } from '@/services'
@@ -273,6 +278,9 @@ watch(
     "view_create-special-membership-request-success_modalTitle": "Special Membership Request Submitted",
     "view_create-special-membership-request-success_title": "Special Membership request submitted successfully",
     "view_create-special-membership-request-success_content": "Your special membership access request has been submitted successfully. We will notify you via email once your request has been processed.",
+    "view_user-collection-disabled_modalTitle": "Collections unavailable",
+    "view_user-collection-disabled_title": "Collections are temporarily unavailable",
+    "view_user-collection-disabled_content": "The collections feature is temporarily disabled while we work on it. It will be back soon.",
     "corpusCatalogueModalTitle": "Impresso Corpus Catalogue"
   }
 }
