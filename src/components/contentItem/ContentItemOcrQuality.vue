@@ -52,12 +52,16 @@ const props = withDefaults(defineProps<ContentItemOcrQualityProps>(), {
   placement: 'left'
 })
 
-const ocrQualityText = {
-  good: 'Good OCR quality',
-  medium: 'Medium OCR quality',
-  bad: 'Bad OCR quality',
-  unknown: 'Unknown OCR quality'
-}
+const recognitionType = computed(() =>
+  props.contentItem.meta?.sourceMedium === 'audio' ? 'ASR' : 'OCR'
+)
+
+const qualityText = computed(() => ({
+  good: `Good ${recognitionType.value} quality`,
+  medium: `Medium ${recognitionType.value} quality`,
+  bad: `Bad ${recognitionType.value} quality`,
+  unknown: `Unknown ${recognitionType.value} quality`
+}))
 
 // Helper function to interpolate hues linearly between two points
 const interpolateHue = (
@@ -80,7 +84,7 @@ const ocrQualityInfo = computed(() => {
       key: 'unknown',
       color: 'hsl(0, 0%, 50%)', // Gray
       textColor: 'hsl(0, 0%, 100%)', // White text for contrast
-      text: ocrQualityText.unknown
+      text: qualityText.value.unknown
     }
   }
 
@@ -106,7 +110,7 @@ const ocrQualityInfo = computed(() => {
     key,
     color: `hsla(${hue}, 85%, 40%, 0.6)`, // Using fixed saturation & lightness for accessible contrast
     textColor: 'inherit',
-    text: ocrQualityText[key]
+    text: qualityText.value[key]
   }
 })
 </script>
@@ -118,7 +122,11 @@ const ocrQualityInfo = computed(() => {
     "Good OCR quality": "Good OCR quality: <br/>{rating}",
     "Medium OCR quality": "Medium OCR quality: <br/>{rating}",
     "Bad OCR quality": "Bad OCR quality: <br/>{rating}",
-    "Unknown OCR quality": "Unknown OCR quality: <br/>{rating}"
+    "Unknown OCR quality": "Unknown OCR quality: <br/>{rating}",
+    "Good ASR quality": "Good ASR quality: <br/>{rating}",
+    "Medium ASR quality": "Medium ASR quality: <br/>{rating}",
+    "Bad ASR quality": "Bad ASR quality: <br/>{rating}",
+    "Unknown ASR quality": "Unknown ASR quality: <br/>{rating}"
   }
 }
 </i18n>

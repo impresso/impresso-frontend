@@ -83,7 +83,8 @@ export default {
       },
       copyright: {
         in_cpy: 'in copyright',
-        pbl: 'public domain'
+        pbl: 'public domain',
+        unk: 'unknown'
       },
       dataDomain: {
         prt: 'private',
