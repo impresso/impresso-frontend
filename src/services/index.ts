@@ -198,6 +198,7 @@ export const getSearchFacetsService = (index: string) => {
   }
 }
 export const tableOfContents = app.service('table-of-contents')
+export const searchQueries = app.service('search-queries')
 export const searchQueriesComparison = app.service('search-queries-comparison')
 export const errorCollector = app.service('errors-collector')
 export const me = app.service('me')

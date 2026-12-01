@@ -62,6 +62,10 @@ export interface ImpressoFeatures {
   enableUserCollection?: {
     enabled: boolean
   }
+  /** Save search query feature configuration (disabled by default) */
+  enableSaveSearchQuery?: {
+    enabled: boolean
+  }
 }
 
 /**

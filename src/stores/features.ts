@@ -19,7 +19,8 @@ export const FeatureKeys: FeatureKey[] = [
   'viewPlans',
   'specialMemberships',
   'specialMembershipRequests',
-  'enableUserCollection'
+  'enableUserCollection',
+  'enableSaveSearchQuery'
 ]
 
 /**
@@ -50,6 +51,10 @@ export const useFeaturesStore = defineStore('features', () => {
   const isUserCollectionEnabled = computed(
     () => features.value?.enableUserCollection?.enabled ?? true
   )
+  /** True when users can save a search query. Disabled unless explicitly enabled. */
+  const isSaveSearchQueryEnabled = computed(
+    () => features.value?.enableSaveSearchQuery?.enabled ?? false
+  )
 
   /**
    * Replace the feature flags. Exposed so the init sequence can push the values
@@ -74,6 +79,7 @@ export const useFeaturesStore = defineStore('features', () => {
     isSpecialMembershipsEnabled,
     isSpecialMembershipRequestsEnabled,
     isUserCollectionEnabled,
+    isSaveSearchQueryEnabled,
     setFeatures
   }
 })

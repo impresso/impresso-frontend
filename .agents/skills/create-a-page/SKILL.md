@@ -105,6 +105,15 @@ If the new page should present the same content/behaviour as an existing modal, 
 
 See `src/components/PlansModal.vue` + `src/components/modules/PlansContent.vue` + `src/pages/Plans.vue` for a worked example.
 
+## Pages that list items: use `i-layout`
+
+When a page lists items (from a Feathers `find` service) and shows a selected item or sub-routes next to the list, do **not** hand-roll the layout. Use `<i-layout>` / `<i-layout-section>` with `ListOfFindResponseItems`, following `src/pages/ContentItemPage.vue` as the blueprint:
+
+- `<i-layout-section width="380px">` is the sidebar: put `ListOfFindResponseItems` in it (`:service`, `:params`, `items-class="p-0"`, a `#header="{ total, isLoading }"` slot and a `#default="{ items }"` slot for the rows). Highlight the selected row with `border-dark`.
+- `<i-layout-section main>` is the main column: a `#header` slot with the nav-pills for nested routes, then `<router-view>` inside `<div class="container ml-0 pb-4 pr-5">`.
+- Register the services in `src/services/index.ts` and import them from `@/services`.
+- Worked example: `src/pages/SearchQueriesPage.vue` (list of search queries, children `inspect`, `compare` and `:query_id`).
+
 ## Conventions to respect
 
 - Use the `@/` Vite alias for project imports.

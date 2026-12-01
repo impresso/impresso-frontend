@@ -167,5 +167,23 @@ export const Routes = {
   searchNgrams: {
     path: '/search/ngrams',
     name: 'searchNgrams'
+  },
+  searchQueries: {
+    path: '/search-queries',
+    name: 'searchQueries',
+    children: {
+      inspect: {
+        path: 'inspect',
+        name: 'searchQueriesInspect'
+      },
+      compare: {
+        path: 'compare',
+        name: 'searchQueriesCompare'
+      },
+      query: {
+        path: ':query_id',
+        name: 'searchQueriesQuery'
+      }
+    }
   }
 } as const

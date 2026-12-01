@@ -123,6 +123,19 @@
                   >{{ $t('query_add_to_collection') }}</span
                 >
               </BDropdownItem>
+              <BDropdownItem
+                v-if="featuresStore.isSaveSearchQueryEnabled"
+                @click="showModal('saveSearchQuery')"
+              >
+                <Icon
+                  name="bookmark"
+                  :stroke-width="1.5"
+                  :width="16"
+                  :height="16"
+                  class="mr-1 align-text-top"
+                />
+                {{ $t('query_save') }}
+              </BDropdownItem>
               <BDropdownItem @click="exportQueryCsv">
                 <span class="dripicons-export pr-1"></span>
                 {{ $t('query_export_csv') }}
@@ -190,6 +203,20 @@
             ? $t('collectionDescription', { inputDescription: searchQueryDescription })
             : inputDescription
         }"
+      />
+
+      <SaveSearchQueryModal
+        :show="visibleModal === 'saveSearchQuery'"
+        :filters="filters"
+        :count-items="paginationTotalRows"
+        :initial-payload="{ name: '', description: searchQueryDescription ?? '' }"
+        @dismiss="hideModal()"
+        @success="
+          handleCreateCollectionModalSuccess(
+            $t('query_save_success_title'),
+            $t('query_save_success_message')
+          )
+        "
       />
 
       <InfoModal
@@ -315,6 +342,8 @@ import InfoModal from '@/components/InfoModal.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 import CreateCollectionModal from '@/components/CreateCollectionModal.vue'
+import SaveSearchQueryModal from '@/components/modals/SaveSearchQueryModal.vue'
+import Icon from '@/components/base/Icon.vue'
 import CopyToDatalabButton from '@/components/modules/datalab/CopyToDatalabButton.vue'
 import AudioContentItem from '@/components/audio/AudioContentItem.vue'
 import AddContentItemToSearchButton from '@/components/contentItem/AddContentItemToSearchButton.vue'
@@ -849,6 +878,9 @@ onBeforeUnmount(() => {
     "Collection_Description": "Collection Description",
     "query_export": "Export result list as ...",
     "query_export_csv": "Export result list as CSV",
+    "query_save": "Save search query",
+    "query_save_success_title": "Search query saved",
+    "query_save_success_message": "Your search query has been saved.",
     "selected_export_csv": "Export selected items as CSV",
     "Based on search query with": "Based on search query with",
     "collectionDescription": "Based on search query: {inputDescription}"

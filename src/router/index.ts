@@ -680,6 +680,32 @@ const router = createRouter({
       ]
     },
     {
+      path: Routes.searchQueries.path,
+      name: Routes.searchQueries.name,
+      component: () => import('@/pages/SearchQueriesPage.vue'),
+      redirect: { name: Routes.searchQueries.children.inspect.name },
+      meta: {
+        requiresAuth: true
+      },
+      children: [
+        {
+          path: Routes.searchQueries.children.inspect.path,
+          name: Routes.searchQueries.children.inspect.name,
+          component: () => import('@/pages/SearchQueriesInspectPage.vue')
+        },
+        {
+          path: Routes.searchQueries.children.compare.path,
+          name: Routes.searchQueries.children.compare.name,
+          component: () => import('@/pages/SearchQueriesComparePage.vue')
+        },
+        {
+          path: Routes.searchQueries.children.query.path,
+          name: Routes.searchQueries.children.query.name,
+          component: () => import('@/pages/SearchQueriesQueryPage.vue')
+        }
+      ]
+    },
+    {
       path: '/:catchAll(.*)',
       name: 'catchAll',
 
