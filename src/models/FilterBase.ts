@@ -8,6 +8,7 @@ export default class Filter<T = Entity> implements IFilter<T> {
   context?: FilterContext
   precision?: FilterPrecision
   op?: FilterOperator
+  label?: string
 
   items?: T[]
   touched: boolean
@@ -16,7 +17,8 @@ export default class Filter<T = Entity> implements IFilter<T> {
     q = '',
     context = contexts.INCLUDE,
     type,
-    touched = false
+    touched = false,
+    label
   }: IFilter<T> & { touched?: boolean }) {
     if (this.getQuery === undefined && typeof this.getQuery !== 'function') {
       throw new TypeError('Subclass must implement getQuery() method')
@@ -28,6 +30,7 @@ export default class Filter<T = Entity> implements IFilter<T> {
     }
     this.type = type
     this.touched = touched
+    if (label != null) this.label = label
     this.q = String(q)
   }
 

@@ -73,6 +73,8 @@ export interface SearchFacet extends Omit<SearchFacetBase, 'type'> {
 
 export interface Filter<T extends FilterType = FilterType> extends Omit<BaseFilter, 'type'> {
   type: T
+  /** Optional human readable label for the filter, used for display only. */
+  label?: string
 }
 
 export type Entity = FacetWithLabel
