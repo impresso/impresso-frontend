@@ -283,12 +283,10 @@ const pills = computed<Pill[]>(() => {
       : ({ filter }: Pill) => !excludedTypes.value.includes(filter.type)
 
   return filters.value
-    .map(
-      (filter, filterIndex): Pill => ({
-        filter: FilterFactory.create(filter) as FilterWithItems<PillItem>,
-        filterIndex
-      })
-    )
+    .map((filter, filterIndex): Pill => ({
+      filter: FilterFactory.create(filter) as FilterWithItems<PillItem>,
+      filterIndex
+    }))
     .filter(filterFn)
 })
 
@@ -439,19 +437,6 @@ const getItemLabel = (filter: FilterWithItems<PillItem>): ItemLabelResult | null
     }
   }
 
-  if (filter.type === 'embedding') {
-    return {
-      ...labelByItems({
-        items: filter.items,
-        max: 2,
-        prop: 'id',
-        op: filter.op,
-        maxLength: 20
-      }),
-      classNames: ['sp-embedding']
-    }
-  }
-
   return null
 }
 
@@ -494,6 +479,13 @@ const getQLabel = (filter: FilterWithItems<PillItem>): QFilterLabelResult | null
   if (filter.type === 'textReuseCluster') {
     return {
       ...labelByQs({ q: filter.q, max: 3, keepTailOnTruncate: true }),
+      classNames: []
+    }
+  }
+
+  if (filter.type === 'embedding') {
+    return {
+      ...labelByQs({ q: filter.label ?? '', max: 1 }),
       classNames: []
     }
   }

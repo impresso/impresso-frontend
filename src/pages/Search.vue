@@ -342,7 +342,7 @@ import { useSearchQueriesStore } from '@/stores/searchQueries'
 import { useUserStore } from '@/stores/user'
 import { DatalabPublicApiUrl, ViewUserCollectionDisabled } from '@/constants'
 import { useViewsStore } from '@/stores/views'
-import { includes } from '@/util/fn'
+import { includes, truncateMiddle } from '@/util/fn'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import type { FacetType, Filter, Facet } from '@/models'
 import type { FindQuery } from '@/services/types/contentItems'
@@ -598,7 +598,9 @@ function onSuggestion(filter: Filter) {
 
 function handleSemanticSearch({ text, embedding }: { text: string; embedding: string }) {
   if (text && embedding) {
-    onSuggestion(FilterFactory.create({ type: 'embedding', q: [embedding] }))
+    onSuggestion(
+      FilterFactory.create({ type: 'embedding', label: truncateMiddle(text), q: [embedding] })
+    )
   }
 }
 

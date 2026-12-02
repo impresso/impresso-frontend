@@ -13,6 +13,19 @@ export const truncateToWords = (text: string, maxWords?: number, ellipsis = '…
   return `${words.slice(0, maxWords).join(' ')}${ellipsis}`
 }
 
+/**
+ * Shorten `text` to at most `maxLength` characters by replacing its middle
+ * with `separator`, e.g. "blablabl [...] blibliobi".
+ */
+export const truncateMiddle = (text: string, maxLength = 50, separator = ' [...] '): string => {
+  if (text.length <= maxLength) return text
+  const available = maxLength - separator.length
+  if (available <= 0) return text.slice(0, Math.max(maxLength, 0))
+  const head = Math.ceil(available / 2)
+  const tail = available - head
+  return `${text.slice(0, head).trimEnd()}${separator}${tail > 0 ? text.slice(-tail).trimStart() : ''}`
+}
+
 export const groupBy = <T>(array: T[], key: (item: T) => string | number) => {
   return array.reduce(
     (acc, item) => {

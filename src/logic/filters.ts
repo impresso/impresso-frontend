@@ -4,8 +4,8 @@ import { RangeFacets } from './facets'
 import { includes } from '@/util/fn'
 
 export function toCanonicalFilter<T extends FilterType>(filter: Filter<T>): Filter<T> {
-  const { context, op, type, precision, q, uids } = filter ?? {}
-  return { context, op, type, precision, q, uids }
+  const { context, op, type, precision, q, uids, label } = filter ?? {}
+  return { context, op, type, precision, q, uids, label }
 }
 
 export function toSerializedFilter<T extends FilterType>(filter: Filter<T>): string {
