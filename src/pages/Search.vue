@@ -598,7 +598,9 @@ function onSuggestion(filter: Filter) {
 
 function handleSemanticSearch({ text, embedding }: { text: string; embedding: string }) {
   if (text && embedding) {
-    onSuggestion(FilterFactory.create({ type: 'embedding', label: truncateMiddle(text), q: [embedding] }))
+    onSuggestion(
+      FilterFactory.create({ type: 'embedding', label: truncateMiddle(text), q: [embedding] })
+    )
   }
 }
 
