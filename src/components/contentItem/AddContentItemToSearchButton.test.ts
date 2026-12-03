@@ -158,7 +158,11 @@ describe('AddContentItemToSearchButton', () => {
     expect(filters).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'year', q: '1900' }),
-        expect.objectContaining({ type: 'embedding', q: 'item-embedding' })
+        expect.objectContaining({
+          type: 'embedding',
+          label: 'content-item/content-item-1',
+          q: 'item-embedding'
+        })
       ])
     )
     expect(filters).not.toEqual(

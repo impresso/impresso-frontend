@@ -85,27 +85,35 @@
             />
           </section>
         </b-navbar>
-        <b-navbar-nav class="container ml-0 pb-2">
-          <b-tabs pills class="border-0">
-            <template v-slot:tabs-end>
-              <li
-                class="nav-item px-3"
-                v-for="nestedRoute in AvailableNestedRoutes"
-                :key="nestedRoute.name"
-              >
-                <router-link
-                  :to="{ name: nestedRoute.name }"
-                  exact-active-class="active"
-                  active-class=""
-                  :active="route.name === nestedRoute.name"
-                  class="nav-link"
+        <div class="container ml-0 pb-2">
+          <div class="d-flex align-items-center justify-content-between w-100">
+            <b-tabs pills class="border-0">
+              <template v-slot:tabs-end>
+                <li
+                  class="nav-item px-3"
+                  v-for="nestedRoute in AvailableNestedRoutes"
+                  :key="nestedRoute.name"
                 >
-                  <span>{{ $t('routes.' + nestedRoute.name) }}</span>
-                </router-link>
-              </li>
-            </template>
-          </b-tabs>
-        </b-navbar-nav>
+                  <router-link
+                    :to="{ name: nestedRoute.name }"
+                    exact-active-class="active"
+                    active-class=""
+                    :active="route.name === nestedRoute.name"
+                    class="nav-link"
+                  >
+                    <span>{{ $t('routes.' + nestedRoute.name) }}</span>
+                  </router-link>
+                </li>
+              </template>
+            </b-tabs>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+              <AddContentItemToSearchButton
+                v-if="contentItem"
+                :content-item-id="contentItem.id"
+              />
+            </div>
+          </div>
+        </div>
       </template>
 
       <div class="container ml-0 py-4 pr-5">
@@ -117,6 +125,7 @@
 
 <script setup lang="ts">
 import AudioContentItem from '@/components/audio/AudioContentItem.vue'
+import AddContentItemToSearchButton from '@/components/contentItem/AddContentItemToSearchButton.vue'
 import { useAudioStore } from '@/stores/audio'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
