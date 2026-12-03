@@ -8,20 +8,25 @@ describe('SearchQuerySummary', () => {
     const wrapper = mount(SearchQuerySummary, {
       props: {
         searchQuery: {
-          filters: [FilterFactory.create({ type: 'embedding', q: ['private-embedding-value'] })]
+          filters: [
+            FilterFactory.create({
+              type: 'embedding',
+              label: 'content-item/item-123',
+              q: ['private-embedding-value']
+            })
+          ]
         }
       },
       global: {
         stubs: { FilterLabel: true },
         mocks: {
-          $t: (key: string) =>
-            key === 'similarity' ? 'Retrieved by semantic similarity' : key
+          $t: (key: string) => (          key === 'similarity' ? 'similar to:' : key)
         }
       }
     })
 
     expect(wrapper.get('[data-testid="embedding-similarity-summary"]').text()).toBe(
-      'Retrieved by semantic similarity'
+      'similar to:'
     )
     expect(wrapper.text()).not.toContain('private-embedding-value')
   })

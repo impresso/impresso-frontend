@@ -9,7 +9,7 @@
           props.isLoading
             ? $t(`loading.${props.groupBy}`)
             : $t(
-                'incipit',
+                hasEmbeddingFilter ? 'similarityIncipit' : 'incipit',
                 {
                   n: $n(props.totalRows),
                   groupByLabel: $t(
@@ -56,6 +56,7 @@
  * ```
  */
 import SearchQuerySummary from './SearchQuerySummary.vue'
+import { computed } from 'vue'
 import type { Filter } from '@/models'
 
 export interface SearchResultsSummaryProps {
@@ -68,6 +69,9 @@ export interface SearchResultsSummaryProps {
 }
 
 const props = defineProps<SearchResultsSummaryProps>()
+const hasEmbeddingFilter = computed(() =>
+  props.searchQuery.filters.some(filter => filter.type === 'embedding')
+)
 const emit = defineEmits<{
   (e: 'onSummary', summary: string): void
 }>()
@@ -77,6 +81,7 @@ const emit = defineEmits<{
 {
   "en": {
     "incipit": "Sorry, {groupByLabel} found | {groupByLabel} found | {groupByLabel} found",
+    "similarityIncipit": "Sorry, {groupByLabel} retrieved | Top {groupByLabel} retrieved | Top {groupByLabel} retrieved",
     "loading": {
       "articles": "... loading matching content items",
       "images": "... loading images"

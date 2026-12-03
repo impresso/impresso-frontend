@@ -4,6 +4,11 @@
       <template v-if="translationTable[itemKey]">
         <template v-if="itemKey === 'embedding'">
           <span data-testid="embedding-similarity-summary">{{ $t('similarity') }}</span>
+          <FilterLabel
+            v-for="filter in translationTable[itemKey]"
+            :key="filter.label ?? filter.type"
+            :filter="filter"
+          />
         </template>
         <template v-else>
           <template v-for="(filter, j) in translationTable[itemKey]" :key="filter.type">
@@ -146,7 +151,7 @@ watch(
 <i18n lang="json">
 {
   "en": {
-    "similarity": "Retrieved by semantic similarity"
+    "similarity": "similar to:"
   }
 }
 </i18n>

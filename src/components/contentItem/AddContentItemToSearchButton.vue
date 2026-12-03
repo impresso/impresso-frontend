@@ -248,7 +248,11 @@ async function addContentItemToSearch() {
     const filters = optimizeFilters([
       ...currentFilters,
       ...(props.additionalFilters ?? []),
-      FilterFactory.create({ type: 'embedding', q: [embedding.value] })
+      FilterFactory.create({
+        type: 'embedding',
+        label: `content-item/${props.contentItemId}`,
+        q: [embedding.value]
+      })
     ])
 
     await router.push({
