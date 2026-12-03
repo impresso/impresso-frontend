@@ -4,6 +4,7 @@ import {
   SearchFacet as SearchFacetBase,
   ContentItemMeta
 } from './generated/deprecated/models.js'
+import type { ContentItemAccessBitmaps } from './generated/canonical/contentItem'
 import { FacetWithLabel } from './generated/canonical.js'
 import {
   Filter as BaseFilter,
@@ -72,6 +73,8 @@ export interface SearchFacet extends Omit<SearchFacetBase, 'type'> {
 
 export interface Filter<T extends FilterType = FilterType> extends Omit<BaseFilter, 'type'> {
   type: T
+  /** Optional human readable label for the filter, used for display only. */
+  label?: string
 }
 
 export type Entity = FacetWithLabel
@@ -188,6 +191,7 @@ export interface IImage {
   }
   access: {
     copyright?: string
+    accessBitmaps?: ContentItemAccessBitmaps
   }
 }
 

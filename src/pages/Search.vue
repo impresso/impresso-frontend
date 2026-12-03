@@ -100,18 +100,28 @@
             >
               <BDropdownItem
                 v-if="selectedItems.length > 0"
-                @click="showModal('nameSelectionCollection')"
+                @click="showCollectionModal('nameSelectionCollection')"
               >
                 <span class="dripicons-checklist pr-1"></span>
-                {{ $t('add_n_to_collection', selectedItems.length) }}
+                <span
+                  :class="{
+                    'text-decoration-line-through': !featuresStore.isUserCollectionEnabled
+                  }"
+                  >{{ $t('add_n_to_collection', selectedItems.length) }}</span
+                >
               </BDropdownItem>
               <BDropdownItem v-if="selectedItems.length > 0" @click="exportSelectedCsv">
                 <span class="dripicons-export pr-1"></span>
                 {{ $t('selected_export_csv') }}
               </BDropdownItem>
-              <BDropdownItem @click="showModal('nameCollection')">
+              <BDropdownItem @click="showCollectionModal('nameCollection')">
                 <span class="dripicons-archive pr-1"></span>
-                {{ $t('query_add_to_collection') }}
+                <span
+                  :class="{
+                    'text-decoration-line-through': !featuresStore.isUserCollectionEnabled
+                  }"
+                  >{{ $t('query_add_to_collection') }}</span
+                >
               </BDropdownItem>
               <BDropdownItem @click="exportQueryCsv">
                 <span class="dripicons-export pr-1"></span>
@@ -238,6 +248,7 @@
                   showSemanticEnrichments
                   enableAddToCollection
                 />
+
                 <ContentItemComponent
                   v-else
                   :contentItem="searchResult"
@@ -259,8 +270,10 @@
                   showIIIFThumbnail
                   showSemanticEnrichments
                   enableAddToCollection
+                  enableShare
                   contentItemTopicClasses="col-12 col-xxl-6"
-                />
+                >
+                </ContentItemComponent>
               </div>
             </div>
           </div>
@@ -304,6 +317,7 @@ import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 import CreateCollectionModal from '@/components/CreateCollectionModal.vue'
 import CopyToDatalabButton from '@/components/modules/datalab/CopyToDatalabButton.vue'
 import AudioContentItem from '@/components/audio/AudioContentItem.vue'
+import AddContentItemToSearchButton from '@/components/contentItem/AddContentItemToSearchButton.vue'
 import ContentItemComponent from '@/components/modules/lists/ContentItem.vue'
 import Modal from 'impresso-ui-components/components/legacy/BModal.vue'
 
@@ -326,8 +340,9 @@ import { useFeaturesStore } from '@/stores/features'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useSearchQueriesStore } from '@/stores/searchQueries'
 import { useUserStore } from '@/stores/user'
-import { DatalabPublicApiUrl } from '@/constants'
-import { includes } from '@/util/fn'
+import { DatalabPublicApiUrl, ViewUserCollectionDisabled } from '@/constants'
+import { useViewsStore } from '@/stores/views'
+import { includes, truncateMiddle } from '@/util/fn'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import type { FacetType, Filter, Facet } from '@/models'
 import type { FindQuery } from '@/services/types/contentItems'
@@ -551,6 +566,13 @@ const isModalVisible = (name: string) => visibleModal.value === name
 const showModal = (name: string) => {
   visibleModal.value = name
 }
+const showCollectionModal = (name: string) => {
+  if (!featuresStore.isUserCollectionEnabled) {
+    useViewsStore().setView(ViewUserCollectionDisabled)
+    return
+  }
+  showModal(name)
+}
 const hideModal = (name: string | undefined = undefined) => {
   visibleModal.value = name
 }
@@ -576,7 +598,9 @@ function onSuggestion(filter: Filter) {
 
 function handleSemanticSearch({ text, embedding }: { text: string; embedding: string }) {
   if (text && embedding) {
-    onSuggestion(FilterFactory.create({ type: 'embedding', q: [embedding] }))
+    onSuggestion(
+      FilterFactory.create({ type: 'embedding', label: truncateMiddle(text), q: [embedding] })
+    )
   }
 }
 

@@ -4,8 +4,8 @@ import { RangeFacets } from './facets'
 import { includes } from '@/util/fn'
 
 export function toCanonicalFilter<T extends FilterType>(filter: Filter<T>): Filter<T> {
-  const { context, op, type, precision, q, uids } = filter ?? {}
-  return { context, op, type, precision, q, uids }
+  const { context, op, type, precision, q, uids, label } = filter ?? {}
+  return { context, op, type, precision, q, uids, label }
 }
 
 export function toSerializedFilter<T extends FilterType>(filter: Filter<T>): string {
@@ -227,6 +227,9 @@ const ImagesFacets = [
   'imageTechnique',
   'imageCommunicationGoal',
   'imageContentType'
+  // @todo To be added when the API supports it:
+  // 'permissionExplore',
+  // 'permissionGetImage'
 ] as const satisfies FilterType[]
 
 const ImagesFilters = [
@@ -259,6 +262,7 @@ export const SupportedFiltersByContext = Object.freeze({
 
 export const SupportedFiltersByIndex = Object.freeze({
   search: SupportedFiltersByContext.search,
+  images: SupportedFiltersByContext.images,
   tr_passages: SupportedFiltersByContext.textReusePassages,
   ngrams: SupportedFiltersByContext.ngrams,
   tr_clusters: SupportedFiltersByContext.textReuseClusters

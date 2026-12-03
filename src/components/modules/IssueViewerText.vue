@@ -11,71 +11,45 @@
       />
       <i-spinner v-if="!article" class="text-center p-5" />
       <div v-if="contentItemCollections.length > 0" class="d-flex flex-wrap align-items-center">
-        <div class="badge badge-light my-1 mr-1 very-small-caps">collections</div>
+        <div class="badge badge-light my-1 mr-1 very-small-caps">{{ $t('collections') }}</div>
 
         <b-badge
-          v-for="(collection, i) in contentItemCollections"
-          v-bind:key="i"
+          v-for="collection in contentItemCollections"
+          :key="collection.id"
           variant="info"
           class="m-1 font-size-inherit"
         >
           <router-link
-            v-bind:to="{ name: 'collection', params: { collection_id: collection.id } }"
-            title="View collection"
+            :to="{ name: 'collection', params: { collection_id: collection.id } }"
+            :title="$t('viewCollection')"
           >
             {{ collection.name }}
           </router-link>
 
           <a
             class="ml-1 dripicons dripicons-cross text-decoration-none"
-            title="Remove from collection"
-            v-on:click="onRemoveCollection(collection.id)"
+            :title="$t('removeFromCollection')"
+            @click="onRemoveCollection(collection.id)"
           />
         </b-badge>
       </div>
     </div>
+
     <div v-if="article">
       <div class="alert alert-light" role="alert" v-if="!article.isCC">
         <p>{{ $t('wrongLayout') }}</p>
       </div>
-      <div v-if="hasValidRegions === false">
-        <p>{{ article.excerpt }}</p>
-      </div>
-      <b-container fluid v-else class="region-row px-0 mt-3 mb-3 position-relative">
-        <div v-if="textReusePassages.length" class="small d-flex align-items-center m-0">
-          <div
-            v-html="
-              $t(
-                'textReuseLabel',
-                {
-                  n: textReusePassages.length
-                },
-                textReusePassages.length
-              )
-            "
-          />
-          <info-button class="ml-2" name="text-reuse" />
-        </div>
 
+      <b-container fluid v-else class="region-row px-0 mt-3 mb-3 position-relative">
         <!-- computed regions -->
         <div class="row" v-if="withIIIFViewer">
           <div class="col-sm-6 col-xl-7">
-            <div
-              :style="{
-                position: 'sticky',
-                top: `${iiifViewerMarginTop}px`
-              }"
-            >
+            <div :style="{ position: 'sticky', top: `${iiifViewerMarginTop}px` }">
               <IIIFViewer
                 class="bg-dark rounded-md shadow border"
                 openseadragonCssClass="overflow-hidden rounded-md"
                 :style="{ height: `${iiifViewerHeight}px` }"
-                v-if="article"
-                :manifestUrls="
-                  computedIIIFViewerOverlays.map((d: any) => {
-                    return d.manifestUrls
-                  })
-                "
+                :manifestUrls="iiifManifestUrls"
                 :overlays="computedIIIFViewerOverlays"
                 :fitBoundsToOverlayIdx="fitBoundsToOverlayIdx"
                 @clickOnOverlayRegion="
@@ -85,33 +59,39 @@
             </div>
           </div>
           <div class="col-sm-6 col-xl-4">
-            <div v-for="(page, pageIdx) in computedIIIFViewerOverlays" :key="pageIdx">
+            <div class="p-2">
+              <h4 class="small-caps m-0">{{ $t('snippet') }}</h4>
+              <p class="py-2" v-if="contentItem">{{ contentItem.text?.snippet }}</p>
+            </div>
+            <div
+              class="d-flex position-sticky top-0 bg-light z-index-1 justify-content-between align-items-center border-bottom p-2"
+            >
+              <h4 class="small-caps m-0">{{ $t('transcript') }}</h4>
+              <ContentItemCopyText v-if="contentItem" :content-item="contentItem" />
+            </div>
+
+            <div v-for="(page, pageIdx) in pageOverlays" :key="pageIdx">
               <div
                 class="IssueViewerText__region region text-serif py-2"
                 v-for="(region, i) in page.regions"
                 :key="region.idx"
-                @click="() => annotatedTextClickHandler([pageIdx, i as any])"
+                @click="annotatedTextClickHandler([pageIdx, i])"
               >
-                <AnnotatedText
+                <AnnotatedTextTree
                   class="text-serif"
                   v-if="regionsAnnotationTree[region.idx]"
-                  :children="regionsAnnotationTree[region.idx].children"
-                  :cluster-colours="clusterColourMap"
-                  :selected-cluster-id="selectedClusterId"
-                  @clusterSelected="clusterSelectedHandler"
-                  @passageClicked="passageSelectedHandler"
-                  @passageMouseenter="mouseenterPassageHandler"
-                  @passageMouseleave="mouseleavePassageHandler"
+                  :node="regionsAnnotationTree[region.idx]"
+                  :has-explore-access="hasExploreAccess"
                 />
               </div>
             </div>
           </div>
         </div>
-        <div v-if="!withIIIFViewer">
+        <div v-else>
           <div
             class="row IssueViewerText__regions mt-1"
             v-for="(region, i) in computedRegions"
-            v-bind:key="i"
+            :key="i"
           >
             <div v-if="article.isCC" class="col col-sm-5">
               <div class="py-3">
@@ -122,19 +102,13 @@
                   :scale="1"
                   fit-to-regions
                   :regions="[region]"
-                ></IIIFFragment>
+                />
               </div>
             </div>
             <div class="col col-sm-7 text-serif py-2">
               <AnnotatedText
                 v-if="regionsAnnotationTree[i]"
-                :children="regionsAnnotationTree[i].children"
-                :cluster-colours="clusterColourMap"
-                :selected-cluster-id="selectedClusterId"
-                @clusterSelected="clusterSelectedHandler"
-                @passageClicked="passageSelectedHandler"
-                @passageMouseenter="mouseenterPassageHandler"
-                @passageMouseleave="mouseleavePassageHandler"
+                :children="getRegionChildren(regionsAnnotationTree[i])"
               />
             </div>
           </div>
@@ -143,366 +117,215 @@
     </div>
 
     <hr class="py-4" />
-    <div
-      :style="`top:${hoverPassageLineTopOffset}px`"
-      class="passage-control bs-tooltip-left"
-      role="tooltip"
-      v-if="selectedPassage"
-    >
-      <div class="tooltip-inner">
-        {{ $t('cluster_tooltip', { size: selectedPassage.clusterSize }) }}
-      </div>
-    </div>
-
-    <CompareTextReusePassageModal
-      :is-visible="isCompareTextReusePassageModalVisible"
-      :item="selectedTextReusePassageItem"
-      @dismiss="dismissCompareTextReusePassageModal"
-    />
   </div>
 </template>
 
-<script lang="ts">
-import { mapStores } from 'pinia'
-import { articleTextReusePassages, contentItems as contentItemsService } from '@/services'
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+import { contentItems as contentItemsService } from '@/services'
+import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
+import Article from '@/models/Article'
+import Collection from '@/models/Collection'
+import { useCollectionsStore } from '@/stores/collections'
+import { useNotificationsStore } from '@/stores/notifications'
+import { useContentItemAccess } from '@/composables/useContentItemAccess'
+import { getAnnotateTextTree } from '@/logic/articleAnnotations'
+import { getNamedEntitiesFromContentItem } from '@/logic/contentItemAnnotations'
+import type { AnnotationTreeChild } from '@/logic/articleAnnotations'
 
 import ContentItem from './lists/ContentItem.vue'
-import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
+import AnnotatedTextTree from './AnnotatedTextTree.vue'
 import AnnotatedText from './AnnotatedText.vue'
-import CompareTextReusePassageModal from '@/components/CompareTextReusePassageModal.vue'
-import InfoButton from '@/components/base/InfoButton.vue'
-import IIIFViewer from './IIIFViewer.vue'
-
-import Article from '@/models/Article'
-import { useCollectionsStore } from '@/stores/collections'
-import { useFeaturesStore } from '@/stores/features'
-import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
-
-import {
-  getNamedEntitiesFromArticleResponse,
-  getAnnotateTextTree,
-  passageToPassageEntity
-} from '@/logic/articleAnnotations'
+import IIIFViewer, { type Overlay } from './IIIFViewer.vue'
 import IIIFFragment from '../IIIFFragment.vue'
-import Collection from '@/models/Collection'
-import { useNotificationsStore } from '@/stores/notifications'
+import ContentItemCopyText from '../contentItem/ContentItemCopyText.vue'
 
-const colourScheme = [
-  '#8dd3c7',
-  '#bebada',
-  '#fb8072',
-  '#80b1d3',
-  '#fdb462',
-  '#b3de69',
-  '#fccde5',
-  '#d9d9d9',
-  '#bc80bd',
-  '#ccebc5',
-  '#ffed6f'
-]
+const iiifViewerMinHeight = 500
+const iiifViewerMarginTop = 20
 
-export default {
-  data() {
-    return {
-      article: null,
-      textReusePassages: [],
-      selectedPassageId: undefined,
-      hoverPassageLineTopOffset: 0,
-      fitBoundsToOverlayIdx: [0, 0],
-      iiifViewerMinHeight: 500,
-      iiifViewerHeight: 500,
-      iiifViewerMarginTop: 20,
-      isCompareTextReusePassageModalVisible: false,
-      selectedTextReusePassageItem: null
-    } as {
-      article: Article
-      textReusePassages: any[]
-      selectedPassageId: string | number | undefined
-      hoverPassageLineTopOffset: number
-      fitBoundsToOverlayIdx: [number, number]
-      iiifViewerMinHeight: number
-      iiifViewerHeight: number
-      iiifViewerMarginTop: number
-      isCompareTextReusePassageModalVisible: boolean
-      selectedTextReusePassageItem: any | null
-    }
-  },
+const props = withDefaults(
+  defineProps<{
+    article_id?: string
+    contentItem?: ContentItemType | null
+    withIIIFViewer?: boolean
+  }>(),
+  { withIIIFViewer: false }
+)
 
-  mounted() {
-    window.addEventListener('resize', this.resize)
-    this.resize()
-  },
-  computed: {
-    ...mapStores(useCollectionsStore),
-    ...mapStores(useFeaturesStore),
-    ...mapStores(useNotificationsStore),
-    ...mapStores(useSelectionMonitorStore),
+const emit = defineEmits<{
+  'update:contentItem': [contentItem: ContentItemType]
+}>()
 
-    contentItemCollections(): Collection[] {
-      if (!this.contentItem) return []
-      const collections = this.contentItem.semanticEnrichments?.collections || []
-      return collections.map(
-        (c: any) =>
-          new Collection({
-            ...c,
-            name: c.title || c.name,
-            id: c.id
-          })
-      )
-    },
-    hasValidRegions() {
-      // verify that regions exist and conform to this:
-      // "regions": [{
-      //   "coords": {
-      //   "x": 583,
-      //   "y": 1327,
-      //   "w": 245,
-      //   "h": 57
-      // }}]
-      return !this.article.regions.some(({ coords }) => {
-        return isNaN(coords.x) || isNaN(coords.y) || isNaN(coords.w) || isNaN(coords.h)
-      })
-    },
-    /**
-     * TODO: this appears broken if types are applied.
-     */
-    computedIIIFViewerOverlays() {
-      if (!this.hasValidRegions) return []
-      const regionsByPageIndex = this.article.regions.reduce((acc, region, idx) => {
-        if (!acc[region.pageId]) {
-          acc[region.pageId] = []
-        }
+const collectionsStore = useCollectionsStore()
+const notificationsStore = useNotificationsStore()
 
-        acc[region.pageId].push({
-          ...region,
-          idx
-        })
-        return acc
-      }, {})
+// template refs (matched by name with ref="root" / ref="contentItemHeader")
+const root = ref<HTMLDivElement | null>(null)
+const contentItemHeader = ref<HTMLDivElement | null>(null)
 
-      const overlays = this.article.pages.map(page => {
-        return {
-          id: page.id,
-          manifestUrls: page.iiif,
-          regions: regionsByPageIndex[page.id] || []
-        }
-      })
-      console.debug('[IssueViewerText] @computedIIIFViewerOverlays', overlays)
-      return overlays
-    },
-    computedRegions() {
-      if (!this.hasValidRegions) return []
-      const regions = this.article.regions
-      const maxRegionWidth = Math.max(...regions.map(({ coords }) => coords.w))
+const article = ref<Article | null>(null)
+// canonical content item fetched from `article_id` when the parent does not
+// provide one through the `contentItem` prop.
+const fetchedContentItem = ref<ContentItemType | null>(null)
+const resolvedContentItem = computed(() => props.contentItem ?? fetchedContentItem.value)
+const { hasExploreAccess } = useContentItemAccess(() => resolvedContentItem.value ?? {})
+const fitBoundsToOverlayIdx = ref<[number, number]>([0, 0])
+const iiifViewerHeight = ref(iiifViewerMinHeight)
 
-      return regions.map((r, i) => ({
-        ...r,
-        id: i,
-        // nrmalised width
-        nw: Math.min(1, r.coords.w / maxRegionWidth)
-      }))
-    },
-    clusterColourMap() {
-      const clusterIds = [...new Set(this.textReusePassages.map(({ clusterId }) => clusterId))]
-      return clusterIds.reduce((map, id, idx) => {
-        map[id] = colourScheme[idx]
-        return map
-      }, {})
-    },
-    regionsAnnotationTree() {
-      if (!this.article) return []
+const contentItemCollections = computed<Collection[]>(() => {
+  const collections = props.contentItem?.semanticEnrichments?.collections ?? []
+  return collections.map((c: any) => new Collection({ ...c, name: c.title || c.name, id: c.id }))
+})
 
-      const entities = getNamedEntitiesFromArticleResponse(this.article)
-      const passageEntities = this.textReusePassages.map(passageToPassageEntity)
+// regions must have numeric coords: { x, y, w, h }
+const hasValidRegions = computed(
+  () =>
+    article.value?.regions.every(({ coords }) =>
+      [coords?.x, coords?.y, coords?.w, coords?.h].every(v => !isNaN(v as number))
+    ) ?? false
+)
 
-      const lineBreaks = this.article.contentLineBreaks
-      const regionBreaks = this.article.regionBreaks
+// Per-page grouping of the article regions, keeping the global region index so the
+// transcript column can look up its annotation tree node. Also carries the page's
+// IIIF manifest url, which is passed to IIIFViewer separately.
+const pageOverlays = computed(() => {
+  if (!article.value || !hasValidRegions.value) return []
+  const regionsByPageId: Record<
+    string,
+    ((typeof article.value.regions)[number] & { idx: number })[]
+  > = {}
+  article.value.regions.forEach((region, idx) => {
+    ;(regionsByPageId[region.pageId] ??= []).push({ ...region, idx })
+  })
+  return article.value.pages.map(page => ({
+    id: page.id,
+    manifestUrls: page.iiif,
+    regions: regionsByPageId[page.id] ?? []
+  }))
+})
 
-      return getAnnotateTextTree(
-        this.article.content,
-        entities.concat(passageEntities),
-        lineBreaks,
-        regionBreaks
-      ).children
-    },
-    selectedPassage() {
-      if (this.selectedPassageId) {
-        return this.textReusePassages.filter(({ id }) => id === this.selectedPassageId)[0]
-      }
-      return undefined
-    },
-    selectedClusterId() {
-      return this.$route.query.trClusterId as string
-    },
-    textReuseEnabled() {
-      return this.featuresStore.isTextReuseEnabled
-    }
-  },
-  props: {
-    article_id: String,
-    contentItem: Object as () => ContentItemType | null,
-    withIIIFViewer: {
-      type: Boolean,
-      default: false
-    }
-  },
-  emits: ['update:contentItem'],
-  components: {
-    ContentItem,
-    AnnotatedText,
-    CompareTextReusePassageModal,
-    InfoButton,
-    IIIFViewer,
-    IIIFFragment
-  },
-  methods: {
-    annotatedTextClickHandler(fitBoundsToOverlayIdx: [number, number]) {
-      this.fitBoundsToOverlayIdx = fitBoundsToOverlayIdx
-    },
+// Shape expected by IIIFViewer's `overlays` prop: every region needs an id and
+// pixel coords (regions without coords are already excluded by hasValidRegions).
+const computedIIIFViewerOverlays = computed<Overlay[]>(() =>
+  pageOverlays.value.map(page => ({
+    id: page.id,
+    regions: page.regions.flatMap(region =>
+      region.coords ? [{ id: String(region.idx), coords: region.coords }] : []
+    )
+  }))
+)
 
-    resize() {
-      if (!this.$refs.root && this.$refs.contentItemHeader) {
-        return
-      }
-      const rootAsDiv = this.$refs.root as HTMLDivElement
-      const contentItemHeaderAsDiv = this.$refs.contentItemHeader as HTMLDivElement
-      try {
-        const { top: rootOffsetTop } = rootAsDiv.getBoundingClientRect() as DOMRect
-        const headerHeight = contentItemHeaderAsDiv.offsetHeight
-        const iiifViewerHeight =
-          window.innerHeight - rootOffsetTop - this.iiifViewerMarginTop - headerHeight
-        // add minimum height for the openseadragonviewer
-        this.iiifViewerHeight = Math.max(this.iiifViewerMinHeight, iiifViewerHeight)
-      } catch (e) {
-        console.warn('[IssueViewerText] @updated parentNode not found', e)
-      }
-    },
-    async onRemoveCollection(collectionId: string) {
-      const item = this.contentItem
-      const itemId = item?.id
-      const collections = item?.semanticEnrichments?.collections ?? []
-      const collection = collections.find(c => c.id === collectionId)
+const iiifManifestUrls = computed(() => pageOverlays.value.map(page => page.manifestUrls))
 
-      if (!itemId || !collection) return
+const computedRegions = computed(() => {
+  if (!article.value || !hasValidRegions.value) return []
+  const regions = article.value.regions
+  const maxRegionWidth = Math.max(...regions.map(({ coords }) => coords.w))
+  return regions.map((r, i) => ({
+    ...r,
+    id: i,
+    // normalised width
+    nw: Math.min(1, r.coords.w / maxRegionWidth)
+  }))
+})
 
-      await this.collectionsStore.removeCollectionItem({
-        item: { id: itemId },
-        collection: { id: collectionId }
-      })
-      this.notificationsStore.addNotification({
-        type: 'info',
-        title: 'Collection',
-        message: `Removed from collection "${collection.title || (collection as any)?.name}"`
-      })
-      this.$emit('update:contentItem', {
-        ...item,
-        semanticEnrichments: {
-          ...item.semanticEnrichments,
-          collections: collections.filter(c => c.id !== collectionId)
-        }
-      })
-    },
-    mouseenterPassageHandler(clusterId, passageId, e: MouseEvent) {
-      this.selectedPassageId = passageId
+const regionsAnnotationTree = computed(() => {
+  // NOTE: `article` (the deprecated Article model) is intentionally not used
+  // here. Annotations are derived directly from the canonical `ContentItem`.
+  const contentItem = resolvedContentItem.value
+  if (!contentItem?.text?.content) return []
+  const entities = getNamedEntitiesFromContentItem(contentItem)
+  return getAnnotateTextTree(
+    contentItem.text.content,
+    entities,
+    contentItem.facsimile?.lineBreaks ?? [],
+    contentItem.facsimile?.regionBreaks ?? []
+  ).children
+})
 
-      const el = e.currentTarget as HTMLElement
-      this.hoverPassageLineTopOffset = el.getBoundingClientRect().y
-    },
-    mouseleavePassageHandler(clusterId, passageId, e) {
-      this.selectedPassageId = null
-    },
-    passageClickHandler() {
-      // create a filter for the selected cluster
-      this.$router.push({
-        name: 'text-reuse-clusters',
-        query: {
-          q: `#${this.selectedClusterId}`
-        }
-      })
-    },
-    passageSelectedHandler(trClusterId: string, trPassageId: string) {
-      const trPassage = this.textReusePassages.find(p => p.id === trPassageId)
-      if (!trPassage) {
-        console.error(
-          '[issueViewerText] @passageSelectedHandler Passage not found with id:',
-          trPassageId
-        )
-        return
-      }
-      this.selectedTextReusePassageItem = {
-        id: trPassage.id,
-        title: trPassage.title,
-        date: trPassage.date,
-        content: trPassage.content,
-        article: {
-          id: trPassage.articleId || trPassage.article?.id
-        },
-        textReuseCluster: {
-          id: trClusterId,
-          clusterSize: trPassage.clusterSize,
-          lexicalOverlap: trPassage.lexicalOverlap,
-          timeDifferenceDay: trPassage.timeDifferenceDay
-        }
-      }
-      // Defensive: if any parallel UI path opens the selection monitor, force-close it.
-      this.selectionMonitorStore.hide()
-      this.isCompareTextReusePassageModalVisible = true
-    },
-    dismissCompareTextReusePassageModal() {
-      this.isCompareTextReusePassageModalVisible = false
-    },
-    clusterSelectedHandler(trClusterId: string) {
-      this.$router.replace({
-        query: {
-          ...this.$route.query,
-          trClusterId
-        }
-      })
-    }
-  },
-  watch: {
-    article_id: {
-      immediate: true,
-      async handler(articleId) {
-        console.info(
-          '[IssueViewerText] watch@article_id',
-          articleId,
-          '- textReuseEnabled:',
-          this.textReuseEnabled
-        )
-        this.fitBoundsToOverlayIdx = [0, 0]
-        const trPromise = this.textReuseEnabled
-          ? articleTextReusePassages
-              .find({ query: { id: articleId } })
-              .then(res => {
-                console.debug(
-                  '[IssueViewerText] watch@article_id articleTextReusePassages succesfully get',
-                  res
-                )
-                return res
-              })
-              .then(({ passages }) => passages)
-          : Promise.resolve([])
-
-        const [article, textReusePassages] = await Promise.all([
-          contentItemsService.get(articleId).then(d => {
-            console.debug(['[IssueViewerText] @article_id', d])
-            return Article.fromContentItem(d)
-          }),
-          trPromise
-        ])
-        this.article = article
-        this.textReusePassages = textReusePassages
-      }
-    }
-  }
+function getRegionChildren(region: AnnotationTreeChild) {
+  return typeof region === 'string' ? [] : region.children
 }
+
+function annotatedTextClickHandler(idx: [number, number]) {
+  fitBoundsToOverlayIdx.value = idx
+}
+
+function resize() {
+  const rootEl = root.value
+  const headerEl = contentItemHeader.value
+  if (!rootEl || !headerEl) return
+  const { top } = rootEl.getBoundingClientRect()
+  const available = window.innerHeight - top - iiifViewerMarginTop - headerEl.offsetHeight
+  // keep a minimum height for the openseadragon viewer
+  iiifViewerHeight.value = Math.max(iiifViewerMinHeight, available)
+}
+
+async function onRemoveCollection(collectionId: string) {
+  const item = props.contentItem
+  const collections = item?.semanticEnrichments?.collections ?? []
+  const collection = collections.find(c => c.id === collectionId)
+  if (!item?.id || !collection) return
+
+  await collectionsStore.removeCollectionItem({
+    item: { id: item.id },
+    collection: { id: collectionId }
+  })
+  notificationsStore.addNotification({
+    type: 'info',
+    title: 'Collection',
+    message: `Removed from collection "${collection.title || (collection as any).name}"`
+  })
+  emit('update:contentItem', {
+    ...item,
+    semanticEnrichments: {
+      ...item.semanticEnrichments,
+      collections: collections.filter(c => c.id !== collectionId)
+    }
+  })
+}
+
+watch(
+  () => props.article_id,
+  async (articleId, _prev, onCleanup) => {
+    // ignore the response if article_id changed (or the component unmounted) meanwhile
+    let stale = false
+    onCleanup(() => (stale = true))
+
+    if (!articleId) {
+      fetchedContentItem.value = null
+      return
+    }
+
+    const contentItem = await contentItemsService.get(articleId)
+    if (stale) return
+    article.value = Article.fromContentItem(contentItem)
+    fetchedContentItem.value = contentItem
+    fitBoundsToOverlayIdx.value = [0, 0]
+  },
+  { immediate: true }
+)
+
+let headerObserver: ResizeObserver | undefined
+
+onMounted(() => {
+  window.addEventListener('resize', resize)
+  // the header grows when the content item / collections load
+  if (contentItemHeader.value) {
+    headerObserver = new ResizeObserver(resize)
+    headerObserver.observe(contentItemHeader.value)
+  }
+  resize()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', resize)
+  headerObserver?.disconnect()
+})
 </script>
 
 <style lang="scss">
-@use 'sass:color';
-@use '@/assets/legacy/bootstrap-impresso-theme-variables.scss' as *;
-
 .IssueViewerText__region {
   cursor: pointer;
   transition: border-color 0.2s var(--impresso-transition-ease);
@@ -517,7 +340,6 @@ export default {
 }
 
 #IssueViewerText {
-  overflow: none;
   height: 100%;
 
   article h2 {
@@ -534,43 +356,19 @@ export default {
 
   span.location,
   span.person {
-    box-shadow: inset 0px -2px 0px 0px color.adjust($clr-tertiary, $alpha: -0.5);
-    transition: box-shadow 0.2s;
-    cursor: pointer;
-
-    &::before {
-      font-family: 'dripicons-v2';
-      font-size: 75%;
-      opacity: 0.6;
-      padding-right: 2px;
-    }
-
-    &:hover {
-      box-shadow: inset 0px -24px 0px 0px color.adjust($clr-tertiary, $alpha: -0.5);
-    }
+    position: relative;
+    background-color: var(--impresso-color-black-alpha-10);
+    padding-left: 16px;
   }
-
-  .passage-control {
-    position: fixed;
-    right: 0;
-    max-width: 100%;
-    pointer-events: none;
+  span.location.continuation,
+  span.person.continuation {
+    padding-left: 0;
   }
-
-  span.location::before {
-    content: '\e012';
-  }
-
-  span.location.continuation::before {
-    content: '';
-  }
-
-  span.person::before {
-    content: '\e056';
-  }
-
-  span.person.continuation::before {
-    content: '';
+  span.location svg,
+  span.person svg {
+    position: absolute;
+    top: 4px;
+    left: 2px;
   }
 
   .region-row {
@@ -592,13 +390,10 @@ export default {
 <i18n lang="json">
 {
   "en": {
-    "similarContentItems": "Similar Content Items",
-    "wrongLayout": "Note: Facsimile could not be retrieve for this specific article. To read it in its digitized version, switch to \"Facsimile view\"",
-    "page": "pag. {num}",
-    "pages": "pp. {nums}",
-    "add_to_collection": "Add to Collection ...",
-    "cluster_tooltip": "View all {size} articles containing this passage",
-    "textReuseLabel": "No text reuse passages available| <b>1</b> text reuse passage available | <b>{n}</b> text reuse passages available"
+    "collections": "collections",
+    "viewCollection": "View collection",
+    "removeFromCollection": "Remove from collection",
+    "wrongLayout": "Note: Facsimile could not be retrieve for this specific article. To read it in its digitized version, switch to \"Facsimile view\""
   }
 }
 </i18n>

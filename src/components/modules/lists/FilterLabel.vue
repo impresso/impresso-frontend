@@ -3,8 +3,14 @@
   <template v-if="filterItems.length"
     >{{ ' ' }}
     <template v-for="(item, index) in filterItems" :key="index">
+      <RouterLink
+        v-if="filter.type === 'issue'"
+        :to="{ name: Routes.issuePage.children.viewer.name, params: { issue_id: item.id } }"
+      >
+        {{ item.name ?? item.label ?? item.id }}
+      </RouterLink>
       <ItemSelector
-        v-if="showItemSelector && String(item.id) !== 'undefined'"
+        v-else-if="showItemSelector && String(item.id) !== 'undefined'"
         hideIcon
         :id="
           String(item.id) // @warning: permissionExplore and permissionGetTranscript are special cases as the ID in solr is different from the ID in the db, ID change is implemented in ItemSelector
@@ -34,6 +40,11 @@
           "
           >{{ $t(`buckets.${filter.type}.${item.id}`) }}</span
         >
+        <span
+          class="small-caps"
+          v-else-if="['imageContentType', 'imageVisualContent'].includes(filter.type)"
+          >{{ item.label }}</span
+        >
         <template v-else-if="filter.type === 'topic'">
           <span class="small-caps" v-if="item.label">
             {{ item.label }}
@@ -43,6 +54,7 @@
           </span>
           <span v-else>{{ item.id }}</span>
         </template>
+        <span v-else-if="filter.type === 'partner'">{{ item.title }}</span>
         <span v-else-if="filter.type === 'permissionExplore'">{{ item.title }}</span>
         <span v-else-if="filter.type === 'permissionGetTranscript'">{{ item.title }}</span>
         <span v-else-if="filter.type === 'permissionGetImage'">{{ item.title }}</span>
@@ -81,12 +93,14 @@ import ItemSelector from '../ItemSelector.vue'
 import type { Entity, FilterWithItems } from '@/models'
 import { isEntityWithDateRange } from '@/models/typeGuards'
 import { RouterLink } from 'vue-router'
+import { Routes } from '@/router/routes'
 import { NumericRangeFacets } from '@/logic/facets'
 import { includes } from '@/util/fn.js'
 
 type FilterLabelItem = Entity & {
   name?: string
   title?: string
+  label?: string
   excerpt?: { w: string }[]
   start?: string | number | Date
   end?: string | number | Date
@@ -197,6 +211,7 @@ const filterItems = computed<FilterLabelItem[]>(() => {
       "collection": "saved in",
       "language": "written in",
       "country": "printed in",
+      "issue": "in issue",
       "type": "- tagged as",
       "page": "on page <span class='number'>{page}</span>",
       "textReuseCluster": "showing up in clusters",
@@ -205,7 +220,9 @@ const filterItems = computed<FilterLabelItem[]>(() => {
       "textReuseClusterDayDelta": "where time spans <span class='number'>{min}</span> to <span class='number'>{max}</span> days",
       "permissionExplore": "with explore access:",
       "permissionGetTranscript": "with transcript access:",
-      "permissionGetImage": "with facsimile access:"
+      "permissionGetImage": "with facsimile access:",
+      "imageContentType": "with content type:",
+      "imageVisualContent": "being:"
     },
     "exclude": {
       "sourceMedium": "not",
@@ -238,6 +255,7 @@ const filterItems = computed<FilterLabelItem[]>(() => {
       "collection": "not saved in",
       "language": "not written in",
       "country": "not printed in",
+      "issue": "not in issue",
       "type": "- not tagged as",
       "page": "not on page <span class='number'>{page}</span>",
       "textReuseCluster": "not in clusters",
@@ -246,7 +264,9 @@ const filterItems = computed<FilterLabelItem[]>(() => {
       "textReuseClusterDayDelta": "where time does not span <span class='number'>{min}</span> to <span class='number'>{max}</span> days",
       "permissionExplore": "without WebApp access:",
       "permissionGetTranscript": "without transcript access:",
-      "permissionGetImage": "without facsimile access:"
+      "permissionGetImage": "without facsimile access:",
+      "imageContentType": "without content type:",
+      "imageVisualContent": "not being:"
     }
   }
 }

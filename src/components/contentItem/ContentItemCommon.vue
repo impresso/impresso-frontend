@@ -9,13 +9,10 @@
         <RouterLink v-if="showLink" :to="routerLinkUrl" v-html="contentItemTitle"></RouterLink>
         <span v-else v-html="contentItemTitle"></span>
       </h2>
-      <div v-if="props.showOcrQuality" class="ml-auto">
-        <ContentItemOcrQuality :contentItem="props.contentItem" />
-      </div>
     </div>
 
     <!-- mediaSource -->
-    <div v-if="shouldShowMediaSource || shouldShowDate || shouldShowPages">
+    <div v-if="shouldShowMediaSource || shouldShowDate || shouldShowPages" class="pt-1">
       <MediaSourceLabel
         v-if="shouldShowMediaSource"
         :item="{
@@ -172,13 +169,21 @@
     <!-- add to collection! -->
     <div class="d-flex justify-content-between flex-wrap align-items-center gap-2">
       <!-- content item access -->
-      <ContentItemAccess v-if="props.showContentItemAccess" :item="props.contentItem" />
-      <div v-if="props.enableAddToCollection">
-        <CollectionAddTo
-          :contentItem="props.contentItem"
-          right
-          :items="itemWithCollections"
-          :text="$t('actions.addToCollection')"
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <ContentItemAccess v-if="props.showContentItemAccess" :item="props.contentItem">
+        </ContentItemAccess>
+        <div v-if="props.showOcrQuality">
+          <ContentItemOcrQuality :contentItem="props.contentItem" />
+        </div>
+      </div>
+      <div
+        v-if="props.enableAddToCollection || props.enableShare"
+        class="d-flex flex-wrap align-items-center gap-1"
+      >
+        <ShareContentItemModalButton v-if="props.enableShare" :item="props.contentItem" />
+        <AddToCollectionButton
+          v-if="props.enableAddToCollection"
+          :content-item="props.contentItem"
         />
       </div>
     </div>
@@ -201,10 +206,10 @@ import InfoButton from '../base/InfoButton.vue'
 import ContentItemTopicItem from '../modules/lists/ContentItemTopicItem.vue'
 import Ellipsis from '../modules/Ellipsis.vue'
 import ItemSelector from '../modules/ItemSelector.vue'
-import CollectionAddTo from '@/components/modules/CollectionAddTo.vue'
-import { ItemWithCollections } from '../modules/CollectionAddToList.vue'
+import AddToCollectionButton from '@/components/contentItem/AddToCollectionButton.vue'
 import ContentItemOcrQuality from './ContentItemOcrQuality.vue'
 import ContentItemIdLabel from '../ContentItemIdLabel.vue'
+import ShareContentItemModalButton from '../ShareContentItemModalButton.vue'
 
 export interface ContentItemCommonProps {
   contentItem: ContentItem
@@ -228,6 +233,7 @@ export interface ContentItemCommonProps {
   showType?: boolean
   showTopics?: boolean
   enableAddToCollection?: boolean
+  enableShare?: boolean
   entityTypes?: Array<keyof ContentItemSemanticEnrichments['namedEntities']>
   contentItemTopicClasses?: string
 }
@@ -336,15 +342,6 @@ const audioDuration = computed<number>(() => {
   } catch {
     return 0
   }
-})
-
-const itemWithCollections = computed(() => {
-  return [
-    {
-      itemId: props.contentItem.id,
-      collectionIds: props.contentItem.semanticEnrichments?.collections?.map(c => c.id)
-    }
-  ] as ItemWithCollections[]
 })
 
 const pages = computed(() => {

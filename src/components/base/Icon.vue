@@ -19,6 +19,8 @@
 </template>
 <script setup lang="ts">
 // usage <icon name="slack" />
+// Image SVG path from https://iconoir.com/
+// https://github.com/iconoir-icons/iconoir
 import { computed, type CSSProperties } from 'vue'
 
 interface Path {
@@ -105,6 +107,23 @@ const Icons: Record<string, IconData> = {
       }
     ]
   },
+  archive: {
+    //<?xml version="1.0"
+    // encoding="UTF-8"?><svg width=
+    // "24px" height="24px" viewBox=
+    // "0 0 24 24" fill="none" xmlns
+    // ="http://www.w3.org/2000/svg
+    // " color="#000000"><path
+    // d="M7 6L17 6" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 9L17 9" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M9 17H15" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3 12H2.6C2.26863 12 2 12.2686 2 12.6V21.4C2 21.7314 2.26863 22 2.6 22H21.4C21.7314 22 22 21.7314 22 21.4V12.6C22 12.2686 21.7314 12 21.4 12H21M3 12V2.6C3 2.26863 3.26863 2 3.6 2H20.4C20.7314 2 21 2.26863 21 2.6V12M3 12H21" stroke="#000000" stroke-width="1.5"></path></svg>
+    paths: [
+      { d: 'M7 6L17 6' },
+      { d: 'M7 9L17 9' },
+      { d: 'M9 17H15' },
+      {
+        d: 'M3 12H2.6C2.26863 12 2 12.2686 2 12.6V21.4C2 21.7314 2.26863 22 2.6 22H21.4C21.7314 22 22 21.7314 22 21.4V12.6C22 12.2686 21.7314 12 21.4 12H21M3 12V2.6C3 2.26863 3.26863 2 3.6 2H20.4C20.7314 2 21 2.26863 21 2.6V12M3 12H21'
+      }
+    ]
+  },
   arrowEnlargeTag: {
     paths: [
       {
@@ -118,9 +137,18 @@ const Icons: Record<string, IconData> = {
       }
     ]
   },
+  mapPin: {
+    paths: [
+      {
+        d: 'M20 10C20 14.4183 12 22 12 22C12 22 4 14.4183 4 10C4 5.58172 7.58172 2 12 2C16.4183 2 20 5.58172 20 10Z'
+      },
+      {
+        d: 'M12 11C12.5523 11 13 10.5523 13 10C13 9.44772 12.5523 9 12 9C11.4477 9 11 9.44772 11 10C11 10.5523 11.4477 11 12 11Z'
+      }
+    ]
+  },
   sparks: {
     paths: [
-      // <?xml version="1.0" encoding="UTF-8"?><svg width="24px" height="24px" viewBox="0 0 24 24" stroke-width="1.5" fill="none" xmlns="http://www.w3.org/2000/svg" color="#000000"><path d="M8 15C12.8747 15 15 12.949 15 8C15 12.949 17.1104 15 22 15C17.1104 15 15 17.1104 15 22C15 17.1104 12.8747 15 8 15Z" stroke="#000000" stroke-width="1.5" stroke-linejoin="round"></path><path d="M2 6.5C5.13376 6.5 6.5 5.18153 6.5 2C6.5 5.18153 7.85669 6.5 11 6.5C7.85669 6.5 6.5 7.85669 6.5 11C6.5 7.85669 5.13376 6.5 2 6.5Z" stroke="#000000" stroke-width="1.5" stroke-linejoin="round"></path></svg>
       {
         d: 'M8 15C12.8747 15 15 12.949 15 8C15 12.949 17.1104 15 22 15C17.1104 15 15 17.1104 15 22C15 17.1104 12.8747 15 8 15Z'
       },
@@ -895,6 +923,40 @@ const Icons: Record<string, IconData> = {
         d: 'M16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6C17.1046 6 18 6.89543 18 8C18 9.10457 17.1046 10 16 10Z'
       }
     ]
+  },
+  pentagon: {
+    paths: [
+      {
+        d: 'M11.6473 2.25623C11.8576 2.10344 12.1424 2.10344 12.3527 2.25623L22.1089 9.34458C22.3192 9.49737 22.4072 9.76819 22.3269 10.0154L18.6003 21.4846C18.52 21.7318 18.2896 21.8992 18.0297 21.8992H5.97029C5.71035 21.8992 5.47998 21.7318 5.39965 21.4846L1.67309 10.0154C1.59276 9.76819 1.68076 9.49737 1.89105 9.34458L11.6473 2.25623Z'
+      }
+    ]
+  },
+  exagon: {
+    paths: [
+      {
+        d: 'M12 2L21 7V17L12 22L3 17V7L12 2Z'
+      }
+    ]
+  },
+  sendDiagonal: {
+    paths: [
+      {
+        d: 'M22.1525 3.55321L11.1772 21.0044L9.50686 12.4078L2.00002 7.89795L22.1525 3.55321Z'
+      },
+      {
+        d: 'M9.45557 12.4436L22.1524 3.55321'
+      }
+    ]
+  },
+  user: {
+    paths: [
+      {
+        d: 'M5 20V19C5 15.134 8.13401 12 12 12V12C15.866 12 19 15.134 19 19V20'
+      },
+      {
+        d: 'M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z'
+      }
+    ]
   }
 }
 
@@ -906,12 +968,15 @@ const IconAliases: Record<string, string> = {
   month: 'timer',
   newspaper: 'journal',
   mediaSource: 'journal',
+  partner: 'archive',
   type: 'label',
   country: 'position',
-  person: 'cubeDots',
+  person: 'user',
+  location: 'mapPin',
   nag: 'newsagency',
   newsagency: 'newsagency',
   organisation: 'organisation',
+  radiostation: 'antennaSignalTag',
   sourceType: 'label',
   sourceMedium: 'sourceMedium',
   collection: 'boxIso',
@@ -921,7 +986,9 @@ const IconAliases: Record<string, string> = {
   contentLength: 'rulerArrow',
   permissionExplore: 'key',
   permissionGetTranscript: 'key',
-  permissionGetImage: 'key'
+  permissionGetImage: 'key',
+  imageContentType: 'pentagon',
+  imageVisualContent: 'exagon'
 }
 
 const computedPaths = computed(() => {

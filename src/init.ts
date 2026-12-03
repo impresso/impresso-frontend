@@ -15,6 +15,7 @@ import type { TermsOfUse, UserChangePlanRequest } from './services/types'
 import { reducedTimeoutPromise } from './services/utils'
 import { useNotificationsStore } from './stores/notifications'
 import { useUserStore } from './stores/user'
+import { loadAnnouncement } from './composables/useAnnouncement'
 
 export type Features = ImpressoFeatures
 
@@ -22,7 +23,8 @@ const DefaultImpressoFeatures = {
   textReuse: { enabled: true },
   viewPlans: { enabled: true },
   specialMemberships: { enabled: true },
-  specialMembershipRequests: { enabled: false }
+  specialMembershipRequests: { enabled: false },
+  enableUserCollection: { enabled: true }
 } satisfies Features
 
 type ApiVersion = {
@@ -130,6 +132,7 @@ export const loadVersion = async () => {
 }
 
 export const initSequence = async () => {
+  void loadAnnouncement()
   await loadVersion()
   const userStore = useUserStore()
   let shouldRefreshUser = false

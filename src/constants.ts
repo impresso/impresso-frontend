@@ -88,6 +88,8 @@ export const AvailablePlansWithLabels = [
 ]
 
 export const InstitutionalAccessGroup = 'institutions-access'
+// Temporary: users in this group get the special membership requests feature.
+export const SpecialMembershipRequestsEnabledGroup = 'special-membership-requests-enabled'
 
 export const ViewTermsOfUse = 'terms-of-use'
 export const ViewChangePlanRequest = 'change-plan-request'
@@ -103,6 +105,7 @@ export const ViewCorpusOverview = 'corpus-overview'
 export const ViewDataRundown = 'data-rundown'
 export const ViewFeedback = 'feedback'
 export const ViewShareContentItem = 'share-content-item'
+export const ViewUserCollectionDisabled = 'user-collection-disabled'
 export const Views: string[] = [
   ViewTermsOfUse,
   ViewChangePlanRequest,
@@ -117,7 +120,8 @@ export const Views: string[] = [
   ViewSpecialMembership,
   ViewCreateSpecialMembershipRequest,
   ViewCreateSpecialMembershipRequestSuccess,
-  ViewShareContentItem
+  ViewShareContentItem,
+  ViewUserCollectionDisabled
 ]
 
 const FeedbackOptionContentItemMetadataIssue = 'ContentItemMetadataIssue'

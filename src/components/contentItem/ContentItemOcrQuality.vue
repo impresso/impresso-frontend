@@ -7,17 +7,27 @@
     :shift-options="{ padding: 20 }"
     strategy="fixed"
   >
-    <div class="ContentItemOcrQuality very-small cursor-pointer">
-      <span
-        class="px-2 py-1 rounded-md"
-        :style="{ backgroundColor: ocrQualityInfo.color, color: ocrQualityInfo.textColor }"
-      >
+    <div class="ContentItemOcrQuality very-small cursor-pointer d-flex align-items-center gap-1">
+      <div :style="{ color: ocrQualityInfo.textColor }">
+        <Icon name="ocrQuality" :width="16" :height="16" />
+      </div>
+      <div
+        :style="{
+          width: 16,
+          height: 16,
+          borderRadius: '50%',
+          backgroundColor: ocrQualityInfo.color,
+          color: ocrQualityInfo.textColor
+        }"
+      ></div>
+
+      <div>
         {{
           ocrQualityInfo.rating !== 0
             ? $n(ocrQualityInfo.rating * 100, { maximumFractionDigits: 0 }) + '%'
             : 'N/A'
-        }}</span
-      >
+        }}
+      </div>
     </div>
   </WithTooltip>
 </template>
@@ -27,6 +37,7 @@ import { computed } from 'vue'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import WithTooltip from '@/components/base/WithTooltip.vue'
 import type { TooltipPlacement } from '@/components/base/WithTooltip.vue'
+import Icon from '../base/Icon.vue'
 
 export interface ContentItemOcrQualityProps {
   contentItem: ContentItem
@@ -41,12 +52,16 @@ const props = withDefaults(defineProps<ContentItemOcrQualityProps>(), {
   placement: 'left'
 })
 
-const ocrQualityText = {
-  good: 'Good OCR quality',
-  medium: 'Medium OCR quality',
-  bad: 'Bad OCR quality',
-  unknown: 'Unknown OCR quality'
-}
+const recognitionType = computed(() =>
+  props.contentItem.meta?.sourceMedium === 'audio' ? 'ASR' : 'OCR'
+)
+
+const qualityText = computed(() => ({
+  good: `Good ${recognitionType.value} quality`,
+  medium: `Medium ${recognitionType.value} quality`,
+  bad: `Bad ${recognitionType.value} quality`,
+  unknown: `Unknown ${recognitionType.value} quality`
+}))
 
 // Helper function to interpolate hues linearly between two points
 const interpolateHue = (
@@ -69,7 +84,7 @@ const ocrQualityInfo = computed(() => {
       key: 'unknown',
       color: 'hsl(0, 0%, 50%)', // Gray
       textColor: 'hsl(0, 0%, 100%)', // White text for contrast
-      text: ocrQualityText.unknown
+      text: qualityText.value.unknown
     }
   }
 
@@ -95,7 +110,7 @@ const ocrQualityInfo = computed(() => {
     key,
     color: `hsla(${hue}, 85%, 40%, 0.6)`, // Using fixed saturation & lightness for accessible contrast
     textColor: 'inherit',
-    text: ocrQualityText[key]
+    text: qualityText.value[key]
   }
 })
 </script>
@@ -103,10 +118,15 @@ const ocrQualityInfo = computed(() => {
 <i18n lang="json">
 {
   "en": {
+    "ocrQuality": "OCR quality",
     "Good OCR quality": "Good OCR quality: <br/>{rating}",
     "Medium OCR quality": "Medium OCR quality: <br/>{rating}",
     "Bad OCR quality": "Bad OCR quality: <br/>{rating}",
-    "Unknown OCR quality": "Unknown OCR quality: <br/>{rating}"
+    "Unknown OCR quality": "Unknown OCR quality: <br/>{rating}",
+    "Good ASR quality": "Good ASR quality: <br/>{rating}",
+    "Medium ASR quality": "Medium ASR quality: <br/>{rating}",
+    "Bad ASR quality": "Bad ASR quality: <br/>{rating}",
+    "Unknown ASR quality": "Unknown ASR quality: <br/>{rating}"
   }
 }
 </i18n>

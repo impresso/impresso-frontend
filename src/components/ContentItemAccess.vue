@@ -4,7 +4,9 @@
       :explore-granted="hasExploreAccess"
       :transcript-granted="hasTranscriptAccess"
       :facsimile-granted="hasFacsimileAccess"
-    />
+      compact
+    >
+    </ContentItemAccessDimensions>
     <template v-if="isSpecialMembershipsEnabled && contentItemRequiresSpecialMembershipAccess">
       <ContentItemAccessButton
         :currentAccessLevel="accessLevel"
@@ -13,27 +15,60 @@
         "
       />
     </template>
+    <template v-else-if="showPlanAccessInfo">
+      <button class="btn btn-link small" @click="isPlanInfoModalVisible = true">
+        {{ $t('noAccessPlan') }}
+      </button>
+      <Teleport to="body">
+        <InfoModal
+          :isVisible="isPlanInfoModalVisible"
+          :modal-title="$t('planInfoModalTitle')"
+          dialogClass="modal-md modal-dialog-centered"
+          @dismiss="isPlanInfoModalVisible = false"
+        >
+          <p class="m-0">
+            {{ $t('planInfoModalDescription') }}
+          </p>
+          <p v-if="featuresStore.isViewPlansEnabled" class="mt-3 mb-0">
+            <LinkToModal :view="ViewChangePlanRequest" @click="isPlanInfoModalVisible = false">
+              {{ $t('planInfoModalChangePlan') }}
+            </LinkToModal>
+          </p>
+        </InfoModal>
+      </Teleport>
+    </template>
   </div>
 </template>
 <script setup lang="ts">
-import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import { useFeaturesStore } from '@/stores/features'
 import { useUserStore } from '@/stores/user'
-import { base64BytesToBigInt } from '@/util/bigint'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import ContentItemAccessButton from './ContentItemAccessButton.vue'
 import ContentItemAccessDimensions from './ContentItemAccessDimensions.vue'
-import { MaxPlanBitPosition } from '@/constants'
+import InfoModal from './InfoModal.vue'
+import LinkToModal from './LinkToModal.vue'
+import { MaxPlanBitPosition, ViewChangePlanRequest } from '@/constants'
+import {
+  useContentItemAccess,
+  type ContentItemAccessSource
+} from '@/composables/useContentItemAccess'
 
 const FullAccessLevel = 3
 
 export interface ContentItemAccessProps {
-  item: ContentItem
+  item: ContentItemAccessSource
 }
 
 const props = defineProps<ContentItemAccessProps>()
 const userStore = useUserStore()
 const featuresStore = useFeaturesStore()
+const {
+  accessLevel,
+  contentItemBitmapsAsBigInts,
+  hasExploreAccess,
+  hasTranscriptAccess,
+  hasFacsimileAccess
+} = useContentItemAccess(() => props.item)
 
 const isLoggedIn = computed(() => !!userStore.userData)
 const isSpecialMembershipsEnabled = computed(() => {
@@ -42,19 +77,6 @@ const isSpecialMembershipsEnabled = computed(() => {
   }
   return featuresStore.isSpecialMembershipsEnabled
 })
-/**
- * Computed property that converts the user's access bitmap from base64 to BigInt.
- *
- * @returns {ComputedRef<bigint>} The user's access bitmap as a BigInt value.
- * Returns 0n if user data is not available, indicating no access permissions.
- */
-const userBitmapAsBigInt = computed(() => {
-  if (!userStore.userData) {
-    return 1n // Default to basic access
-  }
-  return base64BytesToBigInt(userStore.bitmap)
-})
-
 /**
  * Computed property that extracts the positions of bits set to 1 in
  * the content item's access bitmaps (explore, transcript, facsimile).
@@ -98,26 +120,27 @@ const contentItemRequiresSpecialMembershipAccess = computed<boolean>(() => {
   )
 })
 
-const hasExploreAccess = computed(() => {
-  return (userBitmapAsBigInt.value & contentItemBitmapsAsBigInts.value.explore) !== 0n
-})
-
-const hasTranscriptAccess = computed(() => {
-  return (userBitmapAsBigInt.value & contentItemBitmapsAsBigInts.value.transcript) !== 0n
-})
-
-const hasFacsimileAccess = computed(() => {
-  return (userBitmapAsBigInt.value & (contentItemBitmapsAsBigInts.value.facsimile ?? 0n)) !== 0n
-})
-
 /**
- * Computed property that determines the user's access level to the content item
- * based on the presence of explore, transcript, and facsimile access.
- * Still used to drive ContentItemAccessButton in the special-membership branch.
+ * True when the content item is protected by plan-level access, i.e. it has
+ * any access bit set.
  */
-const accessLevel = computed<number>(() => {
-  return +hasExploreAccess.value + +hasTranscriptAccess.value + +hasFacsimileAccess.value
+const contentItemRequiresPlanLevelAccess = computed<boolean>(() => {
+  return (
+    contentItemBitmapsAsBigInts.value.explore > 0n ||
+    contentItemBitmapsAsBigInts.value.transcript > 0n ||
+    (contentItemBitmapsAsBigInts.value.facsimile ?? 0n) > 0n
+  )
 })
+
+/** Show "no access" with an explanation when the user's plan does not grant full access. */
+const showPlanAccessInfo = computed<boolean>(
+  () =>
+    isLoggedIn.value &&
+    contentItemRequiresPlanLevelAccess.value &&
+    !contentItemRequiresSpecialMembershipAccess.value &&
+    accessLevel.value < FullAccessLevel
+)
+const isPlanInfoModalVisible = ref(false)
 
 const accessTranslationKey = computed(() => {
   let key = 'no_access'
@@ -143,54 +166,14 @@ const accessTranslationKey = computed(() => {
 const accessDescriptionTranslationKey = computed(() => {
   return accessTranslationKey.value + '_description'
 })
-
-/**
- * Computed property that converts content item access bitmaps from base64 to BigInt format.
- *
- * @returns {ComputedRef<{explore: bigint, transcript: bigint}>} Object containing:
- * - explore: BigInt representation of explore access bitmap, or 0n if not available
- * - transcript: BigInt representation of transcript access bitmap, or 0n if not available
- *
- * If the item has no access property, both values default to 0n indicating no access.
- */
-const contentItemBitmapsAsBigInts = computed<{
-  explore: bigint
-  transcript: bigint
-  facsimile?: bigint
-}>(() => {
-  if (!props.item.access || !props.item.access.accessBitmaps) {
-    return {
-      explore: 0n,
-      transcript: 0n,
-      facsimile: 0n
-    }
-  }
-
-  try {
-    const { explore, getTranscript, getImages } = props.item.access.accessBitmaps
-    return {
-      explore: explore ? base64BytesToBigInt(explore as string) : 0n,
-      transcript: getTranscript ? base64BytesToBigInt(getTranscript as string) : 0n,
-      facsimile: getImages ? base64BytesToBigInt(getImages as string) : 0n // Not used currently
-    }
-  } catch (e) {
-    console.error(
-      'Error converting content item access bitmaps: original data:',
-      props.item.access,
-      "\nLet's set them all to false.\n error:",
-      e
-    )
-    return {
-      explore: 0n,
-      transcript: 0n,
-      facsimile: 0n
-    }
-  }
-})
 </script>
 <i18n lang="json">
 {
   "en": {
+    "noAccessPlan": "No access",
+    "planInfoModalTitle": "Access to this content item",
+    "planInfoModalDescription": "Your current user plan does not give you full access to this content item. Access to this content depends on the plan you are subscribed to.",
+    "planInfoModalChangePlan": "Request a change of plan",
     "full_access": "Web App & Datalab access",
     "full_access_description": "Your current user plan provides access to all elements of this content item - metadata, digital surrogate, semantic enrichments, and transcript - in the Web App. In the Datalab, you can access and export all elements except the digital surrogate.",
     "full_access_guest": "Web App access (Public Domain)",
@@ -217,7 +200,6 @@ const contentItemBitmapsAsBigInts = computed<{
     "explore_facsimile_guest_description": "You can view the complete content item (metadata, digital surrogate, semantic enrichments, and transcript) in the Web App. If you want to access this content in Datalab, please log in or create an account.",
     "other": "Limited Access",
     "other_description": "With your current user plan, you have partial access to this content item. In the Impresso Web App you can view the transcript and all metadata. You can access associated metadata, transcripts and facsimile images via API and csv export but are not permitted to download the transcript."
-
   }
 }
 </i18n>

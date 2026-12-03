@@ -13,7 +13,11 @@
     <!-- generic message Modal -->
     <InfoModal
       :isVisible="
-        [ViewChangePasswordSuccess, ViewCreateSpecialMembershipRequestSuccess].includes(view as any)
+        [
+          ViewChangePasswordSuccess,
+          ViewCreateSpecialMembershipRequestSuccess,
+          ViewUserCollectionDisabled
+        ].includes(view as any)
       "
       :modalTitle="$t('view_' + view + '_modalTitle')"
       :title="$t('view_' + view + '_title')"
@@ -22,7 +26,22 @@
     >
       <p class="m-0" v-html="$t('view_' + view + '_content')"></p>
     </InfoModal>
-
+    <InfoModal
+      v-if="showAnnouncement"
+      :isVisible="showAnnouncement"
+      :modalTitle="$t('announcementMaintenanceModalTitle')"
+      :hideFooter="!announcement?.dismissible"
+      :hideHeaderClose="!announcement?.dismissible"
+      dialogClass="modal-md modal-dialog-centered"
+      @dismiss="dismissAnnouncement"
+    >
+      <Alert v-if="announcement?.title" :type="announcement.severity">
+        <p class="m-0">{{ announcement.title }}</p>
+      </Alert>
+      <div class="mt-2 p-1">
+        <MarkdownContent class="p-2" :markdown="announcement?.body" />
+      </div>
+    </InfoModal>
     <SpecialMembershipModal
       :isVisible="view === ViewSpecialMembership"
       @dismiss="resetView"
@@ -35,7 +54,7 @@
       @success="changeView(ViewCreateSpecialMembershipRequestSuccess)"
     />
 
-    <TermsOfUseModalHost />
+    <TermsOfUseModalHost v-if="!announcement" />
     <PlansModal
       :isVisible="view === ViewPlans"
       @dismiss="resetView"
@@ -130,7 +149,8 @@ import {
   PlanNone,
   ViewSpecialMembership,
   ViewCreateSpecialMembershipRequest,
-  ViewCreateSpecialMembershipRequestSuccess
+  ViewCreateSpecialMembershipRequestSuccess,
+  ViewUserCollectionDisabled
 } from '@/constants'
 import { useViewsStore } from '@/stores/views'
 import { feedback as feedbackService } from '@/services'
@@ -151,6 +171,9 @@ import SpecialMembershipModal from './specialMembership/SpecialMembershipModal.v
 import UserSettingsModal from './modals/UserSettingsModal.vue'
 import FeedbackButton from './feedback/FeedbackButton.vue'
 import { Filter } from '@/models'
+import Alert from './Alert.vue'
+import MarkdownContent from './MarkdownContent.vue'
+import { announcement, dismissAnnouncement } from '@/composables/useAnnouncement'
 
 const store = useViewsStore()
 const userStore = useUserStore()
@@ -161,6 +184,9 @@ const props = defineProps<{
   filters: Filter[]
 }>()
 const view = ref<(typeof Views)[number] | null>(store.view)
+const showAnnouncement = computed(
+  () => !!announcement.value && view.value === null && notificationsStore.initSequenceDone
+)
 const isLoggedIn = computed(() => !!userStore.userData)
 // date of accepting the ToU on localStorage
 const acceptTermsDateOnLocalStorage = computed(() => userStore.acceptTermsDateOnLocalStorage)
@@ -172,6 +198,7 @@ const showChangePlanToLegacyUsers = computed(() => {
   return (
     view.value === null &&
     notificationsStore.initSequenceDone &&
+    !announcement.value &&
     isLoggedIn.value &&
     userPlan.value === PlanNone &&
     !userStore.hasPendingChangePlanRequest
@@ -243,6 +270,7 @@ watch(
     "user_accept_terms_date_on_db_label": "User Accept Terms Date on db",
     "verbose_info_label": "[staff only] Verbose Info",
     "not_accepted_local_label": "Not accepted on this device",
+    "announcementMaintenanceModalTitle": "Maintenance",
     "not_accepted_on_db_label": "Not accepted on the server",
     "view_change-password-success_modalTitle": "Password changed",
     "view_change-password-success_title": "Password changed successfully",
@@ -250,6 +278,9 @@ watch(
     "view_create-special-membership-request-success_modalTitle": "Special Membership Request Submitted",
     "view_create-special-membership-request-success_title": "Special Membership request submitted successfully",
     "view_create-special-membership-request-success_content": "Your special membership access request has been submitted successfully. We will notify you via email once your request has been processed.",
+    "view_user-collection-disabled_modalTitle": "Collections unavailable",
+    "view_user-collection-disabled_title": "Collections are temporarily unavailable",
+    "view_user-collection-disabled_content": "The collections feature is temporarily disabled while we work on it. It will be back soon.",
     "corpusCatalogueModalTitle": "Impresso Corpus Catalogue"
   }
 }
