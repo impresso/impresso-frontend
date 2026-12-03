@@ -18,7 +18,14 @@ describe('SearchResultsSummary', () => {
         searchQuery: { filters: embedding ? [{ type: 'embedding', q: 'vector' }] : [] }
       },
       global: {
-        plugins: [createI18n({ legacy: false, locale: 'en', messages })],
+        plugins: [
+          createI18n({
+            legacy: true,
+            locale: 'en',
+            sharedMessages: messages,
+            warnHtmlInMessage: 'off'
+          })
+        ],
         stubs: { SearchQuerySummary: true }
       }
     })
