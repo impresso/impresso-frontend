@@ -152,17 +152,26 @@ const convertBaristaMessageToChat = (
 // State for messages
 const messages = ref<ChatMessage[]>([])
 
-const defaultWelcomeMessage: ChatMessage = {
-  content: 'Hello! How can I help you today?',
-  timestamp: new Date(),
-  type: 'system'
-}
+const defaultWelcomeMessages: ChatMessage[] = [
+  {
+    content:
+      'Hi there! Barista is designed to assist users in building search filters. It suggests improvements to queries, such as adjusting keywords, modifying entity identifiers, or expanding search criteria. Barista can also answer questions about the FAQ, explain available features, and help users make better use of the Impresso Web App. Another important feature is query summarization to help users refine their research strategy.',
+    timestamp: new Date(),
+    type: 'system'
+  },
+  {
+    content:
+      'Examples of prompts:\n\n- Find articles about feminism in Asia in the early twentieth century;\n- Find advertisements about the Olympic games in german only;\n- Find articles published during the WWI on scientific experimentations in North America',
+    timestamp: new Date(),
+    type: 'system'
+  }
+]
 
 const displayedMessages = computed<ChatMessage[]>(() => {
   if (messages.value.length > 0) {
     return messages.value
   }
-  return [defaultWelcomeMessage]
+  return defaultWelcomeMessages
 })
 
 // Handler for sending messages
