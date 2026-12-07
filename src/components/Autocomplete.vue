@@ -95,7 +95,11 @@
                 />
                 <span
                   class="text-truncate"
-                  v-if="['location', 'person', 'organisation', 'newsagency', 'radiostation'].includes(type)"
+                  v-if="
+                    ['location', 'person', 'organisation', 'newsagency', 'radiostation'].includes(
+                      type
+                    )
+                  "
                   v-html="s.h"
                 />
                 <span
@@ -361,6 +365,19 @@ const handleSearchModeChanged = async (mode: SearchMode) => {
 
 const handleModeSubmit = () => {
   const text = q.value.trim()
+
+  if (props.searchMode === 'semantic') {
+    emit('submitSemantic', text)
+    q.value = ''
+    hideSuggestions()
+    return
+  } else if (props.searchMode === 'prompt') {
+    emit('submitPrompt', text)
+    q.value = ''
+    hideSuggestions()
+    return
+  }
+
   if (!text) {
     emit('submitEmpty')
     return
@@ -369,12 +386,6 @@ const handleModeSubmit = () => {
   if (props.searchMode === 'keyword') {
     submit({ type: 'string', q: text })
     return
-  }
-
-  if (props.searchMode === 'semantic') {
-    emit('submitSemantic', text)
-  } else {
-    emit('submitPrompt', text)
   }
 
   q.value = ''
@@ -619,7 +630,7 @@ defineExpose({ focus })
         "submit": "Search semantically"
       },
       "prompt": {
-        "placeholder": "Ask Barista to help you search",
+        "placeholder": "...Press ENTER to ask Barista",
         "submit": "Ask Barista"
       }
     },

@@ -11,9 +11,11 @@ Configure the raw Markdown source through `VITE_ANNOUNCEMENT_MD_URL`:
 VITE_ANNOUNCEMENT_MD_URL=https://raw.githubusercontent.com/wiki/impresso/impresso.github.io/Maintenance.md
 ```
 
-When the variable is unset or empty, the app does not make an announcement request or display an
-announcement. The `Maintenance.md` filename is case-sensitive. The wiki must remain public and
-restricted to collaborator editing because its Markdown is rendered inside the application.
+The app loads and displays announcements only when `VITE_MAINTENANCE=true`. When that flag is false
+or unset, or this URL variable is unset or empty, the app does not make an announcement request or
+display an announcement. The `Maintenance.md` filename is case-sensitive. The wiki must remain
+public and restricted to collaborator editing because its Markdown is rendered inside the
+application.
 
 ## Wiki page format
 

@@ -70,7 +70,7 @@ export function optimizeFilters(filters: Filter[]): Filter[] {
   }, new Map<string, Filter[]>())
 
   return [...groupingMap.entries()].map(([, filters]) => {
-    const { type, context, precision, op } = filters[0]
+    const { type, context, precision, op, label } = filters[0]
 
     const q = filters
       .flatMap(({ q }) => {
@@ -84,6 +84,7 @@ export function optimizeFilters(filters: Filter[]): Filter[] {
         context,
         precision,
         op,
+        label,
         q: q.length > 1 ? q : q[0]
       },
       value => value == null

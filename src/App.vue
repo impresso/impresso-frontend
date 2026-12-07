@@ -50,6 +50,7 @@ import { useUserStore } from '@/stores/user'
 import { useNotificationsStore } from '@/stores/notifications'
 import { Navigation } from './plugins/Navigation'
 import Modals from './components/Modals.vue'
+import { isMaintenanceEnabled } from '@/util/maintenance'
 
 export default {
   name: 'app',
@@ -65,7 +66,7 @@ export default {
   },
   data: () => ({
     filtersWithItems: [],
-    enableTroublesAhead: import.meta.env.VITE_MAINTENANCE.length > 0
+    enableTroublesAhead: isMaintenanceEnabled(import.meta.env.VITE_MAINTENANCE)
   }),
   props: {
     startYear: {
@@ -97,7 +98,6 @@ export default {
   },
   methods: {
     handleChangeFilters(filters) {
-       
       console.debug('[App] handleChangeFilters', serializeFilters(optimizeFilters(filters)))
       this.$navigation.updateQueryParameters({
         [CommonQueryParameters.SearchFilters]: serializeFilters(optimizeFilters(filters))
@@ -108,7 +108,7 @@ export default {
         .find({ query: { filters: serializeFilters(this.filters) } })
         .then(joinFiltersWithItems)
       this.filtersWithItems = filtersWithItems
-       
+
       console.debug('[App] loadFilterItems', filtersWithItems)
     }
   },
@@ -125,7 +125,7 @@ export default {
         id: import.meta.env.VITE_TYPEKIT_ID
       }
     })
-    console.info('enable MAINTENANCE:', import.meta.env.VITE_MAINTENANCE.length)
+    console.info('enable MAINTENANCE:', isMaintenanceEnabled(import.meta.env.VITE_MAINTENANCE))
   },
   watch: {
     filters() {

@@ -1,16 +1,46 @@
 <template>
-  <span v-html="$t(contextTranslationKey, contextTranslationOptions)" />
-  <template v-if="filterItems.length"
+  <span
+    v-if="filter.type !== 'embedding'"
+    v-html="$t(contextTranslationKey, contextTranslationOptions)"
+  />
+  <template v-if="contentItemId">
+    {{ ' '
+    }}<RouterLink
+      :to="{ name: Routes.contentItem.name, params: { content_item_id: contentItemId } }"
+      class="text-decoration-underline"
+      data-testid="content-item-id-link"
+      >{{ contentItemId }}</RouterLink
+    >
+  </template>
+  <template v-else-if="embeddingLabel">{{ ' ' }}{{ embeddingLabel }}</template>
+  <template v-if="filter.type !== 'embedding' && visibleItems.length"
     >{{ ' ' }}
-    <template v-for="(item, index) in filterItems" :key="index">
+    <template v-for="(item, index) in visibleItems" :key="item.id ?? index">
       <RouterLink
         v-if="filter.type === 'issue'"
         :to="{ name: Routes.issuePage.children.viewer.name, params: { issue_id: item.id } }"
       >
         {{ item.name ?? item.label ?? item.id }}
       </RouterLink>
+      <span v-else-if="filter.type === 'year'">{{ item.id }}</span>
+      <span
+        v-else-if="filter.type === 'daterange' && isEntityWithDateRange(item)"
+        v-html="
+          $t('dates.fromTo', {
+            from: $d(toDate(item.start), 'short'),
+            to: $d(toDate(item.end), 'short')
+          })
+        "
+      />
+      <RouterLink
+        class="collection"
+        v-else-if="filter.type === 'collection'"
+        :to="`/collections/${item.id}`"
+      >
+        {{ item.name }}
+      </RouterLink>
       <ItemSelector
-        v-else-if="showItemSelector && String(item.id) !== 'undefined'"
+        v-else-if="hasId(item)"
         hideIcon
         :id="
           String(item.id) // @warning: permissionExplore and permissionGetTranscript are special cases as the ID in solr is different from the ID in the db, ID change is implemented in ItemSelector
@@ -22,13 +52,10 @@
         <span
           v-if="showType && filter.type !== 'string'"
           class="position-absolute sans very-small-caps text-muted"
-          :style="{
-            top: '-4px',
-            fontSize: '7px'
-          }"
+          :style="{ top: '-4px', fontSize: '7px' }"
           >{{ filter.type }}</span
         >
-        <span v-if="filter.type === 'string'" class="highlight precision-{{ item.precision }}">
+        <span v-if="filter.type === 'string'" :class="['highlight', `precision-${item.precision}`]">
           {{ item.id }}
         </span>
         <span
@@ -46,47 +73,39 @@
           >{{ item.label }}</span
         >
         <template v-else-if="filter.type === 'topic'">
-          <span class="small-caps" v-if="item.label">
-            {{ item.label }}
-          </span>
+          <span class="small-caps" v-if="item.label">{{ item.label }}</span>
           <span class="small-caps" v-else-if="Array.isArray(item.excerpt) && item.excerpt.length">
             {{ item.excerpt.map(d => d.w).join(' · ') }}
           </span>
           <span v-else>{{ item.id }}</span>
         </template>
-        <span v-else-if="filter.type === 'partner'">{{ item.title }}</span>
-        <span v-else-if="filter.type === 'permissionExplore'">{{ item.title }}</span>
-        <span v-else-if="filter.type === 'permissionGetTranscript'">{{ item.title }}</span>
-        <span v-else-if="filter.type === 'permissionGetImage'">{{ item.title }}</span>
+        <span
+          v-else-if="
+            [
+              'partner',
+              'permissionExplore',
+              'permissionGetTranscript',
+              'permissionGetImage'
+            ].includes(filter.type)
+          "
+          >{{ item.title }}</span
+        >
         <span v-else>{{ item.name ?? item.id }}</span>
       </ItemSelector>
-      <span v-else-if="filter.type === 'year'">{{ item.id }}</span>
-      <span
-        v-else-if="['daterange'].includes(filter.type)"
-        v-html="
-          $t('dates.fromTo', {
-            from: $d(daterangeTranslationOptions.from, 'short'),
-            to: $d(daterangeTranslationOptions.to, 'short')
-          })
-        "
-      >
-      </span>
-      <RouterLink
-        class="collection"
-        v-else-if="filter.type === 'collection'"
-        :to="`/collections/${item.id}`"
-      >
-        {{ item.name }}
-      </RouterLink>
+      <span v-else>{{ item.name ?? item.label ?? item.id }}</span>
 
-      <template v-if="index < filterItems.length - 1">
+      <template v-if="index < visibleItems.length - 1">
         <span class="separator small-caps m-1"
           >{{ ' ' }}{{ $t(operatorTranslationKey) }}{{ ' ' }}</span
         >
       </template>
     </template>
+    <span v-if="hiddenCount > 0" class="small-caps text-muted">
+      {{ ' ' }}{{ $t('more', { count: hiddenCount }) }}
+    </span>
   </template>
 </template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import ItemSelector from '../ItemSelector.vue'
@@ -108,9 +127,11 @@ type FilterLabelItem = Entity & {
   y?: number
 }
 
-const isFilterItem = (value: unknown): value is FilterLabelItem => {
-  return value != null && typeof value === 'object'
-}
+const isFilterItem = (value: unknown): value is FilterLabelItem =>
+  value != null && typeof value === 'object'
+
+const hasId = (item: FilterLabelItem) => item.id != null && String(item.id) !== 'undefined'
+const toDate = (value?: string | number | Date) => new Date(value ?? 0)
 
 export interface FilterAsLabelProps {
   filter: FilterWithItems<FilterLabelItem>
@@ -122,9 +143,22 @@ const props = withDefaults(defineProps<FilterAsLabelProps>(), {
   limitNumberOfFilterItems: 5
 })
 
-const contextTranslationKey = computed(() => {
-  return `${props.filter.context ?? 'include'}.${props.filter.type}`
+const contentItemLabelPrefix = 'content-item/'
+const contentItemId = computed(() => {
+  const label = props.filter.label
+  if (props.filter.type !== 'embedding' || !label?.startsWith(contentItemLabelPrefix)) return null
+  return label.slice(contentItemLabelPrefix.length)
 })
+const embeddingLabel = computed(() => {
+  const label = props.filter.label
+  if (props.filter.type !== 'embedding' || !label || label.startsWith(contentItemLabelPrefix))
+    return null
+  return label
+})
+
+const contextTranslationKey = computed(
+  () => `${props.filter.context ?? 'include'}.${props.filter.type}`
+)
 
 const contextTranslationOptions = computed(() => {
   const options: { [key: string]: any } = {}
@@ -135,39 +169,13 @@ const contextTranslationOptions = computed(() => {
   return options
 })
 
-const daterangeTranslationOptions = computed(() => {
-  const options: { [key: string]: any } = {}
-  if (
-    props.filter.type === 'daterange' &&
-    Array.isArray(props.filter.items) &&
-    props.filter.items.length > 0
-  ) {
-    const firstItem = props.filter.items[0]
-    if (isEntityWithDateRange(firstItem)) {
-      options.from = new Date(firstItem.start ?? 0)
-      options.to = new Date(firstItem.end ?? 0)
-    }
-  }
-  return options
-})
-
-const operatorTranslationKey = computed(() => {
-  const op = props.filter.op ?? 'OR'
-  return `op.${op.toLowerCase()}`
-})
-
-const showItemSelector = computed(() => {
-  return filterItems.value.length > 0 && filterItems.value.some(item => item.id)
-})
+const operatorTranslationKey = computed(() => `op.${(props.filter.op ?? 'OR').toLowerCase()}`)
 
 const filterItems = computed<FilterLabelItem[]>(() => {
   const itemsFromFilter = Array.isArray(props.filter?.items)
     ? props.filter.items.filter(isFilterItem)
     : []
-
-  if (itemsFromFilter.length > 0) {
-    return itemsFromFilter
-  }
+  if (itemsFromFilter.length > 0) return itemsFromFilter
   if (Array.isArray(props.filter.q)) {
     return props.filter.q
       .filter(value => value != null && value !== '')
@@ -175,6 +183,9 @@ const filterItems = computed<FilterLabelItem[]>(() => {
   }
   return []
 })
+
+const visibleItems = computed(() => filterItems.value.slice(0, props.limitNumberOfFilterItems))
+const hiddenCount = computed(() => filterItems.value.length - visibleItems.value.length)
 </script>
 <i18n lang="json">
 {
