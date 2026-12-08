@@ -42,7 +42,19 @@
                 @changed="handleFiltersChanged"
               />
               <InfoIgnoredFilters :ignoredFilters="ignoredFilters" />
-              <Autocomplete @submit="onSuggestion" />
+              <Autocomplete
+                :filters="queryFilters"
+                @submit="onSuggestion"
+                @open-explorer="refineFiltersButtonRef?.openExplorer($event)"
+              >
+                <template #extra-actions>
+                  <RefineFiltersButton
+                    ref="refineFiltersButtonRef"
+                    :filters="queryFilters"
+                    @filters-changed="handleFiltersChanged"
+                  />
+                </template>
+              </Autocomplete>
             </div>
           </div>
         </div>
@@ -110,15 +122,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 import SearchPills from '@/components/SearchPills.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
 import Autocomplete from '@/components/Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import InfoIgnoredFilters from '@/components/base/InfoIgnoredFilters.vue'
 import { ComparableTypes, comparableToQuery, type Comparable } from '@/logic/queryComparison'
 import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
-import type { Filter } from '@/models'
+import type { FacetType, Filter } from '@/models'
 
 const props = withDefaults(
   defineProps<{
@@ -145,11 +158,15 @@ const emit = defineEmits<{
 }>()
 
 const route = useRoute()
+const refineFiltersButtonRef = ref<{
+  openExplorer(options?: { initialQ?: string; initialType?: FacetType }): void
+} | null>(null)
 const supportedFilterTypes: string[] = [...SupportedFiltersByContext.search]
 const alignment = computed(() => (props.left ? 'start' : 'end'))
 const containsComparison = computed(() => props.comparisonOptions.includes(props.comparable.type))
-const filters = computed(
-  () => props.comparable.query?.filters?.filter(filter => filter.type !== 'hasTextContents') ?? []
+const queryFilters = computed(() => props.comparable.query?.filters ?? [])
+const filters = computed(() =>
+  queryFilters.value.filter(filter => filter.type !== 'hasTextContents')
 )
 const ignoredFilters = computed(() =>
   filters.value.filter(filter => !supportedFilterTypes.includes(filter.type))
@@ -174,8 +191,7 @@ const handleFiltersChanged = (filters: Filter[]) => {
 }
 
 const onSuggestion = (filter: Filter) => {
-  const currentFilters = props.comparable.query?.filters ?? []
-  handleFiltersChanged(currentFilters.concat(filter))
+  handleFiltersChanged(queryFilters.value.concat(filter))
 }
 </script>
 

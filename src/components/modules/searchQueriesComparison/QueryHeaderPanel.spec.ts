@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import QueryHeaderPanel from '@/components/modules/searchQueriesComparison/QueryHeaderPanel.vue'
 import SearchPills from '@/components/SearchPills.vue'
 import Autocomplete from '@/components/Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import type { Filter } from '@/models'
 import { serializeFilters } from '@/logic/filters'
 
@@ -23,15 +24,36 @@ vi.mock('@/components/SearchPills.vue', async () => {
   }
 })
 
+const openExplorer = vi.hoisted(() => vi.fn())
+
 vi.mock('@/components/Autocomplete.vue', async () => {
   const { defineComponent } = await import('vue')
   return {
-    default: defineComponent({ name: 'AutocompleteStub', emits: ['submit'], template: '<div />' })
+    default: defineComponent({
+      name: 'AutocompleteStub',
+      emits: ['submit', 'openExplorer'],
+      template: '<div><slot name="extra-actions" /></div>'
+    })
+  }
+})
+
+vi.mock('@/components/RefineFiltersButton.vue', async () => {
+  const { defineComponent } = await import('vue')
+  return {
+    default: defineComponent({
+      name: 'RefineFiltersButton',
+      props: ['filters'],
+      emits: ['filtersChanged'],
+      setup(_, { expose }) {
+        expose({ openExplorer })
+      },
+      template: '<button />'
+    })
   }
 })
 
 const global = {
-  stubs: { RouterLink: RouterLinkStub },
+  stubs: { RouterLink: RouterLinkStub, Autocomplete: false, RefineFiltersButton: false },
   mocks: { $t: (key: string) => key, $n: (value: number) => String(value) }
 }
 
@@ -66,6 +88,31 @@ describe('QueryHeaderPanel', () => {
       name: 'search',
       query: { mode: 'inspect', sq: serializeFilters(filters) }
     })
+  })
+
+  it('uses the search refine button for empty and populated queries', async () => {
+    const hiddenFilter: Filter = { type: 'hasTextContents', q: 'true' }
+    const wrapper = shallowMount(QueryHeaderPanel, {
+      props: { comparable: { type: 'query' } },
+      global
+    })
+    const refine = wrapper.getComponent(RefineFiltersButton)
+    expect(refine.props('filters')).toEqual([])
+
+    await wrapper.setProps({
+      comparable: { type: 'query', query: { filters: [hiddenFilter] } }
+    })
+    expect(refine.props('filters')).toEqual([hiddenFilter])
+    const filters: Filter[] = [hiddenFilter, { type: 'collection', q: 'collection-1' }]
+    refine.vm.$emit('filtersChanged', filters)
+    expect(wrapper.emitted('comparable-changed')?.[0]?.[0]).toMatchObject({
+      type: 'query',
+      query: { filters }
+    })
+
+    const options = { initialQ: 'geneva', initialType: 'location' }
+    wrapper.getComponent(Autocomplete).vm.$emit('openExplorer', options)
+    expect(openExplorer).toHaveBeenCalledWith(options)
   })
 
   it('renders intersection controls and emits the chosen mode', async () => {
