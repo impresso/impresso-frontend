@@ -2,7 +2,11 @@ import type { Filter, FilterType } from '@/models'
 import Entity from '@/models/Entity'
 import Topic from '@/models/Topic'
 import Helpers from '@/plugins/Helpers'
-import { entities as entitiesService, searchFacets as searchFacetsService } from '@/services'
+import {
+  contentItems as contentItemsService,
+  entities as entitiesService,
+  searchFacets as searchFacetsService
+} from '@/services'
 import { defineStore } from 'pinia'
 
 export interface ActivateParameters {
@@ -19,6 +23,7 @@ export interface State {
   filters: Filter[]
   timeline: object[]
   isPendingTimeline: boolean
+  timelineRequestId: number
   type?: FilterType
   item?: { id: string; wikidataId?: string }
   groupBy: 'articles'
@@ -35,6 +40,7 @@ export const useMonitorStore = defineStore('monitor', {
     filters: [],
     timeline: [],
     isPendingTimeline: false,
+    timelineRequestId: 0,
     groupBy: 'articles',
     itemCountRelated: -1,
     isActive: false,
@@ -53,10 +59,16 @@ export const useMonitorStore = defineStore('monitor', {
     updateFilters(filters: Filter[]) {
       this.filters = filters
     },
-    loadItemTimeline() {
+    async loadItemTimeline() {
       // reset timeline
       this.timeline = []
       this.isPendingTimeline = true
+      const requestId = ++this.timelineRequestId
+
+      if (!this.type || !this.item) {
+        this.isPendingTimeline = false
+        throw new Error('[Monitor] Cannot load a timeline without a selected item and type')
+      }
 
       let filters: Filter[] = [
         {
@@ -69,21 +81,20 @@ export const useMonitorStore = defineStore('monitor', {
         filters = filters.concat(this.filters)
       }
       // fetch article timeline related to the given type
-      return searchFacetsService
-        .get('year', {
-          query: {
-            // group_by: this.groupBy,
-            filters,
-            limit: 10000
-          }
-        })
-        .then(res => {
-          this.itemCountRelated = res.numBuckets
-          this.timeline = Helpers.timeline.fromBuckets(res.buckets ?? [])
-        })
-        .finally(() => {
+      try {
+        const [facet, items] = await Promise.all([
+          searchFacetsService.get('year', { query: { filters, limit: 10000 } }),
+          contentItemsService.find({ query: { filters, limit: 0 } })
+        ])
+        if (requestId === this.timelineRequestId) {
+          this.itemCountRelated = items.pagination.total
+          this.timeline = Helpers.timeline.fromBuckets(facet.buckets ?? [])
+        }
+      } finally {
+        if (requestId === this.timelineRequestId) {
           this.isPendingTimeline = false
-        })
+        }
+      }
     },
     activate({
       item,

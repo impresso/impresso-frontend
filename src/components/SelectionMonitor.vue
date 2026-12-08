@@ -188,17 +188,38 @@
             </ListOfItems>
           </template>
           <!-- actions -->
-          <div class="p-3 d-flex justify-content-between" v-if="monitor.displayActionButtons">
-            <button
-              @click.prevent.stop="applyFilter"
-              :disabled="shouldUpdateCurrentSearchFilters"
-              class="btn btn-sm btn-outline-primary"
-            >
-              {{ $t('actions.addToCurrentFilters') }}
-            </button>
-            <button @click.prevent.stop="hide" class="btn btn-sm btn-outline-primary">
+          <div class="p-3 d-flex justify-content-between gap-2" v-if="monitor.displayActionButtons">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button
+                @click.prevent.stop="replaceInSearch"
+                :disabled="!monitorItemAsFilter"
+                class="btn btn-sm btn-outline-primary"
+              >
+                {{ $t('replaceInSearch') }}
+              </button>
+              <button
+                @click.prevent.stop="addToSearch"
+                :disabled="!monitorItemAsFilter"
+                class="btn btn-sm btn-outline-primary"
+              >
+                {{ $t('actions.addToCurrentFilters') }}
+              </button>
+              <InfoButton
+                :name="$t('searchActionsInfoTitle')"
+                :default-content="$t('searchActionsInfo')"
+                teleport
+              >
+                <template #trigger>
+                  <span
+                    class="icon-link dripicons-information"
+                    :aria-label="$t('searchActionsInfoTitle')"
+                  />
+                </template>
+              </InfoButton>
+            </div>
+            <!-- <button @click.prevent.stop="hide" class="btn btn-sm btn-outline-primary">
               {{ $t('actions.close') }}
-            </button>
+            </button> -->
           </div>
           <!-- end actions -->
           <pre v-if="monitor.debug">{{ JSON.stringify(monitor, null, 2) }}</pre>
@@ -216,6 +237,7 @@ import { filtersItems as filterItemsService } from '@/services'
 import FilterFactory from '@/models/FilterFactory'
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import EntityPreview from '@/components/entity/EntityPreview.vue'
+import InfoButton from '@/components/base/InfoButton.vue'
 import ItemLabel from '@/components/modules/lists/ItemLabel.vue'
 import ListOfItems from '@/components/ListOfItems.vue'
 import ModalDraggable from '@/components/ModalDraggable.vue'
@@ -307,22 +329,6 @@ const monitorItemAsFilter = computed<Filter | null>(() => {
   }) as Filter
 })
 
-const shouldUpdateCurrentSearchFilters = computed(() => {
-  if (!monitorItemAsFilter.value) {
-    return false
-  }
-  const currentMatchingFilter = props.filters?.find(
-    filter =>
-      filter.type === monitorItemAsFilter.value.type &&
-      FilterFactory.filtersAreEqual(filter, monitorItemAsFilter.value)
-  )
-  if (!currentMatchingFilter) {
-    return false
-  }
-
-  // update (replace) the existing filter of the same type if there is one, instead of adding a new one
-  return FilterFactory.filtersAreEqual(monitorItemAsFilter.value, currentMatchingFilter)
-})
 const initialSearchFilters = computed<Filter[]>(() => {
   return monitor.initialSearchFilters || []
 })
@@ -437,22 +443,22 @@ const hide = (event?: MouseEvent) => {
   event?.stopImmediatePropagation()
 }
 
-const applyFilter = () => {
-  if (!shouldUpdateCurrentSearchFilters.value) {
-    emit('change', monitorFilters.value)
-    return
+const replaceInSearch = () => {
+  if (monitorItemAsFilter.value) {
+    emit('change', [monitorItemAsFilter.value])
   }
+}
 
-  const baseFilters = props.filters.filter(
-    filter => filter.type !== monitorItemAsFilter.value?.type
-  )
+const addToSearch = () => {
+  if (!monitorItemAsFilter.value) return
 
-  if (initialSearchFilters.value.length) {
-    emit('change', baseFilters.concat(initialSearchFilters.value))
-    return
+  const filters = [...props.filters]
+  for (const filter of [...initialSearchFilters.value, monitorItemAsFilter.value]) {
+    if (!filters.some(existing => FilterFactory.filtersAreEqual(existing, filter))) {
+      filters.push(filter)
+    }
   }
-
-  emit('change', baseFilters.concat(monitorItemAsFilter.value))
+  emit('change', filters)
 }
 
 watch(
@@ -464,7 +470,7 @@ watch(
 )
 
 watch(
-  () => monitor.type,
+  () => [monitor.type, monitor.item],
   () => {
     editedMonitorItemAsFilter.value = null
     monitorFiltersWithItems.value = []
@@ -639,6 +645,9 @@ watch(
       "loadingTimelineItems": "Failed to load timeline items"
     },
     "selectionMonitorTitle": "Previewing: {type}",
+    "replaceInSearch": "Replace current search",
+    "searchActionsInfoTitle": "Search actions",
+    "searchActionsInfo": "<b>Replace current search</b> replaces the entire search with this item. <b>Add to search</b> keeps the current search and adds this item along with any context filters. <br/> <i>Note: The preview toggle does not affect either action.</i>",
     "timelineNoItems": "No timeline items to display"
   }
 }

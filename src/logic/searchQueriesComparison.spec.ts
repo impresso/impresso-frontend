@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildDivergingBarsFacets,
+  buildIntersection,
+  buildSideBySideFacets,
+  comparableIsEmpty,
+  enrichComparable,
+  queryParameterToComparable,
+  serializeComparable,
+  type QueriesResults
+} from '@/logic/searchQueriesComparison'
+
+const filter = { type: 'newspaper', q: 'GDL' } as any
+
+describe('comparableIsEmpty', () => {
+  it.each([
+    [{ type: 'query' }, true],
+    [{ type: 'query', query: { filters: [] } }, false],
+    [{ type: 'collection', id: '' }, true],
+    [{ type: 'collection', id: 'abc' }, false],
+    [{ type: 'intersection' }, true],
+    [{ type: 'intersection', filters: [] }, false],
+    [{ type: 'unknown' }, true]
+  ])('%j -> %s', (comparable, expected) => {
+    expect(comparableIsEmpty(comparable)).toBe(expected)
+  })
+})
+
+describe('query parameter <-> comparable', () => {
+  it('returns an empty query comparable when parameter is missing', () => {
+    expect(queryParameterToComparable(undefined)).toEqual({ type: 'query' })
+  })
+
+  it('parses legacy collection parameter into a collection filter', () => {
+    expect(queryParameterToComparable('c:local-1')).toEqual({
+      type: 'query',
+      query: { filters: [{ type: 'collection', q: 'local-1' }] }
+    })
+  })
+
+  it('serializes a collection comparable and ignores unknown types', () => {
+    expect(serializeComparable({ type: 'collection', id: 'x' })).toBe('c:x')
+    expect(serializeComparable({ type: 'intersection' })).toBeUndefined()
+    expect(serializeComparable({ type: 'query' })).toBeUndefined()
+  })
+})
+
+describe('buildIntersection', () => {
+  it('has no filters unless both comparables are set', () => {
+    const left = { type: 'query', query: { filters: [filter] } }
+    expect(buildIntersection(left, { type: 'query' })).toEqual({
+      type: 'intersection',
+      filters: undefined
+    })
+    expect(buildIntersection(left, left).filters).toBeDefined()
+  })
+})
+
+describe('enrichComparable', () => {
+  it('swaps filters only when both the query and enriched filters exist', () => {
+    const comparable = { type: 'query', query: { filters: [filter] } }
+    const enriched = [{ ...filter, items: [] }]
+    expect(enrichComparable(comparable, enriched).query?.filters).toBe(enriched)
+    expect(enrichComparable(comparable, undefined)).toBe(comparable)
+  })
+})
+
+describe('buildDivergingBarsFacets', () => {
+  const bucket = (val: string, count: number) => ({ val, count })
+  const empty: QueriesResults = [undefined, undefined, undefined]
+
+  it('returns nothing without a comparison result', () => {
+    expect(
+      buildDivergingBarsFacets({
+        queriesResults: empty,
+        sortingMethod: 'HighestAbsoluteIntersection',
+        getLabel: () => ''
+      })
+    ).toEqual([])
+  })
+
+  it('merges left/right counts and sorts by intersection', () => {
+    const [facet] = buildDivergingBarsFacets({
+      comparisonResult: {
+        facetsIds: ['newspaper'],
+        intersectionFacets: [
+          { type: 'newspaper', numBuckets: 2, buckets: [bucket('a', 1), bucket('b', 5)] }
+        ] as any,
+        facetsSets: [
+          [{ type: 'newspaper', buckets: [bucket('a', 10), bucket('b', 20)] }],
+          [{ type: 'newspaper', buckets: [bucket('b', 30)] }]
+        ] as any
+      },
+      queriesResults: empty,
+      sortingMethod: 'HighestAbsoluteIntersection',
+      getLabel: (b, type) => `${type}:${b.val}`
+    })
+    expect(facet.numBuckets).toBe(2)
+    expect(facet.items.map(i => i.label)).toEqual(['newspaper:b', 'newspaper:a'])
+    expect(facet.items[0]).toMatchObject({ intersection: 5, left: 20, right: 30 })
+    expect(facet.items[1].right).toBeUndefined()
+  })
+})
+
+describe('buildSideBySideFacets', () => {
+  it('appends additional buckets per comparable and flags loaded results', () => {
+    const queriesResults = [
+      { type: 'query', title: '', total: 1, facets: [{ type: 'year', buckets: [], numBuckets: 0 }] },
+      undefined,
+      undefined
+    ] as unknown as QueriesResults
+    const [year] = buildSideBySideFacets({
+      facets: [['year', 'timeline']],
+      queriesResults,
+      additionalBuckets: [{}, {}, {}],
+      maxValues: { year: [] }
+    })
+    expect(year.comparableItems.map(i => i.isLoaded)).toEqual([true, false, false])
+  })
+})

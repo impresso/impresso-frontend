@@ -104,7 +104,7 @@
       <div
         v-for="(collection, i) in contentItem.semanticEnrichments.collections"
         v-bind:key="i"
-        class="m-1 font-size-inherit d-flex align-items-center bg-info pl-2 rounded"
+        class="m-1 font-size-inherit d-flex align-items-center pl-2 rounded ContentItemCommon__collectionBadge"
       >
         <router-link
           v-bind:to="{ name: 'collection', params: { collection_id: collection.id } }"
@@ -113,7 +113,10 @@
         >
           {{ collection.title }}
         </router-link>
-        <button class="btn btn-transparent p-1" @click="emit('remove-collection', collection.id)">
+        <button
+          class="btn btn-transparent pt-0 pb-1 px-1"
+          @click="emit('remove-collection', collection.id)"
+        >
           <Icon name="cross" :scale="0.75" class="ml-1" />
         </button>
       </div>
@@ -409,5 +412,8 @@ const formattedReadingTimeParams = computed<{
   font-weight: bold;
   background: var(--impresso-color-yellow);
   padding: 0 0.1rem;
+}
+.ContentItemCommon__collectionBadge {
+  background: var(--impresso-color-pastel-blue-alpha-50);
 }
 </style>
