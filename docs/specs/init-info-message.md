@@ -15,7 +15,7 @@ The app loads and displays announcements only when `VITE_MAINTENANCE=true`. When
 or unset, or this URL variable is unset or empty, the app does not make an announcement request or
 display an announcement. The `Maintenance.md` filename is case-sensitive. The wiki must remain
 public and restricted to collaborator editing because its Markdown is rendered inside the
-application.
+application. There is no separate fallback maintenance banner if the announcement is unavailable.
 
 ## Wiki page format
 
