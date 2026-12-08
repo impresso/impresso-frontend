@@ -52,7 +52,7 @@ describe('SelectionMonitor search actions', () => {
       expect(wrapper.emitted('change')?.[0]?.[0]).toEqual([
         current,
         context,
-        expect.objectContaining({ type: 'person', q: 'person-1' })
+        expect.objectContaining({ type: 'person', q: ['person-1'] })
       ])
     }
   )
@@ -71,7 +71,7 @@ describe('SelectionMonitor search actions', () => {
     await wrapper.findAll('button').find(button => button.text() === 'replaceInSearch')!.trigger('click')
 
     expect(wrapper.emitted('change')?.[0]?.[0]).toEqual([
-      expect.objectContaining({ type: 'person', q: 'person-1' })
+      expect.objectContaining({ type: 'person', q: ['person-1'] })
     ])
   })
 
