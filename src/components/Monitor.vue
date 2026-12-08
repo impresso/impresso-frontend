@@ -1,359 +1,244 @@
 <template>
-  <div v-if="isActive" class="monitor drop-shadow bg-light" v-on:click.stop>
-    <div class="d-flex my-2 align-items-center">
-      <b-tabs pills class="px-2" style="flex-grow: 1">
-        <template v-slot:tabs-end>
-          <b-nav-item
-            v-for="t in tabs"
-            :key="t"
-            v-on:click="switchTab(t)"
-            :class="{ active: t === tab }"
-          >
-            <span v-html="$t(`tabs.${t}`)" />
-            <span class="pl-1" v-if="subtitle" v-html="subtitle" />
-          </b-nav-item>
-        </template>
-      </b-tabs>
-      <div class="pr-3">
-        <span class="dripicons-cross" v-on:click="fadeOut" />
-      </div>
-    </div>
+  <div
+    v-if="monitor.isActive"
+    class="pointer-events-none"
+    style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden"
+  >
+    <ModalDraggable
+      center-on-mount
+      respect-boundaries
+      class="monitor bg-light border border-dark rounded shadow pointer-events-auto"
+      @click.stop
+    >
+      <template #header="{ isReduced, toggleReduced }">
+        <div class="d-flex align-items-center gap-2 w-100 px-3 py-1">
+          <div class="monitor-header-title flex-grow-1">
+            <div class="small-caps">{{ $t('tabs.selectedItem') }}</div>
+            <div v-if="monitor.subtitle" class="small text-muted" v-html="monitor.subtitle" />
+          </div>
+          <div class="d-flex align-items-center gap-1 flex-shrink-0">
+            <button
+              type="button"
+              class="ModalDraggable__toggle btn btn-sm btn-outline-secondary"
+              :aria-label="$t(isReduced ? 'restore' : 'reduce')"
+              :title="$t(isReduced ? 'restore' : 'reduce')"
+              @click.stop="toggleReduced"
+            >
+              {{ isReduced ? '+' : '-' }}
+            </button>
+            <button
+              class="btn btn-transparent text-dark"
+              type="button"
+              :aria-label="$t('actions.close')"
+              @click.stop="monitor.hide()"
+            >
+              <Icon name="cross" color />
+            </button>
+          </div>
+        </div>
+      </template>
 
-    <div v-if="tab === 'selectedItem'" class="pt-2">
-      <div v-if="isItemSelected">
+      <div v-if="monitor.item" class="pt-2">
         <div class="mx-2">
           <!--  title -->
           <h2 class="mx-2">
-            <item-label :item="item" :type="labelFacetType" />
-            <span class="small-caps pl-2">{{ type }}</span>
+            <ItemLabel :item="monitor.item" :type="labelFacetType" />
+            <span class="small-caps pl-2">{{ monitor.type }}</span>
           </h2>
           <!--  timeline vis -->
           <div style="min-height: 80px">
-            <div v-if="itemTimelineDomain.length && !isPendingTimeline" style="position: relative">
-              <timeline class="bg-light pb-2" :values="itemTimeline" :domain="itemTimelineDomain">
+            <div v-if="itemTimelineDomain.length && !monitor.isPendingTimeline" style="position: relative">
+              <Timeline class="bg-light pb-2" :values="monitor.timeline" :domain="itemTimelineDomain">
                 <template v-slot="tooltipScope">
                   <div v-if="tooltipScope.tooltip.item">
                     {{ $d(tooltipScope?.tooltip?.item?.t ?? 0, 'year') }} &middot;
-                    <b>{{ tooltipScope.tooltip.item.w }}</b> {{ groupBy }}
+                    <b>{{ tooltipScope.tooltip.item.w }}</b> {{ monitor.groupBy }}
                   </div>
                 </template>
-              </timeline>
+              </Timeline>
             </div>
           </div>
 
           <div class="mx-3">
-            <b-form-group class="m-0">
-              <b-form-checkbox v-model="applyCurrentSearchFilters">
+            <div class="m-0">
+              <BFormCheckbox v-model="applyCurrentSearchFilters">
                 <span
                   v-html="$t('labels.applyCurrentSearchFilters', { count: countActiveFilters })"
                 />
-              </b-form-checkbox>
-            </b-form-group>
+              </BFormCheckbox>
+            </div>
             <p class="ml-1">
-              <ellipsis v-bind:initialHeight="70">
-                <span v-html="statsLabel" />
-                <search-query-summary
+              <Ellipsis :initial-height="70">
+                <span
+                  v-html="
+                    $t(statsLabelKey, {
+                      count: $n(monitor.itemCountRelated),
+                      from: itemTimelineDomain[0],
+                      to: itemTimelineDomain[1]
+                    })
+                  "
+                />
+                <SearchQuerySummary
                   v-if="applyCurrentSearchFilters"
                   class="pl-2 border-left border-tertiary"
                   :search-query="searchQuery"
                 />
-              </ellipsis>
+              </Ellipsis>
             </p>
           </div>
         </div>
-        <div v-if="isPending" class="text-center m-3" v-html="$t('loading')" />
+        <div v-if="monitor.isPending" class="text-center m-3" v-html="$t('loading')" />
         <div v-else>
-          <div class="text-center m-2" v-if="filterModificationsEnabled">
-            <b-button
-              size="sm"
-              class="mr-1 mb-1"
-              variant="outline-primary"
+          <div class="text-center m-2" v-if="!monitor.disableFilterModification">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary mr-1 mb-1"
               @click="applyFilter('include')"
-              >{{ $t('actions.addToCurrentFilters') }}</b-button
+              >{{ $t('actions.addToCurrentFilters') }}</button
             >
-            <b-button
-              size="sm"
-              class="ml-1"
-              variant="outline-primary"
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary ml-1"
               @click="applyFilter('exclude')"
-              >{{ $t('actions.removeFromCurrentFilters') }}</b-button
+              >{{ $t('actions.removeFromCurrentFilters') }}</button
             >
           </div>
 
           <!-- detailed label -->
           <div class="mx-3">
-            <div v-if="['person', 'location'].indexOf(type) !== -1">
-              <wikidata-block :item="item" v-if="item.wikidataId" class="p-2" />
-              <!-- <div class="m-2" v-else>{{ item }}</div> -->
+            <div v-if="monitor.type === 'person' || monitor.type === 'location'">
+              <WikidataBlock :item="monitor.item" v-if="monitor.item.wikidataId" class="p-2" />
             </div>
             <div v-else class="m-2" style="max-height: 150px; overflow: scroll">
-              <item-label :item="item" :type="labelFacetType" detailed />
+              <ItemLabel :item="monitor.item" :type="labelFacetType" detailed />
             </div>
           </div>
 
           <!-- button url  -->
           <div class="text-center m-2" v-if="detailsUrl">
-            <router-link class="btn btn-primary btn-sm" :to="detailsUrl" @click="handleMoreClicked">
+            <router-link class="btn btn-primary btn-sm" :to="detailsUrl" @click="monitor.hide()">
               {{ $t('actions.more') }}
             </router-link>
           </div>
         </div>
       </div>
-      <div v-else>there is no selection.</div>
-    </div>
+      <div v-else>{{ $t('noSelection') }}</div>
+    </ModalDraggable>
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from 'vue'
-import { mapState, mapActions, mapStores } from 'pinia'
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import { useMonitorStore } from '@/stores/monitor'
-
-import Ellipsis from './modules/Ellipsis.vue'
-import Timeline from './modules/Timeline.vue'
-import WikidataBlock from './modules/WikidataBlock.vue'
-import ItemLabel from './modules/lists/ItemLabel.vue'
-import SearchQuerySummary from './modules/SearchQuerySummary.vue'
-import SearchQuery from '../models/SearchQuery'
+import ModalDraggable from '@/components/ModalDraggable.vue'
+import Icon from '@/components/base/Icon.vue'
+import BFormCheckbox from '@/components/legacy/bootstrap/BFormCheckbox.vue'
+import Ellipsis from '@/components/modules/Ellipsis.vue'
+import Timeline from '@/components/modules/Timeline.vue'
+import WikidataBlock from '@/components/modules/WikidataBlock.vue'
+import ItemLabel from '@/components/modules/lists/ItemLabel.vue'
+import SearchQuerySummary from '@/components/modules/SearchQuerySummary.vue'
+import SearchQuery from '@/models/SearchQuery'
 import { containsFilter } from '@/logic/filters'
-import type { Entity, Filter, FilterWithItems } from '@/models'
-import { FilterContext } from 'impresso-jscommons'
-import { FacetType, FacetTypes } from '@/models'
+import type { Entity, FilterWithItems } from '@/models'
+import { FacetTypes } from '@/models'
+import type { FilterContext } from 'impresso-jscommons'
 
-interface IData {
-  isDragging: boolean
-  position: { x: number; y: number }
-  transformStyle: { transform?: string }
-  tabs: string[]
-  tab: string
-  item?: Entity
-}
+const monitor = useMonitorStore()
 
-/**
- * Display info about the current selected item.
- * Trigger from inside a component:
-       ```
-       this.monitorStore.activate({
-          item: {...},
-          type: '...facet type...',
-          filters: [...],
-          filtersUpdatedCallback: filters => {
-            // ...update filters
-          }
-        })
-       ```
-  * Cfr src/components/modules/ItemSelector.vue
-  */
-
-export default defineComponent({
-  data(): IData {
-    return {
-      isDragging: false,
-      position: {} as { x: number; y: number },
-      transformStyle: {},
-      tabs: ['selectedItem'], // 'currentSearch'],
-      tab: 'selectedItem'
-      // item: undefined // NOTE: something is setting this item via a property, not an event !!!
-    }
-  },
-  methods: {
-    dragstart({ x, y }: { x: number; y: number }) {
-      this.isDragging = true
-      if (isNaN(this.position.x)) {
-        this.position = { x, y }
-      }
-    },
-    dragend({ x, y }: { x: number; y: number }) {
-      this.isDragging = false
-      this.transformStyle = {
-        transform: `translate(${x - this.position.x}px,${y - this.position.y}px)`
-      }
-    },
-    switchTab(tab: string) {
-      this.tab = tab
-    },
-    ...mapActions(useMonitorStore, {
-      fadeOut: 'hide'
-    }),
-    async applyFilter(context: FilterContext = 'include') {
-      const currentFilters = this.searchQueryFilters as Filter[]
-      const selectedItem: Entity = {
-        ...this.item,
-        id: this.item.id,
-        label: this.item.label ?? this.item.id
-      }
-      const newFilter: FilterWithItems = {
-        type: this.type,
-        q: selectedItem.id,
-        items: [selectedItem],
-        context
-      }
-
-      const isAlreadyIncluded = currentFilters.find(containsFilter(newFilter)) != null
-
-      if (!isAlreadyIncluded) {
-        const updatedFilters: Filter[] = [...currentFilters].concat(newFilter)
-        await this.monitorStore.updateFilters(updatedFilters)
-      }
-      this.fadeOut()
-    },
-    handleMoreClicked() {
-      this.fadeOut()
-    }
-  },
-  computed: {
-    ...mapStores(useMonitorStore),
-    ...mapState(useMonitorStore, [
-      'type',
-      'item',
-      'isActive',
-      'isPendingTimeline',
-      'itemCountRelated',
-      'subtitle',
-      'groupBy',
-      'isPending'
-    ]),
-    ...mapState(useMonitorStore, {
-      itemTimeline: 'timeline',
-      searchQueryFilters: 'filters',
-      applyCurrentSearchFiltersValue: 'applyCurrentSearchFilters'
-    }),
-    ...mapState(useMonitorStore, {
-      filterModificationsEnabled: state => !state.disableFilterModification
-    }),
-    labelFacetType(): FacetType {
-      if (!FacetTypes.has(this.type as FacetType)) {
-        console.error(`Unknown type: ${this.type}`)
-      }
-      return this.type as FacetType
-    },
-    itemTimelineDomain(): [number, number] | [] {
-      const { itemTimeline } = this
-      if (!itemTimeline.length) {
-        return []
-      }
-      return [(itemTimeline[0] as any).t, (itemTimeline[itemTimeline.length - 1] as any).t]
-    },
-    countActiveFilters(): number {
-      return this.searchQuery.countActiveFilters()
-    },
-    searchQuery() {
-      return new SearchQuery({ filters: this.searchQueryFilters })
-    },
-    searchQueryFiltersLabel() {
-      if (this.itemTimelineDomain.length !== 2) {
-        return this.$t('actions.loading').toString()
-      }
-      const [from, to] = this.itemTimelineDomain
-      return this.$t('itemStatsFiltered', {
-        count: this.countActiveFilters,
-        from,
-        to
-      }).toString()
-    },
-    isItemSelected() {
-      return !!this.item
-    },
-    detailsUrl() {
-      if (this.type === 'newspaper') {
-        return {
-          name: 'newspaper',
-          params: {
-            newspaper_id: this.item.id
-          }
-        }
-      } else if (this.type === 'topic') {
-        return {
-          name: 'topic',
-          params: {
-            topic_id: this.item.id
-          }
-        }
-      } else if (['person', 'location'].includes(this.type)) {
-        return {
-          name: 'entity',
-          params: {
-            entity_id: this.item.id
-          }
-        }
-      } else if (this.type === 'textReuseCluster') {
-        return {
-          name: 'text-reuse-clusters',
-          query: {
-            q: `#${this.item.id}`
-          }
-        }
-      }
-      return null
-    },
-    path() {
-      return this.$route.name
-    },
-    statsLabel() {
-      if (this.isPendingTimeline) {
-        return this.$t('actions.loading').toString()
-      }
-      let key = 'itemStats'
-      if (!this.itemTimelineDomain.length) {
-        key = 'itemStatsEmpty'
-      } else if (this.applyCurrentSearchFilters && this.countActiveFilters) {
-        key = 'itemStatsFiltered'
-      }
-      return this.$t(key, {
-        count: this.$n(this.itemCountRelated),
-        from: this.itemTimelineDomain[0],
-        to: this.itemTimelineDomain[1]
-      }).toString()
-    },
-    applyCurrentSearchFilters: {
-      /** @returns {boolean} */
-      get() {
-        return this.applyCurrentSearchFiltersValue
-      },
-      /** @param {boolean} val */
-      set(val) {
-        this.monitorStore.setApplyCurrentSearchFilters(val)
-        this.monitorStore.loadItemTimeline()
-      }
-    }
-  },
-  components: {
-    Timeline,
-    WikidataBlock,
-    ItemLabel,
-    SearchQuerySummary,
-    Ellipsis
+const labelFacetType = computed(() => {
+  if (monitor.type && (monitor.type === 'hasTextContents' || !FacetTypes.has(monitor.type))) {
+    console.error(`Unknown type: ${monitor.type}`)
   }
-
-  // - removed: added "x" close button in component
-  // mounted() {
-  //   document.addEventListener('click', this.fadeOut);
-  //   document.addEventListener('touchstart', this.fadeOut);
-  // },
+  return monitor.type ?? ''
 })
+
+const itemTimelineDomain = computed<[number, number] | []>(() => {
+  if (!monitor.timeline.length) return []
+  const first = monitor.timeline[0]
+  const last = monitor.timeline[monitor.timeline.length - 1]
+  if ('t' in first && typeof first.t === 'number' && 't' in last && typeof last.t === 'number') {
+    return [first.t, last.t]
+  }
+  console.error('[Monitor] Invalid timeline domain', first, last)
+  return []
+})
+
+const searchQuery = computed(() => new SearchQuery({ filters: monitor.filters }))
+const countActiveFilters = computed(() => searchQuery.value.countActiveFilters())
+const statsLabelKey = computed(() => {
+  if (monitor.isPendingTimeline) return 'actions.loading'
+  if (!itemTimelineDomain.value.length) return 'itemStatsEmpty'
+  if (monitor.applyCurrentSearchFilters && countActiveFilters.value) return 'itemStatsFiltered'
+  return 'itemStats'
+})
+
+const applyCurrentSearchFilters = computed({
+  get: () => monitor.applyCurrentSearchFilters,
+  set: (value: boolean) => {
+    monitor.setApplyCurrentSearchFilters(value)
+    monitor.loadItemTimeline()
+  }
+})
+
+const detailsUrl = computed<RouteLocationRaw | null>(() => {
+  if (!monitor.item) return null
+  const id = monitor.item.id
+  if (monitor.type === 'newspaper') return { name: 'newspaper', params: { newspaper_id: id } }
+  if (monitor.type === 'topic') return { name: 'topic', params: { topic_id: id } }
+  if (monitor.type === 'person' || monitor.type === 'location') {
+    return { name: 'entity', params: { entity_id: id } }
+  }
+  if (monitor.type === 'textReuseCluster') {
+    return { name: 'text-reuse-clusters', query: { q: `#${id}` } }
+  }
+  return null
+})
+
+const applyFilter = async (context: FilterContext) => {
+  const { item, type, filters } = monitor
+  if (!item || !type) {
+    console.error('[Monitor] Cannot apply a filter without a selected item and type')
+    return
+  }
+  const selectedItem: Entity = {
+    ...item,
+    label: 'label' in item && typeof item.label === 'string' ? item.label : item.id
+  }
+  const newFilter: FilterWithItems = {
+    type,
+    q: selectedItem.id,
+    items: [selectedItem],
+    context
+  }
+  if (!filters.some(containsFilter(newFilter))) {
+    await monitor.updateFilters([...filters, newFilter])
+  }
+  monitor.hide()
+}
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .monitor {
-  border: 1px solid #343a40;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 400px;
-  margin-left: -200px;
-  margin-top: -175px;
-  pointer-events: auto;
+  width: min(400px, 100vw);
 
   h2 {
     font-size: inherit;
   }
 }
+.monitor-header-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 </style>
 <i18n lang="json">
 {
   "en": {
+    "noSelection": "There is no selection.",
+    "reduce": "Reduce",
+    "restore": "Restore",
     "tabs": {
-      "currentSearch": "current search",
       "selectedItem": "current selection"
     },
     "labels": {

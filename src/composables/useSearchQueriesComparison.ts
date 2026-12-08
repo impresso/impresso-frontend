@@ -33,7 +33,7 @@ const CompareFacetItemsLimit = 10
 export const ComparisonFacets: [FacetContainer['id'], FacetContainer['visualisationType']][] = [
   // lightweight
   ['year', 'timeline'],
-  ['newspaper', 'bars'],
+  ['mediaSource', 'bars'],
   ['country', 'bars'],
   ['language', 'bars'],
   ['type', 'bars'],
@@ -69,8 +69,12 @@ export const useSearchQueriesComparison = (options: UseSearchQueriesComparisonOp
   const comparisonResult = ref<ComparisonResult>()
   const collections = ref<Collection[]>([])
   const filtersWithItems = reactive<Record<number, Parameters<typeof enrichComparable>[1]>>({})
+  const comparableRequestIds = [0, 0, 0]
+  let compareRequestId = 0
 
-  const intersection = computed(() => buildIntersection(leftComparable.value, rightComparable.value))
+  const intersection = computed(() =>
+    buildIntersection(leftComparable.value, rightComparable.value)
+  )
 
   const leftComparableEnriched = computed(() =>
     enrichComparable(leftComparable.value, filtersWithItems[QueryIndex.Left])
@@ -78,7 +82,11 @@ export const useSearchQueriesComparison = (options: UseSearchQueriesComparisonOp
   const rightComparableEnriched = computed(() =>
     enrichComparable(rightComparable.value, filtersWithItems[QueryIndex.Right])
   )
-  const comparables = computed(() => [leftComparable.value, intersection.value, rightComparable.value])
+  const comparables = computed(() => [
+    leftComparable.value,
+    intersection.value,
+    rightComparable.value
+  ])
 
   const comparableForQuery = (queryIndex: number): Comparable => {
     if (queryIndex === QueryIndex.Left) return leftComparableEnriched.value
@@ -158,7 +166,12 @@ export const useSearchQueriesComparison = (options: UseSearchQueriesComparisonOp
   }
 
   const updateCompareData = async (loadMoreType?: string): Promise<void> => {
-    if (comparableIsEmpty(leftComparable.value) || comparableIsEmpty(rightComparable.value)) return
+    const requestId = ++compareRequestId
+    if (comparableIsEmpty(leftComparable.value) || comparableIsEmpty(rightComparable.value)) {
+      comparisonResult.value = undefined
+      compareDataIsLoading.value = false
+      return
+    }
 
     const loadedItems = (type: string) =>
       comparisonResult.value?.intersectionFacets?.find(({ type: t }) => type === t)?.buckets
@@ -171,15 +184,18 @@ export const useSearchQueriesComparison = (options: UseSearchQueriesComparisonOp
       facets: ComparisonFacets.filter(([type]) => type !== 'year').map(([type]) => ({
         type,
         limit:
-          loadMoreType === type ? loadedItems(type) + CompareFacetItemsLimit : CompareFacetItemsLimit
+          loadMoreType === type
+            ? loadedItems(type) + CompareFacetItemsLimit
+            : CompareFacetItemsLimit
       }))
     }
 
     try {
       compareDataIsLoading.value = true
-      comparisonResult.value = await searchQueriesComparison.create(query)
+      const result = await searchQueriesComparison.create(query)
+      if (requestId === compareRequestId) comparisonResult.value = result
     } finally {
-      compareDataIsLoading.value = false
+      if (requestId === compareRequestId) compareDataIsLoading.value = false
     }
   }
 
@@ -234,21 +250,27 @@ export const useSearchQueriesComparison = (options: UseSearchQueriesComparisonOp
       comparable,
       async (newValue, oldValue) => {
         if (deepEqual(newValue, oldValue)) return
+        const requestId = ++comparableRequestIds[index]
+        filtersWithItems[index] = undefined
+        additionalBuckets.value[index] = {}
         onChange?.()
 
         try {
           loadingFlags.value[index] = true
-          queriesResults.value[index] = await getQueryResult(newValue)
+          const result = await getQueryResult(newValue)
+          if (requestId !== comparableRequestIds[index]) return
+          queriesResults.value[index] = result
         } finally {
-          loadingFlags.value[index] = false
+          if (requestId === comparableRequestIds[index]) loadingFlags.value[index] = false
         }
 
         if (index === QueryIndex.Intersection) return
-        filtersWithItems[index] = await filtersItemsService
+        const enrichedFilters = await filtersItemsService
           .find({
             query: { filters: serializeFilters(comparableToQuery(newValue)?.filters ?? []) }
           })
           .then(joinFiltersWithItems)
+        if (requestId === comparableRequestIds[index]) filtersWithItems[index] = enrichedFilters
       },
       { deep: true, immediate: true }
     )
