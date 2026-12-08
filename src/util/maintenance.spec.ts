@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isMaintenanceEnabled } from '@/util/maintenance'
 
-describe('App maintenance mode', () => {
+describe('maintenance mode', () => {
   it.each([
     ['true', true],
     ['false', false],

@@ -25,7 +25,6 @@
       <status-indicator />
     </div>
     <cookie-disclaimer />
-    <TroublesAhead v-if="enableTroublesAhead" />
     <Toaster />
     <Modals :filters="filters" />
   </div>
@@ -38,7 +37,6 @@ import Monitor from '@/components/Monitor.vue'
 import SelectionMonitor from '@/components/SelectionMonitor.vue'
 import StatusIndicator from '@/components/modals/StatusIndicator.vue'
 import CookieDisclaimer from '@/components/modals/CookieDisclaimer.vue'
-import TroublesAhead from '@/components/modals/TroublesAhead.vue'
 import Toaster from '@/components/base/Toaster.vue'
 import { CommonQueryParameters } from './router/util'
 import { joinFiltersWithItems, optimizeFilters, serializeFilters } from './logic/filters'
@@ -50,7 +48,6 @@ import { useUserStore } from '@/stores/user'
 import { useNotificationsStore } from '@/stores/notifications'
 import { Navigation } from './plugins/Navigation'
 import Modals from './components/Modals.vue'
-import { isMaintenanceEnabled } from '@/util/maintenance'
 
 export default {
   name: 'app',
@@ -60,13 +57,11 @@ export default {
     SelectionMonitor,
     StatusIndicator,
     CookieDisclaimer,
-    TroublesAhead,
     Toaster,
     Modals
   },
   data: () => ({
-    filtersWithItems: [],
-    enableTroublesAhead: isMaintenanceEnabled(import.meta.env.VITE_MAINTENANCE)
+    filtersWithItems: []
   }),
   props: {
     startYear: {
@@ -125,7 +120,6 @@ export default {
         id: import.meta.env.VITE_TYPEKIT_ID
       }
     })
-    console.info('enable MAINTENANCE:', isMaintenanceEnabled(import.meta.env.VITE_MAINTENANCE))
   },
   watch: {
     filters() {
