@@ -6,7 +6,9 @@ import FilterFactory from '@/models/FilterFactory'
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 
 vi.mock('@/services', () => ({
-  filtersItems: { find: vi.fn().mockResolvedValue({ data: [] }) }
+  filtersItems: { find: vi.fn().mockResolvedValue({ data: [] }) },
+  contentItems: { find: vi.fn() },
+  textReusePassages: { find: vi.fn() }
 }))
 
 const global = {
