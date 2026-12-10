@@ -606,7 +606,7 @@ function handleSemanticSearch({ text, embedding }: { text: string; embedding: st
 
 function onSummary(msg: string, basedOnLabel: string) {
   const description = msg
-    .replace(/<(?:.|\n)*?>/gm, '') // strip html tags
+    .replace(/[<>]/g, '') // strip HTML tag delimiters safely
     .replace('Found', basedOnLabel)
   searchQueriesStore.recordHash(searchQueryHash.value, description)
   searchQueryDescription.value = description
