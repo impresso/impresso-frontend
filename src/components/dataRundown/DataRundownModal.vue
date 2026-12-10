@@ -111,7 +111,7 @@ const dataReleaseResponse = ref<{
 
 const latestRelease = computed<DataReleaseExtended | null>(() => {
   if (dataReleaseResponse.value.data && dataReleaseResponse.value.data.length > 0) {
-    return dataReleaseResponse.value.data[0]
+    return dataReleaseResponse.value.data[dataReleaseResponse.value.data.length - 1]
   }
   return null
 })
