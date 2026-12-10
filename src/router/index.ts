@@ -5,12 +5,8 @@ import FaqPage from '@/pages/FaqPage.vue'
 import IssuePage from '@/components/IssuePage.vue'
 import UserLoginPage from '@/components/UserLoginPage.vue'
 import TestPage from '@/components/TestPage.vue'
-import NewspapersExplorerPage from '@/components/NewspapersExplorerPage.vue'
-import NewspapersDetailPage from '@/components/NewspapersDetailPage.vue'
 import EntitiesTemporaryPage from '@/components/EntitiesTemporaryPage.vue'
 import EntitiesDetailPage from '@/components/EntitiesDetailPage.vue'
-
-import TopicsExplorerPage from '@/components/TopicsExplorerPage.vue'
 import PowerUserVisualisation from '@/pages/PowerUserVisualisation.vue'
 
 import IssueViewerPage from '@/pages/IssueViewerPage.vue'
@@ -331,39 +327,6 @@ const router = createRouter({
       }
     },
     {
-      path: '/newspapers',
-      component: () => import('@/pages/Newspapers.vue'),
-      children: [
-        {
-          path: '',
-          component: NewspapersExplorerPage,
-          name: 'newspapers',
-          meta: {
-            requiresAuth: false,
-            realm: 'newspapers'
-          }
-        },
-        {
-          path: ':newspaper_id',
-          component: NewspapersDetailPage,
-          name: 'newspaper',
-          meta: {
-            requiresAuth: false,
-            realm: 'newspapers'
-          }
-        },
-        {
-          path: ':newspaper_id/metadata',
-          component: NewspapersDetailPage,
-          name: 'newspaper_metadata',
-          meta: {
-            requiresAuth: false,
-            realm: 'newspapers'
-          }
-        }
-      ]
-    },
-    {
       path: '/entities',
       component: () => import('@/pages/Entities.vue'),
       children: [
@@ -406,14 +369,6 @@ const router = createRouter({
       path: Routes.topics.path,
       component: () => import('@/pages/Topics.vue'),
       children: [
-        // {
-        //   path: '',
-        //   component: TopicsExplorerPage,
-        //   name: 'topics',
-        //   meta: {
-        //     requiresAuth: false
-        //   }
-        // },
         {
           path: Routes.topics.children.metadata.path,
           component: () => import('@/pages/TopicDetailPage.vue'),
@@ -641,6 +596,7 @@ const router = createRouter({
     },
     {
       path: Routes.mediaSource.path,
+      alias: '/newspapers/:media_source_id',
       component: () => import('@/pages/MediaSourcePage.vue'),
       name: Routes.mediaSource.name,
       meta: {
@@ -650,6 +606,7 @@ const router = createRouter({
       children: [
         {
           path: Routes.mediaSource.children.metadata.path,
+          alias: 'metadata',
           component: () => import('@/components/mediaSource/MediaSourceMetadata.vue'),
           name: Routes.mediaSource.children.metadata.name
         },
