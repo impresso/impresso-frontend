@@ -99,6 +99,9 @@ const collectionsList = ref<ListOfFindResponseItemsExposed | null>(null)
 provide('updateCollectionsListItem', (itemId: string, patch: Record<string, unknown>) => {
   collectionsList.value?.updateItem(itemId, patch)
 })
+provide('refreshCollectionsList', async () => {
+  await collectionsList.value?.refresh()
+})
 
 const orderBy = ref('-date')
 const orderByOptions = ['date', '-date', 'creationDate', '-creationDate']

@@ -8,6 +8,7 @@
     :error-loading-items-message="props.errorLoadingItemsMessage"
     :list-is-empty-message="props.listIsEmptyMessage"
     :items-class="props.itemsClass"
+    :current-page="props.currentPage"
     @page-changed="handlePageChanged"
     @items-rendered="handeItemsRendered"
   >
@@ -49,11 +50,6 @@
         <div class="container-xxl ml-0 pl-4">
           <div ref="topOfListRef" class="pt-4" />
           <div class="row mb-4">
-            <div class="col-12" v-if="items.length === 0 && isSuccess">
-              <Alert type="info" class="border border-info" :closable="false">
-                <span v-html="props.listIsEmptyMessage"></span>
-              </Alert>
-            </div>
             <div v-for="item in items" :key="item.id" :class="props.eachItemClass">
               <ContentItem
                 :contentItem="item"
@@ -86,7 +82,6 @@ import ListOfFindResponseItems from '@/components/ListOfFindResponseItems.vue'
 import { useScrollToTop } from '@/composables/useScrollToTop'
 import type { ListOfFindResponseItemsExposed } from '@/components/ListOfFindResponseItems.vue'
 import ContentItem from './modules/lists/ContentItem.vue'
-import Alert from './Alert.vue'
 import LoadingBlock from './LoadingBlock.vue'
 
 export interface ListOfContentItemsProps {
@@ -97,6 +92,8 @@ export interface ListOfContentItemsProps {
   listIsEmptyMessage?: string
   itemsClass?: string
   eachItemClass?: string
+  pageSize?: number
+  currentPage?: number
 }
 
 const props = withDefaults(defineProps<ListOfContentItemsProps>(), {
@@ -106,11 +103,13 @@ const props = withDefaults(defineProps<ListOfContentItemsProps>(), {
   listIsEmptyMessage: 'listIsEmpty',
   itemsClass: 'p2',
   eachItemClass: 'col-md-6 col-lg-4 ',
+  pageSize: 12,
   listFilters: () => []
 })
 
 const emit = defineEmits<{
   'items-rendered': [items: any[]]
+  'page-changed': [page: number]
 }>()
 
 const orderBy = ref('-date')
@@ -122,7 +121,7 @@ const topOfListRef = ref<HTMLElement | null>(null)
 const listOfFindResponseItemsRef = ref<ListOfFindResponseItemsExposed | null>(null)
 const listParams = computed<ServiceFindParams>(() => ({
   query: {
-    limit: 12,
+    limit: props.pageSize,
     filters: [...props.listFilters],
     order_by: orderBy.value
   }
@@ -131,7 +130,7 @@ const listParams = computed<ServiceFindParams>(() => ({
 const { triggerScroll } = useScrollToTop(topOfListRef)
 
 const handlePageChanged = (newPage: number) => {
-  // Handle page change event
+  emit('page-changed', newPage)
   triggerScroll()
 }
 

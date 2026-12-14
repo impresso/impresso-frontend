@@ -55,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, toRaw, watch } from 'vue'
 import type { FeathersError } from '@feathersjs/errors'
 import List from './modules/lists/List.vue'
 import LoadingBlock from './LoadingBlock.vue'
@@ -103,6 +103,7 @@ export interface ListOfFindResponseItemsProps<T> {
   listIsEmptyMessage?: string
   service: FindServiceWithPath<T>
   itemsClass?: string
+  currentPage?: number
   dataAccessor?: (data: T[]) => any[]
   paginationAccessor?: (
     data: T[],
@@ -133,7 +134,10 @@ const serviceResponse = ref<{
   status: 'idle',
   pagination: {
     total: 0,
-    offset: props.params?.query?.offset ?? 0,
+    offset:
+      props.currentPage != null
+        ? (Math.max(1, props.currentPage) - 1) * (props.params?.query?.limit ?? 5)
+        : (props.params?.query?.offset ?? 0),
     limit: props.params?.query?.limit ?? 5
   },
   data: []
@@ -171,7 +175,14 @@ const paginationChangePageHandler = (newPage: number) => {
   fetchFindMethod()
 }
 
+let requestId = 0
+onBeforeUnmount(() => {
+  requestId += 1
+})
+
 const fetchFindMethod = async () => {
+  if (!props.fetchItemsWhenVisible) return
+  const currentRequest = ++requestId
   console.debug('[ListOfFindResponseItems] fetchFindMethod', props.service.path)
 
   serviceResponse.value = {
@@ -198,6 +209,7 @@ const fetchFindMethod = async () => {
         return { data, pagination }
       })
 
+    if (currentRequest !== requestId) return
     console.info('[ListOfFindResponseItems] @success', props.service.path)
     serviceResponse.value = {
       data,
@@ -210,6 +222,7 @@ const fetchFindMethod = async () => {
     await nextTick()
     emit('items-rendered', data, serviceResponse.value.pagination)
   } catch (err) {
+    if (currentRequest !== requestId) return
     const feathersError = err as FeathersError
     console.error(
       '[ListOfFindResponseItems] Error',
@@ -284,16 +297,28 @@ watch(
 
 const paramsSignature = computed(() => JSON.stringify(props.params))
 watch(
+  () => props.currentPage,
+  page => {
+    if (page == null) return
+    const offset = (Math.max(1, page) - 1) * serviceResponse.value.pagination.limit
+    if (offset === serviceResponse.value.pagination.offset) return
+    serviceResponse.value.pagination = { ...serviceResponse.value.pagination, offset }
+    fetchFindMethod()
+  }
+)
+watch(
   () => paramsSignature.value,
   () => {
     console.debug('[ListOfFindResponseItems] Params changed, refetching:', props.params)
     // A new result set has no page 3. Return to the first page, otherwise the
     // offset carried over from the previous filters can point past the end of
     // the new results and show an empty page.
+    const previousOffset = serviceResponse.value.pagination.offset
     serviceResponse.value.pagination = {
       ...serviceResponse.value.pagination,
       offset: 0
     }
+    if (previousOffset !== 0 && props.currentPage != null) emit('page-changed', 1)
     fetchFindMethod()
   }
 )

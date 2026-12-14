@@ -122,3 +122,29 @@ export const Default: Story = {
     service: userSpecialMembershipRequestsService
   } as ListOfFindResponseItemsProps<UserSpecialMembershipRequest>
 }
+
+export const ControlledPage: Story = {
+  args: {
+    service: userSpecialMembershipRequestsService,
+    currentPage: 2,
+    params: { query: { limit: 1 } }
+  },
+  render: args => ({
+    components: { ListOfFindResponseItems },
+    setup: () => ({ args }),
+    template: '<ListOfFindResponseItems v-bind="args" />'
+  }),
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/user-special-membership-requests', ({ request }) => {
+          const offset = Number(new URL(request.url).searchParams.get('offset') ?? 0)
+          return HttpResponse.json({
+            data: mockRequests.slice(offset, offset + 1),
+            pagination: { total: mockRequests.length, offset, limit: 1 }
+          })
+        })
+      ]
+    }
+  }
+}

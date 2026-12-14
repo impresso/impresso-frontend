@@ -18,6 +18,7 @@ import { AnalyticsObject } from '@/plugins/analytics'
 import { Views, ViewUserCollectionDisabled, WebAppBaseUrl } from '@/constants'
 import { useFeaturesStore } from '@/stores/features'
 import { Routes } from '@/router/routes'
+import { redirectLegacyCollectionTab } from '@/router/collectionRoutes'
 
 console.debug('[router] Router with BASE_URL set to:', WebAppBaseUrl)
 
@@ -231,7 +232,7 @@ const router = createRouter({
       }
     },
     {
-      path: '/collections',
+      path: Routes.collections.path,
       component: () => import('@/pages/Collections.vue'),
       meta: {
         requiresFeature: 'isUserCollectionEnabled'
@@ -239,21 +240,43 @@ const router = createRouter({
       children: [
         {
           path: '',
-          component: () => import('@/components/CollectionExplorerPage.vue'),
-          name: 'collections',
+          component: () => import('@/pages/CollectionExplorerPage.vue'),
           meta: {
             requiresAuth: true,
             realm: 'user'
-          }
+          },
+          children: [
+            {
+              path: '',
+              name: Routes.collections.children.overview.name,
+              component: () => import('@/components/ItemOverview.vue')
+            },
+            {
+              path: Routes.collections.children.overview.children.contentItems.path,
+              name: Routes.collections.children.overview.children.contentItems.name,
+              component: () => import('@/components/ListOfContentItems.vue')
+            }
+          ]
         },
         {
-          path: ':collection_id',
-          component: () => import('@/components/CollectionDetailPage.vue'),
-          name: 'collection',
+          path: Routes.collections.children.collection.path,
+          component: () => import('@/pages/CollectionDetailPage.vue'),
           meta: {
             requiresAuth: true,
             realm: 'user'
-          }
+          },
+          children: [
+            {
+              path: '',
+              name: Routes.collections.children.collection.name,
+              component: () => import('@/components/ItemOverview.vue')
+            },
+            {
+              path: Routes.collections.children.collection.children.contentItems.path,
+              name: Routes.collections.children.collection.children.contentItems.name,
+              component: () => import('@/components/ListOfContentItems.vue')
+            }
+          ]
         }
       ]
     },
@@ -649,6 +672,10 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
+  next(redirectLegacyCollectionTab(to))
+})
+
+router.beforeEach((to, from, next) => {
   console.debug(
     '[router/index] Navigation \- to :',
     to.name,
@@ -774,7 +801,7 @@ router.beforeEach((to, from, next) => {
         next({
           name: 'login',
           query: {
-            redirect: to.path
+            redirect: to.meta.requiresFeature === 'isUserCollectionEnabled' ? to.fullPath : to.path
           }
         })
       }

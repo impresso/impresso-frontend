@@ -27,11 +27,17 @@ export const Routes = {
     children: {
       overview: {
         name: 'collections',
-        path: ''
+        path: '',
+        children: {
+          contentItems: { name: 'collectionsContentItems', path: '_all/views/content-items' }
+        }
       },
       collection: {
         name: 'collection',
-        path: ':collection_id'
+        path: ':collection_id',
+        children: {
+          contentItems: { name: 'collectionContentItems', path: 'content-items' }
+        }
       }
     }
   },
