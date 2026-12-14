@@ -24,7 +24,7 @@
               />
             </div>
             <template v-else>
-              <div v-for="(value, i) in values" :key="i" v-html="value"></div>
+              <div v-for="(value, i) in values" :key="i" v-html="urlsToHtml(value)"></div>
             </template>
           </div>
         </div>
@@ -129,7 +129,7 @@ const mappedProperties = computed(() => {
     if (!mapped[category][prop.id]) {
       mapped[category][prop.id] = []
     }
-    mapped[category][prop.id].push(urlsToHtml(prop.value))
+    mapped[category][prop.id].push(prop.value)
   })
   return mapped
 })
@@ -145,8 +145,7 @@ const downloadAsCSV = () => {
         rows.push([
           index === 0 ? category : '',
           index === 0 ? property : '',
-          // Strip HTML tags for CSV export
-          value.replace(/<[^>]*>/g, '')
+          value
         ])
       })
     })
