@@ -31,7 +31,7 @@ import Icon from '@/components/base/Icon.vue'
 
 const DefaultFilters: Filter[] = []
 
-interface Props {
+export interface Props {
   modelValue: string // base64 encoded filters
 }
 
