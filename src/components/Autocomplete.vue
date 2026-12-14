@@ -630,7 +630,7 @@ defineExpose({ focus })
         "submit": "Search semantically"
       },
       "prompt": {
-        "placeholder": "...Press ENTER to ask Barista",
+        "placeholder": "...Start a conversation with Barista",
         "submit": "Ask Barista"
       }
     },
