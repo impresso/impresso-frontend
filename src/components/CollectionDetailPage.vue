@@ -330,13 +330,13 @@ import SearchQuery from '@/models/SearchQuery'
 import Timeline from '@/components/modules/Timeline.vue'
 import StackedBarsPanel from '@/components/modules/vis/StackedBarsPanel.vue'
 import { mapFilters } from '@/logic/queryParams'
-import { containsFilter } from '@/logic/filters'
+import { containsFilter, serializeFilters } from '@/logic/filters'
 import CollectionRecommendationsPanel from '@/components/modules/collections/CollectionRecommendationsPanel.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
 import ContentItemIdLabel from '@/components/ContentItemIdLabel.vue'
 import CopyToDatalabButton from '@/components/modules/datalab/CopyToDatalabButton.vue'
 import { DatalabPublicApiUrl } from '@/constants'
-import { getQueryParameter } from '../router/util'
+import { CommonQueryParameters, getQueryParameter } from '../router/util'
 import {
   exporter as exporterService,
   collections as collectionsService,
@@ -468,19 +468,13 @@ export default defineComponent({
     },
     filters: mapFilters(),
     searchPageLink() {
-      if (!this.collection) {
-        return {
-          name: 'search',
-          query: SearchQuery.serialize({
-            filters: [{ type: 'collection', q: 'local-dg-*' }]
-          }) as Record<string, string>
-        }
-      }
       return {
         name: 'search',
-        query: SearchQuery.serialize({
-          filters: [{ type: 'collection', q: this.collection.id }]
-        }) as Record<string, string>
+        query: {
+          [CommonQueryParameters.SearchFilters]: serializeFilters([
+            { type: 'collection', q: this.collectionId }
+          ])
+        }
       }
     },
     collections() {
