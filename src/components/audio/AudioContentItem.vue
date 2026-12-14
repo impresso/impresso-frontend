@@ -20,10 +20,11 @@
       :showSpecs="props.showSpecs"
       :showContentItemAccess="props.showContentItemAccess"
       :showSemanticEnrichments="props.showSemanticEnrichments"
+      :access-dimensions="['explore', 'transcript', 'facsimile']"
     ></ContentItemCommon>
   </div>
   <section
-    v-if="props.enablePlayer && audioSrc"
+    v-if="props.enablePlayer && hasFacsimileAccess && audioSrc"
     class="position-sticky top-0 bg-light border-bottom"
     style="z-index: 1000"
   >
@@ -41,7 +42,8 @@ import { computed, useAttrs } from 'vue'
 import AudioPlayer from './AudioPlayer.vue'
 
 import ContentItemCommon, { ContentItemCommonProps } from '../contentItem/ContentItemCommon.vue'
-
+import { useContentItemAccess } from '@/composables/useContentItemAccess'
+const { hasFacsimileAccess } = useContentItemAccess(() => props.contentItem ?? {})
 defineOptions({ inheritAttrs: false })
 
 export interface AudioContentItemProps extends ContentItemCommonProps {

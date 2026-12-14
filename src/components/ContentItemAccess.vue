@@ -1,12 +1,14 @@
 <template>
-  <div class="ContentItemAccess d-flex align-items-center gap-3">
+  <div class="ContentItemAccess d-flex gap-2 align-items-center">
     <ContentItemAccessDimensions
       :explore-granted="hasExploreAccess"
       :transcript-granted="hasTranscriptAccess"
       :facsimile-granted="hasFacsimileAccess"
+      :accessDimensions="props.accessDimensions"
       compact
     >
     </ContentItemAccessDimensions>
+
     <template v-if="isSpecialMembershipsEnabled && contentItemRequiresSpecialMembershipAccess">
       <ContentItemAccessButton
         :currentAccessLevel="accessLevel"
@@ -52,11 +54,13 @@ import {
   useContentItemAccess,
   type ContentItemAccessSource
 } from '@/composables/useContentItemAccess'
+import { bitmapToBitPositions } from '@/util/bigint'
 
 const FullAccessLevel = 3
 
 export interface ContentItemAccessProps {
   item: ContentItemAccessSource
+  accessDimensions?: Array<'explore' | 'transcript' | 'facsimile'>
 }
 
 const props = defineProps<ContentItemAccessProps>()
@@ -82,19 +86,11 @@ const isSpecialMembershipsEnabled = computed(() => {
  * the content item's access bitmaps (explore, transcript, facsimile).
  */
 const contentItemBitmapBitsPositions = computed<number[]>(() => {
-  const positions: number[] = []
-  let position = 0n
   const combinedBitmap =
     contentItemBitmapsAsBigInts.value.explore |
     contentItemBitmapsAsBigInts.value.transcript |
     (contentItemBitmapsAsBigInts.value.facsimile ?? 0n)
-  while (combinedBitmap >> position) {
-    if ((combinedBitmap >> position) & 1n) {
-      positions.push(Number(position))
-    }
-    position++
-  }
-  return positions
+  return bitmapToBitPositions(combinedBitmap)
 })
 const normalizedContentItemSpecialMembershipBitmapBitsPositions = computed(() => {
   return contentItemBitmapBitsPositions.value.filter(pos => pos > MaxPlanBitPosition)
