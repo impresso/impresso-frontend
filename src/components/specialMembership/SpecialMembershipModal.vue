@@ -96,7 +96,7 @@ import { useViewsStore } from '@/stores/views'
 import { Filter } from '@/models/index.js'
 import ListOfSpecialMembershipBySearchQuery from './ListOfSpecialMembershipBySearchQuery.vue'
 import { useUserStore } from '@/stores/user.js'
-import { base64BytesToBigInt } from '@/util/bigint.js'
+import { base64BytesToBigInt, bitmapToBitPositions } from '@/util/bigint.js'
 
 const viewStore = useViewsStore()
 
@@ -107,19 +107,7 @@ const userBitmapAsBigInt = computed(() => {
   }
   return base64BytesToBigInt(userStore.bitmap)
 })
-const userBitmapAsBitmapPositions = computed<number[]>(() => {
-  let bitmap = BigInt(userBitmapAsBigInt.value)
-  const positions: number[] = []
-  let position = 0
-  while (bitmap > 0n) {
-    if (bitmap & 1n) {
-      positions.push(position)
-    }
-    position++
-    bitmap >>= 1n
-  }
-  return positions
-})
+const userBitmapAsBitmapPositions = computed(() => bitmapToBitPositions(userBitmapAsBigInt.value))
 
 export type SpecialMembershipModalProps = {
   dialogClass?: string
