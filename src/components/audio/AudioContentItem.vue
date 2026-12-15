@@ -24,7 +24,7 @@
     ></ContentItemCommon>
   </div>
   <section
-    v-if="props.enablePlayer && audioSrc"
+    v-if="props.showPlayer && audioSrc"
     class="position-sticky top-0 bg-light border-bottom"
     style="z-index: 1000"
   >
@@ -51,12 +51,12 @@ export interface AudioContentItemProps extends ContentItemCommonProps {
   contentItem: ContentItem
   isPlaying?: boolean
   currentTime?: number
-  enablePlayer?: boolean
+  showPlayer?: boolean
 }
 const props = withDefaults(defineProps<AudioContentItemProps>(), {
   isPlaying: false,
   currentTime: 0,
-  enablePlayer: false
+  showPlayer: false
 })
 
 const attrs = useAttrs()

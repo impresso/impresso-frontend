@@ -47,7 +47,7 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: {
-    enablePlayer: true,
+    showPlayer: true,
     contentItem: MockAudioContentItem
   } as AudioContentItemProps
 }

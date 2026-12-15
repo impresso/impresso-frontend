@@ -3,7 +3,7 @@
     <AudioContentItem
       v-if="contentItem"
       :content-item="contentItem"
-      :enable-player="hasFacsimileAccess"
+      showPlayer
       :is-playing="isAudioItemPlaying"
       :current-time="currentAudioItemReadingTime"
       showTopics
@@ -31,7 +31,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue'
 import { useAudioStore } from '@/stores/audio'
-import { useContentItemAccess } from '@/composables/useContentItemAccess'
 import type { ContentItem, ContentItemAudioLocator } from '@/models/generated/canonical/contentItem'
 import type { TranscriptWord, Utterance } from '@/components/audio/AudioTranscriptViewer.vue'
 import AudioContentItem from '@/components/audio/AudioContentItem.vue'
@@ -42,7 +41,6 @@ export interface AudioContentItemTranscriptProps {
 }
 const audioStore = useAudioStore()
 const props = defineProps<AudioContentItemTranscriptProps>()
-const { hasFacsimileAccess } = useContentItemAccess(() => props.contentItem ?? {})
 const currentAudioItemId = computed(() => {
   return props.contentItem?.id
 })

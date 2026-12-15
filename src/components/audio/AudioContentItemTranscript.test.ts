@@ -16,7 +16,7 @@ describe('AudioContentItemTranscript', () => {
       props: { contentItem: MockContentItemPublicDomain },
       global: { plugins: [pinia] }
     })
-    const playerEnabled = () => wrapper.getComponent(AudioContentItem).props('enablePlayer')
+    const playerEnabled = () => wrapper.getComponent(AudioContentItem).props('showPlayer')
 
     expect(playerEnabled()).toBe(true)
 
