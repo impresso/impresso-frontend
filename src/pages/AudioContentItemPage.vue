@@ -71,7 +71,6 @@
             <AudioContentItem
               v-if="contentItem"
               :content-item="contentItem"
-              :enable-player="false"
               :showTopics="false"
               :showTitle="false"
               show-content-item-access

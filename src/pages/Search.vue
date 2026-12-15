@@ -220,7 +220,7 @@
                 <AudioContentItem
                   v-if="searchResult.meta?.sourceMedium === 'audio'"
                   :contentItem="searchResult"
-                  :enable-player="true"
+                  showPlayer
                   :is-playing="isAudioItemPlaying(searchResult.id)"
                   :current-time="getAudioItemReadingTime(searchResult.id)"
                   @update:is-playing="
