@@ -7,9 +7,29 @@
         class="play-button"
         :aria-label="disabled ? 'Playback disabled' : isPlaying ? 'Pause' : 'Play'"
       >
-        <Icon v-if="disabled" name="lock" :stroke-width="1.5" />
-        <Icon v-else-if="isPlaying" name="pause" />
-        <Icon v-else name="play" />
+        <Icon
+          ref="antennaIcon"
+          name="antennaSignal"
+          class="antenna-signal"
+          :class="{ 'is-playing': isPlaying }"
+        />
+        <span class="play-badge" aria-hidden="true">
+          <Icon v-if="disabled" name="lock" class="badge-icon" :stroke-width="2" :scale="0.5" />
+          <Icon
+            v-else-if="isPlaying"
+            name="pause"
+            class="badge-icon is-filled"
+            :stroke-width="2"
+            :scale="0.5"
+          />
+          <Icon
+            v-else
+            name="play"
+            class="badge-icon is-filled is-play"
+            :stroke-width="2"
+            :scale="0.5"
+          />
+        </span>
       </button>
 
       <div class="progress-container">
@@ -65,7 +85,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 import { formatTime } from './utils'
 
@@ -98,10 +118,43 @@ const emit = defineEmits<{
 
 // Refs
 const audioElement = ref<HTMLAudioElement | null>(null)
+const antennaIcon = ref<InstanceType<typeof Icon> | null>(null)
 
 const duration = ref(0)
 const volume = ref(1)
 const isMuted = ref(false)
+
+watch(
+  isPlaying,
+  (playing, wasPlaying, onCleanup) => {
+    const icon = antennaIcon.value?.$el as SVGElement | undefined
+    if (!icon) return
+
+    if (playing) {
+      icon.style.transform = ''
+      return
+    }
+    if (!wasPlaying) return
+
+    // Preserve the current animated rotation until the playing class is removed.
+    icon.style.transform = getComputedStyle(icon).transform
+    let frame: number | undefined
+    let cancelled = false
+    onCleanup(() => {
+      cancelled = true
+      if (frame !== undefined) cancelAnimationFrame(frame)
+    })
+    nextTick(() => {
+      if (cancelled) return
+      // Commit the captured rotation before transitioning back to the default transform.
+      getComputedStyle(icon).getPropertyValue('transform')
+      frame = requestAnimationFrame(() => {
+        icon.style.transform = ''
+      })
+    })
+  },
+  { flush: 'sync' }
+)
 
 watch(isPlaying, val => {
   if (!audioElement.value) return
@@ -254,29 +307,83 @@ onUnmounted(() => {
   align-items: center;
   gap: var(--spacer-2, 10px);
 }
-
 .AudioPlayer .play-button {
-  background: transparent;
-  color: var(--impresso-color-black, blue);
-  border: none;
-  border-radius: 50%;
+  position: relative;
+  flex-shrink: 0;
   width: 48px;
   height: 48px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: transparent;
+  color: var(--impresso-color-black, blue);
+  border: 1px solid var(--impresso-color-black-alpha-20, blue);
+  border-radius: 50%;
   cursor: pointer;
-  font-size: 16px;
   transition: background-color 0.2s;
 }
 
 .AudioPlayer .play-button:hover:not(:disabled) {
-  background: var(--impresso-color-black-alpha-20, blue);
+  background: var(--impresso-color-vintage-purple-alpha-20, blue);
 }
 
 .AudioPlayer .play-button:disabled {
-  background: #ccc;
+  background: transparent;
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Badge centered on the ring at ~45° (top-right) */
+.AudioPlayer .play-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--impresso-color-white, white);
+  border: 1px solid var(--impresso-color-black-alpha-20, blue);
+  pointer-events: none;
+}
+
+.AudioPlayer .badge-icon.is-filled {
+  fill: currentColor;
+}
+
+/* optical centering for the triangle */
+.AudioPlayer .badge-icon.is-play {
+  margin-left: 1px;
+}
+
+.AudioPlayer .antenna-signal {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+  transform-origin: center;
+  transition: transform 0.5s var(--impresso-transition-ease, cubic-bezier(0.4, 0, 0.2, 1));
+}
+
+.AudioPlayer .antenna-signal.is-playing {
+  animation: audio-player-spin 3s linear infinite;
+}
+
+@keyframes audio-player-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .AudioPlayer .antenna-signal,
+  .AudioPlayer .antenna-signal.is-playing {
+    animation: none;
+    transition: none;
+  }
 }
 
 .AudioPlayer .progress-container {
@@ -290,13 +397,13 @@ onUnmounted(() => {
 .AudioPlayer .progress-bar {
   position: absolute;
   height: 6px;
-  background-color: var(--impresso-color-black, blue) !important;
+  background-color: var(--impresso-color-vintage-purple, blue) !important;
   pointer-events: none;
   border-radius: 3px;
   transition: none !important;
 }
 .AudioPlayer.is-disabled .progress-bar {
-  background-color: #ccc !important;
+  background-color: var(--impresso-color-vintage-purple-alpha-20, blue) !important;
 }
 
 .AudioPlayer .progress-bar-input {
@@ -304,7 +411,7 @@ onUnmounted(() => {
   height: 6px;
   border-radius: 3px;
   appearance: none;
-  background: #ddd;
+  background: var(--impresso-color-vintage-purple-alpha-20, blue);
   outline: none;
   cursor: pointer;
 }
@@ -319,12 +426,12 @@ onUnmounted(() => {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--impresso-color-black, blue);
+  background: var(--impresso-color-vintage-purple, blue);
   cursor: pointer;
   transition:
     left 0.2s ease,
     transform 0.2s ease;
-  box-shadow: 0 0 0 4px var(--impresso-color-black-alpha-20, blue);
+  box-shadow: 0 0 0 4px var(--impresso-color-vintage-purple-alpha-20, blue);
 }
 
 .AudioPlayer .progress-bar-input:disabled::-webkit-slider-thumb {
@@ -337,14 +444,14 @@ onUnmounted(() => {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--impresso-color-black, blue);
+  background: var(--impresso-color-vintage-purple, blue);
   cursor: pointer;
   border: none;
   transition:
     left 0.2s ease,
     transform 0.2s ease;
 
-  box-shadow: 0 0 0 4px var(--impresso-color-black-alpha-20, blue);
+  box-shadow: 0 0 0 4px var(--impresso-color-vintage-purple-alpha-20, blue);
 }
 
 .AudioPlayer .progress-bar-input:disabled::-moz-range-thumb {

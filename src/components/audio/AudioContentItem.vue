@@ -30,7 +30,7 @@
   >
     <AudioPlayer
       class="py-2"
-      :disabled="!hasFacsimileAccess"
+      :disabled="!hasExploreAccess"
       :src="audioSrc"
       v-model:is-playing="isPlayingModel"
       v-model:current-time="currentTimeModel"
@@ -44,7 +44,7 @@ import AudioPlayer from './AudioPlayer.vue'
 
 import ContentItemCommon, { ContentItemCommonProps } from '../contentItem/ContentItemCommon.vue'
 import { useContentItemAccess } from '@/composables/useContentItemAccess'
-const { hasFacsimileAccess } = useContentItemAccess(() => props.contentItem ?? {})
+const { hasExploreAccess } = useContentItemAccess(() => props.contentItem ?? {})
 defineOptions({ inheritAttrs: false })
 
 export interface AudioContentItemProps extends ContentItemCommonProps {
