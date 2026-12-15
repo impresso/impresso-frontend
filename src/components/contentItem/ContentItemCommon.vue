@@ -173,7 +173,11 @@
     <div class="d-flex justify-content-between flex-wrap align-items-center gap-2">
       <!-- content item access -->
       <div class="d-flex flex-wrap align-items-center gap-3">
-        <ContentItemAccess v-if="props.showContentItemAccess" :item="props.contentItem">
+        <ContentItemAccess
+          v-if="props.showContentItemAccess"
+          :item="props.contentItem"
+          :accessDimensions="props.accessDimensions"
+        >
         </ContentItemAccess>
         <div v-if="props.showOcrQuality">
           <ContentItemOcrQuality :contentItem="props.contentItem" />
@@ -239,6 +243,7 @@ export interface ContentItemCommonProps {
   enableShare?: boolean
   entityTypes?: Array<keyof ContentItemSemanticEnrichments['namedEntities']>
   contentItemTopicClasses?: string
+  accessDimensions?: Array<'explore' | 'transcript' | 'facsimile'>
 }
 const props = withDefaults(defineProps<ContentItemCommonProps>(), {
   dateFormatter: 'long',

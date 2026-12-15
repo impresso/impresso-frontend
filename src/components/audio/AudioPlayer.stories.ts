@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { expect } from "storybook/test";
 import AudioPlayer from "./AudioPlayer.vue";
 
 const meta: Meta<typeof AudioPlayer> = {
@@ -30,6 +31,10 @@ const meta: Meta<typeof AudioPlayer> = {
     loop: {
       control: "boolean",
       description: "Whether to loop the audio when it ends",
+    },
+    disabled: {
+      control: "boolean",
+      description: "Whether playback and audio controls are disabled",
     },
     // Events
     onPlay: {
@@ -95,6 +100,34 @@ export const WithLoop: Story = {
     docs: {
       description: {
         story: "Audio player that loops the audio when it ends.",
+      },
+    },
+  },
+};
+
+export const Disabled: Story = {
+  args: {
+    src: sampleAudioUrl,
+    disabled: true,
+    enableVolumeControls: true,
+  },
+  play: async ({ canvas }) => {
+    for (const button of canvas.getAllByRole("button")) {
+      await expect(button).toBeDisabled();
+    }
+    for (const slider of canvas.getAllByRole("slider")) {
+      await expect(slider).toBeDisabled();
+    }
+    await expect(
+      canvas
+        .getByRole("button", { name: "Playback disabled" })
+        .querySelector(".Icon_lock"),
+    ).toBeInTheDocument();
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: "Audio player with playback, seeking, and volume controls disabled.",
       },
     },
   },

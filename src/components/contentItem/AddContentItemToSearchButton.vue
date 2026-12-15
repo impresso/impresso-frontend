@@ -272,7 +272,7 @@ async function addContentItemToSearch() {
 <i18n lang="json">
 {
   "en": {
-    "useInSearch": "Use this item",
+    "useInSearch": "Find Similar items",
     "replaceSearch": "Replace your current search",
     "currentSearchFilters": "Current search filters:",
     "addToCurrentSearch": "Add to your current search",

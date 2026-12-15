@@ -20,15 +20,17 @@
       :showSpecs="props.showSpecs"
       :showContentItemAccess="props.showContentItemAccess"
       :showSemanticEnrichments="props.showSemanticEnrichments"
+      :access-dimensions="['explore', 'transcript', 'facsimile']"
     ></ContentItemCommon>
   </div>
   <section
-    v-if="props.enablePlayer && audioSrc"
+    v-if="props.showPlayer && audioSrc"
     class="position-sticky top-0 bg-light border-bottom"
     style="z-index: 1000"
   >
     <AudioPlayer
       class="py-2"
+      :disabled="!hasFacsimileAccess"
       :src="audioSrc"
       v-model:is-playing="isPlayingModel"
       v-model:current-time="currentTimeModel"
@@ -41,19 +43,20 @@ import { computed, useAttrs } from 'vue'
 import AudioPlayer from './AudioPlayer.vue'
 
 import ContentItemCommon, { ContentItemCommonProps } from '../contentItem/ContentItemCommon.vue'
-
+import { useContentItemAccess } from '@/composables/useContentItemAccess'
+const { hasFacsimileAccess } = useContentItemAccess(() => props.contentItem ?? {})
 defineOptions({ inheritAttrs: false })
 
 export interface AudioContentItemProps extends ContentItemCommonProps {
   contentItem: ContentItem
   isPlaying?: boolean
   currentTime?: number
-  enablePlayer?: boolean
+  showPlayer?: boolean
 }
 const props = withDefaults(defineProps<AudioContentItemProps>(), {
   isPlaying: false,
   currentTime: 0,
-  enablePlayer: false
+  showPlayer: false
 })
 
 const attrs = useAttrs()
@@ -74,7 +77,11 @@ const currentTimeModel = computed({
 })
 
 const audioSrc = computed(() => {
-  return props.contentItem.audio?.records?.[0]?.audioFileUrl
+  const audioFileUrl = props.contentItem?.audio?.records?.[0]?.audioFileUrl
+  if (!audioFileUrl) {
+    return null
+  }
+  return audioFileUrl
 })
 </script>
 <i18n lang="json">

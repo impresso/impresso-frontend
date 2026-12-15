@@ -72,17 +72,7 @@
     <li class="mx-3">
       <hr class="dropdown-divider" />
     </li>
-    <LinkToModal v-if="user" class="dropdown-item" :view="ViewPlans">
-      {{ $t('label_plans') }}
-    </LinkToModal>
 
-    <LinkToModal
-      v-if="user && isViewPlansFeatureEnabled"
-      class="dropdown-item"
-      :view="ViewCorpusOverview"
-    >
-      {{ $t('label_corpus_overview') }}
-    </LinkToModal>
     <LinkToModal class="dropdown-item" :view="ViewTermsOfUse">
       {{ $t('label_terms_of_use') }}
     </LinkToModal>
@@ -101,16 +91,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import LinkToModal from './LinkToModal.vue'
-import {
-  ViewTermsOfUse,
-  ViewChangePlanRequest,
-  ViewInfoModal,
-  // ViewUserRequests,
-  // ViewPlans
-  ViewCorpusOverview,
-  ViewFeedback,
-  ViewPlans
-} from '@/constants'
+import { ViewTermsOfUse, ViewChangePlanRequest, ViewInfoModal, ViewFeedback } from '@/constants'
 import Icon from './base/Icon.vue'
 import { jobs as jobsService, termsOfUse as termsOfUseService } from '@/services'
 import { useFeaturesStore, FeatureKeys } from '@/stores/features'

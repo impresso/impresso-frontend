@@ -3,10 +3,11 @@
     <AudioContentItem
       v-if="contentItem"
       :content-item="contentItem"
-      :enable-player="true"
+      showPlayer
       :is-playing="isAudioItemPlaying"
       :current-time="currentAudioItemReadingTime"
       showTopics
+      showSemanticEnrichments
       :showTitle="false"
       showSnippet
       showMeta
