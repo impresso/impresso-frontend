@@ -4,13 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { MockContentItemPublicDomain } from '.storybook/mockData/contentItems'
 import AudioContentItem from './AudioContentItem.vue'
 import AudioContentItemTranscript from './AudioContentItemTranscript.vue'
-import { useUserStore } from '@/stores/user'
-import type User from '@/models/User'
 
 vi.mock('@/services', () => new Proxy({}, { get: () => ({}) }))
 
 describe('AudioContentItemTranscript', () => {
-  it('updates player access as the content item and user permissions change', async () => {
+  it('shows the player and passes the content item regardless of its access bitmaps', async () => {
     const pinia = createPinia()
     const wrapper = shallowMount(AudioContentItemTranscript, {
       props: { contentItem: MockContentItemPublicDomain },
@@ -19,20 +17,15 @@ describe('AudioContentItemTranscript', () => {
     const playerEnabled = () => wrapper.getComponent(AudioContentItem).props('showPlayer')
 
     expect(playerEnabled()).toBe(true)
+    expect(wrapper.getComponent(AudioContentItem).props('contentItem')).toEqual(MockContentItemPublicDomain)
 
-    await wrapper.setProps({
-      contentItem: {
-        ...MockContentItemPublicDomain,
-        access: { ...MockContentItemPublicDomain.access, accessBitmaps: { getImages: 'Ag==' } }
-      }
-    })
-    expect(playerEnabled()).toBe(false)
-
-    const userStore = useUserStore(pinia)
-    userStore.userData = {} as User
-    userStore.bitmap = 'Ag=='
-    await wrapper.vm.$nextTick()
+    const restrictedContentItem = {
+      ...MockContentItemPublicDomain,
+      access: { ...MockContentItemPublicDomain.access, accessBitmaps: { getImages: 'Ag==' } }
+    }
+    await wrapper.setProps({ contentItem: restrictedContentItem })
     expect(playerEnabled()).toBe(true)
+    expect(wrapper.getComponent(AudioContentItem).props('contentItem')).toEqual(restrictedContentItem)
 
     await wrapper.setProps({
       contentItem: {
@@ -40,7 +33,7 @@ describe('AudioContentItemTranscript', () => {
         access: { ...MockContentItemPublicDomain.access, accessBitmaps: undefined }
       }
     })
-    expect(playerEnabled()).toBe(false)
+    expect(playerEnabled()).toBe(true)
     wrapper.unmount()
   })
 
