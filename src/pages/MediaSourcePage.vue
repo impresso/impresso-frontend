@@ -95,7 +95,7 @@
               {{ otherTitles }}
               <template #actions>
                 <div v-if="mediaSource?.id" class="d-flex gap-2">
-                  <OpenInSearchButton :filters="[{ type: 'newspaper', q: mediaSource.id }]" />
+                  <OpenInSearchButton :filters="[{ type: 'mediaSource', q: mediaSource.id }]" />
                 </div>
               </template>
             </PageNavbarHeading>

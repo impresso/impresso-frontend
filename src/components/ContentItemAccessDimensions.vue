@@ -70,9 +70,14 @@ export interface ContentItemAccessDimensionsProps {
   facsimileGranted: boolean
   teleport?: boolean
   compact?: boolean
+  accessDimensions?: Array<'explore' | 'transcript' | 'facsimile'>
 }
 
-const props = defineProps<ContentItemAccessDimensionsProps>()
+const props = withDefaults(defineProps<ContentItemAccessDimensionsProps>(), {
+  teleport: false,
+  compact: false,
+  accessDimensions: () => ['explore', 'transcript']
+})
 const userStore = useUserStore()
 
 const accessDimensions = computed(() => {
@@ -85,11 +90,18 @@ const accessDimensions = computed(() => {
     descriptionKey: `badge_${key}_${granted ? 'granted' : 'denied'}${guestSuffix}_description`
   })
 
-  return [
-    buildDimension('explore', props.exploreGranted),
-    buildDimension('transcript', props.transcriptGranted)
-    // buildDimension('facsimile', props.facsimileGranted)
-  ]
+  return props.accessDimensions.map(dimension => {
+    switch (dimension) {
+      case 'explore':
+        return buildDimension('explore', props.exploreGranted)
+      case 'transcript':
+        return buildDimension('transcript', props.transcriptGranted)
+      case 'facsimile':
+        return buildDimension('facsimile', props.facsimileGranted)
+      default:
+        throw new Error(`Unknown dimension: ${dimension}`)
+    }
+  })
 })
 
 const compactLabelKey = computed(() => {
@@ -108,10 +120,7 @@ const compactTooltipKey = computed(() => {
 
 <style scoped>
 .compact-access-badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--bs-border-color, #dee2e6);
-  line-height: 1;
+  padding-top: 8px;
 }
 
 .compact-access-badge__dot {
@@ -122,8 +131,8 @@ const compactTooltipKey = computed(() => {
 }
 
 .compact-access-badge__dot--granted {
-  background-color: var(--bs-success, #198754);
-  border: 1px solid #00150b;
+  background-color: var(--bs-success, #2ecd83);
+  border: 1px solid #006232;
 }
 
 .compact-access-badge__dot--denied {

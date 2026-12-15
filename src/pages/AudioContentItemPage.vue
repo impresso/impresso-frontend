@@ -71,7 +71,6 @@
             <AudioContentItem
               v-if="contentItem"
               :content-item="contentItem"
-              :enable-player="false"
               :showTopics="false"
               :showTitle="false"
               show-content-item-access
@@ -107,10 +106,7 @@
               </template>
             </b-tabs>
             <div class="d-flex align-items-center flex-wrap gap-2">
-              <AddContentItemToSearchButton
-                v-if="contentItem"
-                :content-item-id="contentItem.id"
-              />
+              <AddContentItemToSearchButton v-if="contentItem" :content-item-id="contentItem.id" />
             </div>
           </div>
         </div>
@@ -152,8 +148,8 @@ const props = withDefaults(defineProps<AudioContentItemPageProps>(), {
 
 const AvailableNestedRoutes = [
   Routes.audioContentItem.children.transcript,
-  Routes.audioContentItem.children.citeAs,
-  Routes.audioContentItem.children.similarItems
+  Routes.audioContentItem.children.citeAs
+  // Routes.audioContentItem.children.similarItems
 ] as const
 
 const { contentItem, fetchContentItem } = useContentItem()
