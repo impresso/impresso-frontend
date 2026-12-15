@@ -24,12 +24,13 @@
     ></ContentItemCommon>
   </div>
   <section
-    v-if="props.enablePlayer && hasFacsimileAccess && audioSrc"
+    v-if="props.enablePlayer && audioSrc"
     class="position-sticky top-0 bg-light border-bottom"
     style="z-index: 1000"
   >
     <AudioPlayer
       class="py-2"
+      :disabled="!hasFacsimileAccess"
       :src="audioSrc"
       v-model:is-playing="isPlayingModel"
       v-model:current-time="currentTimeModel"
@@ -76,7 +77,11 @@ const currentTimeModel = computed({
 })
 
 const audioSrc = computed(() => {
-  return props.contentItem.audio?.records?.[0]?.audioFileUrl
+  const audioFileUrl = props.contentItem?.audio?.records?.[0]?.audioFileUrl
+  if (!audioFileUrl) {
+    return null
+  }
+  return audioFileUrl
 })
 </script>
 <i18n lang="json">

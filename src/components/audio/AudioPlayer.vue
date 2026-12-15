@@ -1,13 +1,14 @@
 <template>
-  <div class="AudioPlayer">
+  <div class="AudioPlayer" :class="{ 'is-disabled': disabled }">
     <div class="audio-controls">
       <button
         @click="togglePlay"
-        :disabled="!src"
+        :disabled="disabled || !src"
         class="play-button"
-        :aria-label="isPlaying ? 'Pause' : 'Play'"
+        :aria-label="disabled ? 'Playback disabled' : isPlaying ? 'Pause' : 'Play'"
       >
-        <Icon v-if="isPlaying" name="pause" />
+        <Icon v-if="disabled" name="lock" :stroke-width="1.5" />
+        <Icon v-else-if="isPlaying" name="pause" />
         <Icon v-else name="play" />
       </button>
 
@@ -27,7 +28,7 @@
           :value="currentTime"
           @input="seek"
           class="progress-bar-input"
-          :disabled="!src"
+          :disabled="disabled || !src"
         />
         <div class="time-display">
           <span class="current-time small">{{ formatTime(currentTime || 0) }}</span>
@@ -35,7 +36,7 @@
         </div>
       </div>
       <div class="volume-container" v-if="enableVolumeControls">
-        <button @click="toggleMute" class="volume-button">
+        <button @click="toggleMute" class="volume-button" :disabled="disabled">
           <span v-if="isMuted || volume === 0">🔇</span>
           <span v-else-if="volume < 0.5">🔉</span>
           <span v-else>🔊</span>
@@ -48,6 +49,7 @@
           :value="volume"
           @input="setVolume"
           class="volume-slider"
+          :disabled="disabled"
         />
       </div>
     </div>
@@ -64,13 +66,14 @@
 </template>
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from 'vue'
-import Icon from 'impresso-ui-components/components/Icon.vue'
+import Icon from '@/components/base/Icon.vue'
 import { formatTime } from './utils'
 
 interface AudioPlayerProps {
   src?: string
   autoplay?: boolean
   loop?: boolean
+  disabled?: boolean
   authToken?: string
   enableVolumeControls?: boolean
 }
@@ -78,6 +81,7 @@ const props = withDefaults(defineProps<AudioPlayerProps>(), {
   src: '',
   autoplay: false,
   loop: false,
+  disabled: false,
   authToken: '',
   enableVolumeControls: false
 })
@@ -101,12 +105,30 @@ const isMuted = ref(false)
 
 watch(isPlaying, val => {
   if (!audioElement.value) return
+  if (props.disabled) {
+    audioElement.value.pause()
+    if (val) isPlaying.value = false
+    return
+  }
   if (val) {
     audioElement.value.play()
   } else {
     audioElement.value.pause()
   }
 })
+
+watch(
+  () => props.disabled,
+  disabled => {
+    if (!disabled || !audioElement.value) return
+    const wasPlaying = isPlaying.value
+    audioElement.value.pause()
+    if (wasPlaying) {
+      isPlaying.value = false
+      emit('pause')
+    }
+  }
+)
 
 watch(currentTime, val => {
   if (!audioElement.value || !val) return
@@ -119,7 +141,7 @@ watch(currentTime, val => {
 
 // Methods
 const togglePlay = () => {
-  if (!audioElement.value) return
+  if (!audioElement.value || props.disabled) return
   if (isPlaying.value) {
     audioElement.value.pause()
     isPlaying.value = false
@@ -139,7 +161,7 @@ const togglePlay = () => {
 }
 
 const seek = (event: Event) => {
-  if (!audioElement.value) return
+  if (!audioElement.value || props.disabled) return
 
   const target = event.target as HTMLInputElement
   const seekTime = parseFloat(target.value)
@@ -150,7 +172,7 @@ const seek = (event: Event) => {
 }
 
 const setVolume = (event: Event) => {
-  if (!audioElement.value) return
+  if (!audioElement.value || props.disabled) return
 
   const target = event.target as HTMLInputElement
   const newVolume = parseFloat(target.value)
@@ -160,7 +182,7 @@ const setVolume = (event: Event) => {
 }
 
 const toggleMute = () => {
-  if (!audioElement.value) return
+  if (!audioElement.value || props.disabled) return
 
   if (isMuted.value) {
     audioElement.value.volume = volume.value
@@ -176,7 +198,7 @@ const onLoadedMetadata = () => {
   if (audioElement.value) {
     emit('loadedmetadata', audioElement.value.duration)
     duration.value = audioElement.value.duration
-    if (props.autoplay) {
+    if (props.autoplay && !props.disabled) {
       togglePlay()
     }
   }
@@ -273,6 +295,10 @@ onUnmounted(() => {
   border-radius: 3px;
   transition: none !important;
 }
+.AudioPlayer.is-disabled .progress-bar {
+  background-color: #ccc !important;
+}
+
 .AudioPlayer .progress-bar-input {
   width: 100%;
   height: 6px;
@@ -281,6 +307,11 @@ onUnmounted(() => {
   background: #ddd;
   outline: none;
   cursor: pointer;
+}
+
+.AudioPlayer .progress-bar-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .AudioPlayer .progress-bar-input::-webkit-slider-thumb {
@@ -296,6 +327,12 @@ onUnmounted(() => {
   box-shadow: 0 0 0 4px var(--impresso-color-black-alpha-20, blue);
 }
 
+.AudioPlayer .progress-bar-input:disabled::-webkit-slider-thumb {
+  background: #999;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .AudioPlayer .progress-bar-input::-moz-range-thumb {
   width: 16px;
   height: 16px;
@@ -308,6 +345,12 @@ onUnmounted(() => {
     transform 0.2s ease;
 
   box-shadow: 0 0 0 4px var(--impresso-color-black-alpha-20, blue);
+}
+
+.AudioPlayer .progress-bar-input:disabled::-moz-range-thumb {
+  background: #999;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 .time-display {
@@ -329,6 +372,11 @@ onUnmounted(() => {
   padding: 4px;
 }
 
+.AudioPlayer .volume-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .volume-slider {
   width: 80px;
   height: 4px;
@@ -337,6 +385,11 @@ onUnmounted(() => {
   background: #ddd;
   outline: none;
   cursor: pointer;
+}
+
+.AudioPlayer .volume-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .volume-slider::-webkit-slider-thumb {
@@ -355,5 +408,11 @@ onUnmounted(() => {
   background: #007bff;
   cursor: pointer;
   border: none;
+}
+
+.AudioPlayer .volume-slider:disabled::-webkit-slider-thumb,
+.AudioPlayer .volume-slider:disabled::-moz-range-thumb {
+  background: #999;
+  cursor: not-allowed;
 }
 </style>
