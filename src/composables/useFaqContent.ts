@@ -48,6 +48,7 @@ export function useFaqContent(): {
         try {
           const response = await axios.get(url)
           faqContent.value = response.data
+          console.log('[useFaqContent] loadFaqContent - FAQ content loaded successfully.')
         } catch (error) {
           console.error('[useFaqContent] loadFaqContent failed:', url, error)
         }
