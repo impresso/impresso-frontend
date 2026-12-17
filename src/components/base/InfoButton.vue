@@ -47,7 +47,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { arrow, offset, useFloating, autoPlacement, type Side } from '@floating-ui/vue'
 import { useClickOutside } from '@/composables/useClickOutside'
 import { useSettingsStore } from '@/stores/settings'
-import { FaqContentsMap } from '@/data/faq'
+import { FaqContent, FaqContentsMap, loadFaqContent } from '@/data/faq'
 
 type MiddlewareData = {
   arrow?: {
@@ -109,11 +109,11 @@ const show = ref(false)
 const store = useSettingsStore()
 const activeLanguageCode = computed(() => store.language_code)
 const content = computed(() => {
-  let content = FaqContentsMap[activeLanguageCode.value]?.[props.name]
+  let content = FaqContentsMap.value[activeLanguageCode.value]?.[props.name]
   if (!content && props.defaultContent) {
     content = { title: props.name, summary: props.defaultContent }
   }
-  if (!content) {
+  if (!content && FaqContent.value) {
     content = { title: props.name }
     console.warn(`[InfoButton] 😖 props.name not found: "${props.name}" `)
   }
@@ -142,6 +142,7 @@ useClickOutside(floating, closePopover, reference)
 
 onMounted(() => {
   window.addEventListener(closeInfoButtonPopoversEvent, closePopover)
+  loadFaqContent()
 })
 
 onBeforeUnmount(() => {
