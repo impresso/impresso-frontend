@@ -68,7 +68,7 @@ import { computed, nextTick, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
-import { FaqContent, loadFaqContent, type FAQGroup } from '@/data/faq'
+import { useFaqContent, type FAQGroup } from '@/composables/useFaqContent'
 
 // Types
 interface ApiVersion {
@@ -80,6 +80,7 @@ interface ApiVersion {
 // Composables
 const route = useRoute()
 const settingsStore = useSettingsStore()
+const { faqContent, loadFaqContent } = useFaqContent()
 
 // Helper functions
 const ApiVersionLine = (apiVersion: ApiVersion): string => `
@@ -113,7 +114,7 @@ const getVersionGroup = (): FAQGroup => {
 }
 
 const sections = computed(() => {
-  const content = FaqContent.value?.[activeLanguageCode.value]
+  const content = faqContent.value?.[activeLanguageCode.value]
   if (!content) {
     return []
   }
