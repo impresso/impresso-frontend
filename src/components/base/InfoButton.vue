@@ -10,7 +10,9 @@
       @click.prevent.stop="togglePopover"
       @keydown.enter.prevent.stop="togglePopover"
       @keydown.space.prevent.stop="togglePopover"
-    ><slot name="trigger" :open="show"></slot></div>
+    >
+      <slot name="trigger" :open="show"></slot>
+    </div>
     <Teleport to="body" :disabled="!teleport">
       <div
         v-if="show"
@@ -47,7 +49,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { arrow, offset, useFloating, autoPlacement, type Side } from '@floating-ui/vue'
 import { useClickOutside } from '@/composables/useClickOutside'
 import { useSettingsStore } from '@/stores/settings'
-import { FaqContentsMap } from '@/data/faq'
+import { useFaqContent, type FAQItem } from '@/composables/useFaqContent'
 
 type MiddlewareData = {
   arrow?: {
@@ -108,14 +110,18 @@ const show = ref(false)
 
 const store = useSettingsStore()
 const activeLanguageCode = computed(() => store.language_code)
+const { faqContent, faqContentsMap, loadFaqContent } = useFaqContent()
 const content = computed(() => {
-  let content = FaqContentsMap[activeLanguageCode.value]?.[props.name]
+  let content: Partial<FAQItem> | undefined =
+    faqContentsMap.value[activeLanguageCode.value]?.[props.name]
   if (!content && props.defaultContent) {
     content = { title: props.name, summary: props.defaultContent }
   }
   if (!content) {
     content = { title: props.name }
-    console.warn(`[InfoButton] 😖 props.name not found: "${props.name}" `)
+    if (faqContent.value) {
+      console.warn(`[InfoButton] 😖 props.name not found: "${props.name}" `)
+    }
   }
   return content
 })
@@ -142,6 +148,7 @@ useClickOutside(floating, closePopover, reference)
 
 onMounted(() => {
   window.addEventListener(closeInfoButtonPopoversEvent, closePopover)
+  loadFaqContent()
 })
 
 onBeforeUnmount(() => {
