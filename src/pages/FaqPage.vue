@@ -10,7 +10,7 @@
           </template>
         </b-tabs>
       </template>
-      <nav class="faq-toc mt-2">
+      <nav ref="toc" class="faq-toc mt-2">
         <ul class="list-unstyled">
           <li v-for="section in sections" :key="section.id">
             <p
@@ -20,7 +20,12 @@
             </p>
             <ul class="list-unstyled p-3 px-xl-4">
               <li class="mb-2" v-for="paragraph in section.paragraphs" :key="paragraph.id">
-                <a :href="'#' + paragraph.id" class="text-decoration-none">
+                <a
+                  :href="'#' + paragraph.id"
+                  class="text-decoration-none"
+                  :aria-current="activeId === paragraph.id ? 'location' : undefined"
+                  @click.exact="repeatJump($event, paragraph.id)"
+                >
                   {{ paragraph.title }}
                 </a>
               </li>
@@ -29,7 +34,7 @@
         </ul>
       </nav>
     </i-layout-section>
-    <i-layout-section main>
+    <i-layout-section main @scroll="trackReadingPosition">
       <template v-slot:header>
         <b-navbar class="px-03 px-xl-5">
           <section class="pt-2 pb-1 w-100">
@@ -41,17 +46,19 @@
           </section>
         </b-navbar>
       </template>
-      <div id="faq-items" class="container ml-0 ms-0 px-3 px-xl-5">
+      <div ref="items" id="faq-items" class="container ml-0 ms-0 px-3 px-xl-5">
         <section v-for="(section, i) in sections" :key="i" class="mbFre-5">
           <div class="row position-sticky top-0 bg-light z-index-1 border-bottom py-3">
             <h2 class="col-12 small-caps-bold m-0">{{ section.title }}</h2>
           </div>
 
           <div v-for="(paragraph, j) in section.paragraphs" :key="j" class="row mb-3">
-            <a :id="paragraph.id" class="col-12" style="scroll-margin-top: 50px"></a>
             <div class="col-12">
-              <h3 class="sans pt-4 font-size-inherit font-weight-bold">
-                {{ paragraph.title }}
+              <h3
+                :id="paragraph.id"
+                class="faq-question sans pt-4 font-size-inherit font-weight-bold"
+              >
+                <span>{{ paragraph.title }}</span>
               </h3>
               <p v-html="paragraph.summary" />
               <div v-html="paragraph.description" />
@@ -64,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
@@ -136,9 +143,85 @@ const sections = computed(() => {
   })
 })
 
+const items = ref<HTMLElement>()
+const toc = ref<HTMLElement>()
+const activeId = ref('')
+let jumpPosition: number | undefined
+let highlight: Animation | undefined
+
+function revealActiveLink() {
+  const pane = toc.value?.parentElement
+  const link = toc.value?.querySelector<HTMLElement>('[aria-current="location"]')
+  if (!pane || !link) return
+
+  // Scroll only the sidebar, allowing for its sticky group title.
+  const bounds = pane.getBoundingClientRect()
+  const titleHeight =
+    link.closest('ul')?.previousElementSibling?.getBoundingClientRect().height ?? 0
+  const rect = link.getBoundingClientRect()
+  if (rect.top < bounds.top + titleHeight || rect.bottom > bounds.bottom) {
+    pane.scrollTop += rect.top - bounds.top - (pane.clientHeight - rect.height) / 2
+  }
+}
+
+watch(activeId, revealActiveLink, { flush: 'post' })
+
+function trackReadingPosition() {
+  const pane = items.value?.parentElement
+  if (!pane || !items.value || pane.scrollTop === jumpPosition) return
+  jumpPosition = undefined
+  const headings = items.value.getElementsByClassName('faq-question')
+  if (!headings.length) return
+
+  // A short final answer may never reach the sticky group title.
+  if (pane.scrollTop > 0 && pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 1) {
+    activeId.value = headings[headings.length - 1].id
+    return
+  }
+  const readingLine = pane.getBoundingClientRect().top + pane.clientHeight * 0.2
+  // Find the last heading above the reading line with few layout reads.
+  let first = 0
+  let last = headings.length - 1
+  while (first < last) {
+    const mid = Math.ceil((first + last) / 2)
+    if (headings[mid].getBoundingClientRect().top <= readingLine) first = mid
+    else last = mid - 1
+  }
+  activeId.value = headings[first].id
+}
+
 function scrollToAnswer() {
-  if (!route.hash) return
-  document.getElementById(route.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+  const heading = route.hash && document.getElementById(route.hash.slice(1))
+  if (!heading || !items.value?.contains(heading)) {
+    trackReadingPosition()
+    return
+  }
+  heading.scrollIntoView({ behavior: 'instant' })
+  // Keep the chosen answer active when scrolling is clamped at the end.
+  jumpPosition = items.value.parentElement?.scrollTop
+  if (activeId.value === heading.id) revealActiveLink()
+  activeId.value = heading.id
+
+  highlight?.cancel()
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  highlight = heading
+    .querySelector('span')
+    ?.animate(
+      [
+        { backgroundColor: 'var(--impresso-color-yellow)' },
+        { backgroundColor: 'var(--impresso-color-yellow)', offset: 0.65 },
+        { backgroundColor: 'transparent' }
+      ],
+      { duration: 1600, easing: reducedMotion ? 'steps(1, end)' : 'linear' }
+    )
+}
+
+// Clicking the current fragment again does not trigger the route watcher.
+function repeatJump(event: MouseEvent, id: string) {
+  if (route.hash === '#' + id) {
+    event.preventDefault()
+    scrollToAnswer()
+  }
 }
 
 onMounted(async () => {
@@ -152,6 +235,15 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
 </script>
 
 <style lang="scss">
+.FaqPage .faq-toc a[aria-current='location'] {
+  background: var(--impresso-color-yellow-alpha-50);
+  box-shadow: -4px 0 var(--impresso-color-yellow);
+}
+
+.FaqPage .faq-question {
+  scroll-margin-top: 50px;
+}
+
 .FaqPage img {
   border: 1px solid var(--impresso-color-black-alpha-50, #dee2e6);
   box-shadow: var(--bs-box-shadow-sm, 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075));
