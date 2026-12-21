@@ -66,27 +66,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import content from '@/assets/faqpage.json'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
+import { useFaqContent, type FAQGroup } from '@/composables/useFaqContent'
 
 // Types
-interface FAQ {
-  id: string
-  title: string
-  summary: string
-  description: string | string[]
-}
-
-interface FAQGroup {
-  title: string
-  faq: FAQ[]
-}
-
-interface FAQContent {
-  groups: FAQGroup[]
-}
-
 interface ApiVersion {
   version: string
   revision: string
@@ -96,6 +80,7 @@ interface ApiVersion {
 // Composables
 const route = useRoute()
 const settingsStore = useSettingsStore()
+const { faqContent, loadFaqContent } = useFaqContent()
 
 // Helper functions
 const ApiVersionLine = (apiVersion: ApiVersion): string => `
@@ -129,8 +114,11 @@ const getVersionGroup = (): FAQGroup => {
 }
 
 const sections = computed(() => {
-  const faqContent = (content as Record<string, FAQContent>)[activeLanguageCode.value]
-  const groupsWithVersion = [...faqContent.groups, getVersionGroup()]
+  const content = faqContent.value?.[activeLanguageCode.value]
+  if (!content) {
+    return []
+  }
+  const groupsWithVersion = [...content.groups, getVersionGroup()]
 
   return groupsWithVersion.map(g => {
     return new Paragraph({
@@ -149,15 +137,15 @@ const sections = computed(() => {
 })
 
 // Lifecycle
-onMounted(() => {
-  nextTick(() => {
-    if (route.hash) {
-      const el = document.getElementById(route.hash.slice(1))
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' })
-      }
+onMounted(async () => {
+  await loadFaqContent()
+  await nextTick()
+  if (route.hash) {
+    const el = document.getElementById(route.hash.slice(1))
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' })
     }
-  })
+  }
 })
 </script>
 
