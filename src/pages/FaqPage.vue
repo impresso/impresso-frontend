@@ -1,8 +1,23 @@
 <template>
   <i-layout class="FaqPage">
-    <i-layout-section>
+    <i-layout-section
+      class="faq-contents"
+      :class="{ 'is-open': contentsOpen }"
+      @keydown.esc="closeContents"
+      @click="onContentsClick"
+    >
       <template v-slot:header>
-        <b-tabs pills class="mx-2 pt-2">
+        <button
+          ref="contentsToggle"
+          type="button"
+          class="faq-toggle btn w-100 px-3"
+          :aria-expanded="contentsOpen"
+          @click="contentsOpen = !contentsOpen"
+        >
+          {{ $t('tableOfContents') }}
+          <span aria-hidden="true">{{ contentsOpen ? '−' : '+' }}</span>
+        </button>
+        <b-tabs pills class="faq-tabs mx-2 pt-2">
           <template v-slot:tabs-end>
             <b-nav-item :to="{ name: 'faq' }" class="active" active-class="none">
               <span v-html="$t('tableOfContents')"></span>
@@ -54,7 +69,7 @@
                 {{ paragraph.title }}
               </h3>
               <p v-html="paragraph.summary" />
-              <div v-html="paragraph.description" />
+              <div v-responsive-images v-html="paragraph.description" />
             </div>
           </div>
         </section>
@@ -64,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
@@ -81,6 +96,34 @@ interface ApiVersion {
 const route = useRoute()
 const settingsStore = useSettingsStore()
 const { faqContent, loadFaqContent } = useFaqContent()
+
+const contentsOpen = ref(false)
+const contentsToggle = ref<HTMLButtonElement>()
+
+function closeContents() {
+  if (!contentsOpen.value) return
+  contentsOpen.value = false
+  contentsToggle.value?.focus({ preventScroll: true })
+}
+
+// Close the mobile contents on Back and Forward as well as link clicks.
+watch(() => route.hash, closeContents)
+
+function onContentsClick(event: MouseEvent) {
+  if (event.target instanceof Element && event.target.closest('a[href^="#"]')) closeContents()
+}
+
+// The feed specifies both dimensions in pixels. Reserve the same ratio before
+// loading, even when the answer column is narrower than the supplied width.
+function vResponsiveImages(container: HTMLElement) {
+  for (const image of container.querySelectorAll('img')) {
+    const { width, height } = image.style
+    if (width.endsWith('px') && height.endsWith('px')) {
+      image.style.aspectRatio = `auto ${parseFloat(width)} / ${parseFloat(height)}`
+      image.style.height = 'auto'
+    }
+  }
+}
 
 // Helper functions
 const ApiVersionLine = (apiVersion: ApiVersion): string => `
@@ -139,6 +182,8 @@ const sections = computed(() => {
 // Lifecycle
 onMounted(async () => {
   await loadFaqContent()
+  // Font swaps can rewrap many lines above a deep link on narrow screens.
+  if (route.hash) await document.fonts.ready
   await nextTick()
   if (route.hash) {
     const el = document.getElementById(route.hash.slice(1))
@@ -156,6 +201,12 @@ onMounted(async () => {
   border-radius: var(--impresso-border-radius-sm, 0.25rem);
 }
 #faq-items {
+  overflow-wrap: anywhere;
+
+  img {
+    max-width: 100%;
+  }
+
   .accordion-toggle {
     cursor: n-resize;
     &.collapsed {
@@ -181,6 +232,63 @@ onMounted(async () => {
     &.show {
       max-height: 1000px;
       transition: max-height 0.3s ease-in-out;
+    }
+  }
+}
+
+.FaqPage .faq-toggle {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .FaqPage {
+    flex-direction: column;
+    position: relative;
+    background-color: var(--light, #f8f9fa);
+
+    #faq-items table {
+      font-size: 0.875rem;
+      overflow-wrap: normal;
+
+      th,
+      td {
+        padding: 0.2rem;
+      }
+    }
+
+    .navbar h3 {
+      font-size: 1.125rem;
+    }
+
+    > section.i-layout-section.faq-contents {
+      flex: none;
+      height: auto;
+      max-width: 100%;
+
+      .faq-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+      }
+
+      .faq-tabs,
+      &:not(.is-open) > .body {
+        display: none;
+      }
+
+      > .body {
+        max-height: 40vh;
+      }
+    }
+
+    > .i-layout-section {
+      min-height: 0;
+
+      // Leave the floating Send feedback tab clear of links and answers.
+      > .body {
+        padding-right: 2.5rem;
+      }
     }
   }
 }
