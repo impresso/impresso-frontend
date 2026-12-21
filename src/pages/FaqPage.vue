@@ -64,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted } from 'vue'
+import { computed, nextTick, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
@@ -136,17 +136,19 @@ const sections = computed(() => {
   })
 })
 
-// Lifecycle
+function scrollToAnswer() {
+  if (!route.hash) return
+  document.getElementById(route.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+}
+
 onMounted(async () => {
   await loadFaqContent()
   await nextTick()
-  if (route.hash) {
-    const el = document.getElementById(route.hash.slice(1))
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' })
-    }
-  }
+  scrollToAnswer()
 })
+
+// Back and Forward can change the fragment without remounting the FAQ.
+watch(() => route.hash, scrollToAnswer, { flush: 'post' })
 </script>
 
 <style lang="scss">
