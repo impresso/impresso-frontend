@@ -1,5 +1,5 @@
 <template>
-  <i-layout>
+  <i-layout class="FaqPage">
     <i-layout-section>
       <template v-slot:header>
         <b-tabs pills class="mx-2 pt-2">
@@ -48,7 +48,7 @@
           </div>
 
           <div v-for="(paragraph, j) in section.paragraphs" :key="j" class="row mb-3">
-            <a :id="paragraph.id" class="col-12" style="scroll-margin-top: 100px"></a>
+            <a :id="paragraph.id" class="col-12" style="scroll-margin-top: 50px"></a>
             <div class="col-12">
               <h3 class="sans pt-4 font-size-inherit font-weight-bold">
                 {{ paragraph.title }}
@@ -150,11 +150,12 @@ onMounted(async () => {
 </script>
 
 <style lang="scss">
+.FaqPage img {
+  border: 1px solid var(--impresso-color-black-alpha-50, #dee2e6);
+  box-shadow: var(--bs-box-shadow-sm, 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075));
+  border-radius: var(--impresso-border-radius-sm, 0.25rem);
+}
 #faq-items {
-  img {
-    max-width: 100%;
-    zoom: 50%;
-  }
   .accordion-toggle {
     cursor: n-resize;
     &.collapsed {
