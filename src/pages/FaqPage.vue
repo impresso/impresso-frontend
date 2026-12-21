@@ -31,6 +31,25 @@
               </li>
             </ul>
           </li>
+          <li>
+            <p
+              class="font-weight-bold d-block position-sticky top-0 bg-light z-index-1 border-bottom py-3 px-3 px-xl-4"
+            >
+              {{ $t('title.version') }}
+            </p>
+            <ul class="list-unstyled p-3 px-xl-4">
+              <li class="mb-2">
+                <a
+                  href="#version-of-impresso"
+                  class="text-decoration-none"
+                  :aria-current="activeId === 'version-of-impresso' ? 'location' : undefined"
+                  @click.exact="repeatJump($event, 'version-of-impresso')"
+                >
+                  {{ $t('title.whichVersion') }}
+                </a>
+              </li>
+            </ul>
+          </li>
         </ul>
       </nav>
     </i-layout-section>
@@ -65,6 +84,36 @@
             </div>
           </div>
         </section>
+        <section>
+          <div class="row position-sticky top-0 bg-light z-index-1 border-bottom py-3">
+            <h2 class="col-12 small-caps-bold m-0">{{ $t('title.version') }}</h2>
+          </div>
+          <div class="row mb-3">
+            <div class="col-12">
+              <h3
+                id="version-of-impresso"
+                class="faq-question sans pt-4 font-size-inherit font-weight-bold"
+              >
+                <span>{{ $t('title.whichVersion') }}</span>
+              </h3>
+              <p>{{ $t('summary.version') }}</p>
+              <div>
+                <p v-for="line in versionLines" :key="line.nameKey" class="mb-1">
+                  <span
+                    v-html="
+                      $t('versionLine', {
+                        name: $t(line.nameKey),
+                        version: line.version,
+                        revision: line.revision,
+                        branch: line.branch
+                      })
+                    "
+                  />
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </i-layout-section>
   </i-layout>
@@ -75,7 +124,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
-import { useFaqContent, type FAQGroup } from '@/composables/useFaqContent'
+import { useFaqContent } from '@/composables/useFaqContent'
 
 // Types
 interface ApiVersion {
@@ -90,44 +139,41 @@ const settingsStore = useSettingsStore()
 const { faqContent, loadFaqContent } = useFaqContent()
 
 // Helper functions
-const ApiVersionLine = (apiVersion: ApiVersion): string => `
-API: v${apiVersion.version},
-Revision <a href="https://github.com/impresso/impresso-middle-layer/commit/${apiVersion.revision}" target="_blank">${apiVersion.revision}</a>,
-"${apiVersion.branch}" branch.
-`
+const commitLink = (repo: string, revision: string): string =>
+  `<a href="https://github.com/impresso/${repo}/commit/${revision}" target="_blank">${revision}</a>`
 
-const WebappVersionLine = (): string => `
-Web App: v${import.meta.env.VITE_VERSION},
-Revision <a href="https://github.com/impresso/impresso-frontend/commit/${import.meta.env.VITE_GIT_REVISION}" target="_blank">${import.meta.env.VITE_GIT_REVISION}</a>,
-"${import.meta.env.VITE_GIT_BRANCH}" branch.
-`
+const versionLines = computed(() => {
+  const apiVersion = (window as any).impressoApiVersion as ApiVersion | undefined
+  return [
+    {
+      nameKey: 'webAppName',
+      version: import.meta.env.VITE_VERSION,
+      revision: commitLink('impresso-frontend', import.meta.env.VITE_GIT_REVISION),
+      branch: import.meta.env.VITE_GIT_BRANCH
+    },
+    ...(apiVersion
+      ? [
+          {
+            nameKey: 'apiName',
+            version: apiVersion.version,
+            revision: commitLink('impresso-middle-layer', apiVersion.revision),
+            branch: apiVersion.branch
+          }
+        ]
+      : [])
+  ]
+})
 
 const activeLanguageCode = computed<string>(() => {
   return settingsStore.language_code
 })
-const getVersionGroup = (): FAQGroup => {
-  return {
-    title: 'title.version',
-    faq: [
-      {
-        id: 'version-of-impresso',
-        // It is not possible to use i18n in the title in setup apparently: https://github.com/intlify/vue-i18n/issues/953
-        title: 'Which version of Impresso am I using?',
-        summary: 'Version of the web application and API. Use this to report issues.',
-        description: [WebappVersionLine(), ApiVersionLine((window as any).impressoApiVersion)]
-      }
-    ]
-  }
-}
 
 const sections = computed(() => {
   const content = faqContent.value?.[activeLanguageCode.value]
   if (!content) {
     return []
   }
-  const groupsWithVersion = [...content.groups, getVersionGroup()]
-
-  return groupsWithVersion.map(g => {
+  return content.groups.map(g => {
     return new Paragraph({
       id: g.title,
       title: g.title,
@@ -288,11 +334,14 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
     "title": {
       "faq": "Impresso Web App Documentation",
       "version": "Version",
-      "whichVersion": "Which version of Impresso am I using"
+      "whichVersion": "Which version of Impresso am I using?"
     },
     "summary": {
       "version": "Version of the web application and API. Use this to report issues."
-    }
+    },
+    "webAppName": "Web App",
+    "apiName": "API",
+    "versionLine": "{name}: v{version}, revision {revision}, \"{branch}\" branch."
   }
 }
 </i18n>
