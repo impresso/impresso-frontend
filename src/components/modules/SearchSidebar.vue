@@ -11,32 +11,10 @@
             <!-- extra header -->
           </slot>
           <SearchPills :filters="filters" @changed="handleFiltersChanged" />
-          <span class="d-block mb-2" v-if="filters.length && ignoredFilterTypes.length">
-            <i
-              class="small"
-              v-html="
-                $t(
-                  'numbers.ignoredFilters',
-                  {
-                    n: $n(ignoredFilterTypes.length)
-                  },
-                  ignoredFilterTypes.length
-                )
-              "
-            />{{ ' '
-            }}<InfoButton :name="infoButtonName">
-              <template #details>
-                <details class="text-left border-top pt-2 mt-2">
-                  <summary>{{ $t('Details') }}</summary>
-                  <ul class="p-0 pl-3 m-0">
-                    <li v-for="(filterType, index) in ignoredFilterTypes" :key="index">
-                      {{ $t(`label.${filterType}.filterTitle`) }}
-                    </li>
-                  </ul>
-                </details>
-              </template>
-            </InfoButton>
-          </span>
+          <InfoIgnoredFilters
+            :ignored-filter-types="ignoredFilterTypes"
+            :info-button-name="infoButtonName"
+          />
         </div>
       </div>
     </template>
@@ -69,7 +47,7 @@
 import { computed, ref } from 'vue'
 import SearchPills from '@/components/SearchPills.vue'
 import SearchTabs from '@/components/modules/SearchTabs.vue'
-import InfoButton from '@/components/base/InfoButton.vue'
+import InfoIgnoredFilters from '@/components/base/InfoIgnoredFilters.vue'
 import SearchFacets from '@/components/SearchFacets.vue'
 import type { Facet, Filter, FacetType, FilterType } from '@/models'
 import { getImpressoMetadata } from '@/models/ImpressoMetadata'
@@ -125,10 +103,11 @@ const focusHandler = (value: boolean) => {
 }
 
 const infoButtonName = computed(() => {
-  if (props.contextTag === 'search-images') {
+  if (props.contextTag === 'images' || props.contextTag === 'search-images') {
     return 'why-does-the-image-search-have-limited-filters'
   }
-  return `how-${props.contextTag}-work-with-search-filters`
+  if (props.contextTag === 'search-ngrams') return 'how-search-ngrams-work-with-search-filters'
+  return undefined
 })
 
 const startYear = computed(() => {
