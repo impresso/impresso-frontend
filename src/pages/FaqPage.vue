@@ -98,21 +98,11 @@
               </h3>
               <p>{{ $t('summary.version') }}</p>
               <div>
-                <p v-for="line in versionLines" :key="line.nameKey" class="mb-1">
-                  {{ $t(line.nameKey) }}
-                  <template v-if="line.version">{{ line.version }}</template>
-                  <template v-if="line.revision">
-                    · {{ $t('revision') }}
-                    <a
-                      :href="line.repo + '/commit/' + line.revision"
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      {{ line.revision }}
-                    </a>
-                  </template>
-                  <template v-else-if="!line.version">· {{ $t('unavailable') }}</template>
-                </p>
+                <ImpressoVersionInfo
+                  v-if="impressoInfo"
+                  :frontend="impressoInfo.frontend"
+                  :middle-layer="impressoInfo.middleLayer"
+                />
               </div>
             </div>
           </div>
@@ -127,41 +117,15 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
+import ImpressoVersionInfo from '@/components/ImpressoVersionInfo.vue'
 import { useFaqContent } from '@/composables/useFaqContent'
-import type { ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 
 // Composables
 const route = useRoute()
 const settingsStore = useSettingsStore()
 const { faqContent, loadFaqContent } = useFaqContent()
 
-// The release workflow supplies a Git tag. Development images use "latest"
-// and the offline API returns "n/a" for both version and revision.
-function versionLabel(value?: string) {
-  const tag = value?.trim().replace(/^refs\/tags\//, '')
-  if (!tag || /^(n\/a|undefined|null)$/i.test(tag)) return ''
-  return tag.replace(/^v*(?=\d)/i, 'v')
-}
-
-const metadata: ImpressoGlobalMetadata = window
-const versionLines = [
-  {
-    nameKey: 'webAppName',
-    repo: import.meta.env.VITE_APP_GIT_REPO,
-    version: metadata.impressoFrontendVersion,
-    revision: metadata.impressoFrontendRevision
-  },
-  {
-    nameKey: 'apiName',
-    repo: import.meta.env.VITE_MIDDLE_LAYER_GIT_REPO,
-    version: metadata.impressoApiVersion?.version,
-    revision: metadata.impressoApiVersion?.revision
-  }
-].map(line => ({
-  ...line,
-  version: versionLabel(line.version),
-  revision: line.revision?.trim().match(/^[a-f0-9]{7,40}$/i)?.[0]
-}))
+const impressoInfo = window.impressoInfo
 
 const activeLanguageCode = computed<string>(() => {
   return settingsStore.language_code
@@ -337,11 +301,7 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
     },
     "summary": {
       "version": "Version of the web application and API. Use this to report issues."
-    },
-    "webAppName": "Web App",
-    "apiName": "API",
-    "revision": "Revision",
-    "unavailable": "Unavailable"
+    }
   }
 }
 </i18n>
