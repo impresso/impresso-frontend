@@ -41,4 +41,11 @@ describe('ImpressoVersionInfo', () => {
     expect(text).toContain('webApp: release')
     expect(text).toContain('middleLayer: release')
   })
+
+  it('shows the commit sha only when verbose', async () => {
+    const wrapper = mountComponent()
+    expect(wrapper.text()).not.toContain('abc1234')
+    await wrapper.setProps({ verbose: true })
+    expect(wrapper.text()).toContain('revision: abc1234')
+  })
 })

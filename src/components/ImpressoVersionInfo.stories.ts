@@ -33,3 +33,10 @@ export const Default: Story = {
     await expect(canvas.getByRole('link', { name: 'v4.5.6' })).toBeVisible()
   }
 }
+
+export const Verbose: Story = {
+  args: { verbose: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText('abc1234')).toHaveLength(2)
+  }
+}

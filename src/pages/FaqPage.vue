@@ -102,6 +102,7 @@
                   v-if="impressoInfo"
                   :frontend="impressoInfo.frontend"
                   :middle-layer="impressoInfo.middleLayer"
+                  verbose
                 />
               </div>
             </div>
