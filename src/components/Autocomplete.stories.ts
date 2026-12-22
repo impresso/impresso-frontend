@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { computed, ref } from 'vue'
 import { http, HttpResponse } from 'msw'
-import { fn } from 'storybook/test'
+import { expect, fn, screen } from 'storybook/test'
+import { installHelpRouter, textAnalysisHelp } from '.storybook/mockData/textAnalysisHelp'
 import Autocomplete from '@/components/Autocomplete.vue'
 import type { AutocompleteProps } from '@/components/Autocomplete.vue'
 import { useAutocompleteStore } from '@/stores/autocomplete'
@@ -31,7 +32,11 @@ const findSuggestionsHandler = http.get('/api/suggestions', async ({ request }) 
           suggestion.q
         ]
 
-        return searchableValues.some(value => String(value || '').toLowerCase().includes(q))
+        return searchableValues.some(value =>
+          String(value || '')
+            .toLowerCase()
+            .includes(q)
+        )
       }).slice(0, Number.isNaN(limit) ? 9 : limit)
     : []
 
@@ -55,6 +60,7 @@ const meta: Meta<typeof Autocomplete> = {
         Autocomplete
       },
       setup() {
+        installHelpRouter()
         const autocompleteStore = useAutocompleteStore()
         const userStore = useUserStore()
 
@@ -110,7 +116,7 @@ const meta: Meta<typeof Autocomplete> = {
   },
   parameters: {
     msw: {
-      handlers: [findSuggestionsHandler]
+      handlers: [findSuggestionsHandler, textAnalysisHelp]
     }
   }
 }
@@ -137,5 +143,46 @@ export const DarkBackground: Story = {
   args: {
     ...defaultArgs,
     bodyClass: 'bg-dark p-2 rounded'
+  }
+}
+
+export const MentionHelp: Story = {
+  args: defaultArgs,
+  parameters: {
+    msw: {
+      handlers: [
+        textAnalysisHelp,
+        http.get('/api/suggestions', () =>
+          HttpResponse.json({
+            data: [
+              {
+                type: 'person',
+                h: '<b>Marie Curie</b>',
+                item: { id: 'Q7186', name: 'Marie Curie' }
+              },
+              {
+                type: 'mention',
+                h: '<b>Marie Curie</b>',
+                item: { name: 'Marie Curie', type: 'person', frequence: '12' }
+              }
+            ]
+          })
+        )
+      ]
+    }
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByTestId('autocomplete-input')
+    await userEvent.type(input, 'Marie Curie')
+    await userEvent.click(await canvas.findByRole('button', { name: /about mentions/i }))
+    const link = await screen.findByRole('link', { name: /more info/i })
+    await expect(screen.getByRole('tooltip')).toHaveTextContent('A mention is an occurrence')
+    await expect(link).toHaveAttribute(
+      'href',
+      '/faq#what-is-the-difference-between-a-mention-and-a-linked-entity'
+    )
+    await expect(input).toHaveValue('Marie Curie')
+    await expect(canvas.getByText('Suggested People')).toBeVisible()
+    await expect(args.onSubmit).not.toHaveBeenCalled()
   }
 }
