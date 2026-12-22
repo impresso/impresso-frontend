@@ -3,7 +3,18 @@
     <template v-slot:header>
       <div class="container-xxl ml-0">
         <div class="row">
-          <PageNavbarHeading :label="$t('topics')" :title="topic?.label" class="w-100" hideBorder>
+          <PageNavbarHeading :label="$t('topics')" class="w-100" hideBorder>
+            <template #title>
+              <div v-if="topic?.label" class="d-flex align-items-center gap-2 mb-1">
+                <h3 class="mb-0">{{ topic.label }}</h3>
+                <InfoButton name="how-are-topic-labels-generated" teleport>
+                  <template #trigger>
+                    <span class="icon-link dripicons-information" aria-hidden="true"></span>
+                    <span class="sr-only">{{ $t('topicLabelHelp') }}</span>
+                  </template>
+                </InfoButton>
+              </div>
+            </template>
             <template #default>
               <template v-if="topic">
                 <div class="font-size-inherit">
@@ -100,6 +111,7 @@ import type { Filter } from '@/models'
 import { Routes } from '@/router/routes'
 import { topics as topicsService } from '@/services'
 import LoadingBlock from '@/components/LoadingBlock.vue'
+import InfoButton from '@/components/base/InfoButton.vue'
 import TopicItem from '@/components/topics/TopicItem.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 import OpenInSearchButton from '@/components/OpenInSearchButton.vue'
@@ -178,6 +190,7 @@ watch(
 <i18n lang="json">
 {
   "en": {
+    "topicLabelHelp": "About AI-generated topic labels",
     "topicLoadError": "Unable to load this topic.",
     "timelineLoadError": "Unable to load timeline data.",
     "contentItemOverTime": {

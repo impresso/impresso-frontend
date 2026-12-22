@@ -1,3 +1,4 @@
+import InfoButton from '@/components/base/InfoButton.vue'
 import { shallowMount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import QueryHeaderPanel from '@/components/modules/searchQueriesComparison/QueryHeaderPanel.vue'
@@ -113,6 +114,21 @@ describe('QueryHeaderPanel', () => {
     const options = { initialQ: 'geneva', initialType: 'location' }
     wrapper.getComponent(Autocomplete).vm.$emit('openExplorer', options)
     expect(openExplorer).toHaveBeenCalledWith(options)
+  })
+
+  it('matches the help to the heading as the intersection count changes', async () => {
+    const wrapper = shallowMount(QueryHeaderPanel, {
+      props: { comparable: { type: 'intersection' }, mode: 'inspect' },
+      global
+    })
+    const helpId = () => wrapper.getComponent(InfoButton).props('name')
+    expect(helpId()).toBe('what-compare-and-inspect')
+    for (const total of [0, 1, 42]) {
+      await wrapper.setProps({ total, mode: 'compare' })
+      expect(helpId()).toBe('what-is-the-intersection-in-inspect-and-compare')
+    }
+    await wrapper.setProps({ total: NaN })
+    expect(helpId()).toBe('what-compare-and-inspect')
   })
 
   it('renders intersection controls and emits the chosen mode', async () => {

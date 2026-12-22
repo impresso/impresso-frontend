@@ -36,15 +36,10 @@
           </template>
         </DataRundown>
         <div class="mb-5">
-          WebApp: Release
-          <a :href="impressoInfo.frontend.gitCommitUrl" target="_blank">
-            {{ impressoInfo.frontend.version }}
-          </a>
-          <br />
-          Middle Layer: Release
-          <a :href="impressoInfo.middleLayer.gitCommitUrl" target="_blank">
-            {{ impressoInfo.middleLayer.version }}
-          </a>
+          <ImpressoVersionInfo
+            :frontend="impressoInfo.frontend"
+            :middle-layer="impressoInfo.middleLayer"
+          />
           <br />
           GitHub organisation:
           <a :href="impressoInfo.project.repoUrl" target="_blank">
@@ -253,6 +248,7 @@ import { mapStores } from 'pinia'
 import { useUserStore } from '@/stores/user'
 import Icon from './base/Icon.vue'
 import LinkToModal from './LinkToModal.vue'
+import ImpressoVersionInfo from './ImpressoVersionInfo.vue'
 import { ViewDataRundown, ViewPlans } from '@/constants'
 
 const AllowedFilterTypes = SupportedFiltersByContext.search
@@ -317,6 +313,7 @@ export default {
     Icon,
     SearchTabs,
     HomePageFooter,
+    ImpressoVersionInfo,
     SearchPills,
     Recipe,
     TermsOfUseStatus,

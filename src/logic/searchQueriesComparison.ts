@@ -122,9 +122,11 @@ export function queryParameterToComparable(value: string | undefined): Comparabl
       query: { filters: [{ type: 'collection', q: collectionMatch[1] }] }
     }
   }
+  const filters: Filter[] = deserializeFilters(value)
   return {
     type: ComparableTypes.Query,
-    query: { filters: deserializeFilters(value).filter(supportedSearchIndexFilters) }
+    query: { filters: filters.filter(supportedSearchIndexFilters) },
+    ignoredFilterTypes: filters.filter(f => !supportedSearchIndexFilters(f)).map(f => f.type)
   }
 }
 
@@ -159,7 +161,7 @@ export function buildIntersection(left: Comparable, right: Comparable): Comparab
 export function enrichComparable(comparable: Comparable, filtersWithItems?: Filter[]): Comparable {
   if (comparable?.query?.filters != null && filtersWithItems != null) {
     return {
-      type: comparable.type,
+      ...comparable,
       query: { ...comparable.query, filters: filtersWithItems }
     }
   }

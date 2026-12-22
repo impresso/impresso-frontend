@@ -222,6 +222,7 @@ const DEFAULT_ORDER_BY = '-date'
 export interface SearchImagesProps {
   enableUpload?: boolean
   enableSimilarTo?: boolean
+  filters?: Filter[]
   filtersWithItems?: Filter[]
 }
 
@@ -278,12 +279,11 @@ const searchQuery = computed<SearchQuery>({
 
 const seed = computed(() => route.query.seed ?? 0)
 
-const ignoredFilters = computed<Filter[]>(() =>
-  props.filtersWithItems.filter(({ type }) => !includes(AllowedFilterTypes, type))
-)
-
+// The warning only needs filter types. Do not wait for item enrichment.
 const ignoredFilterTypes = computed<FilterType[]>(() =>
-  ignoredFilters.value.map(({ type }) => type)
+  (props.filters ?? props.filtersWithItems)
+    .filter(({ type }) => type !== 'hasTextContents' && !includes(AllowedFilterTypes, type))
+    .map(({ type }) => type)
 )
 
 const availableFiltersWithItems = computed<Filter[]>(() =>
