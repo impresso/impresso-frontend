@@ -175,6 +175,7 @@ export function getBucketLabel(
       nag: LabelExtractors.name,
       organisation: LabelExtractors.name,
       newspaper: LabelExtractors.name,
+      mediaSource: LabelExtractors.name,
       topic: LabelExtractors.topic,
       collection: LabelExtractors.name,
       year: LabelExtractors.year
