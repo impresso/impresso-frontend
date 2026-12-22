@@ -601,6 +601,7 @@ watch(
     "types_textReuseClusterSize": "cluster size",
     "types_textReuseClusterDayDelta": "time span in days",
     "types_textReuseClusterLexicalOverlap": "lexical overlap",
+    "tabs_mention_overview": "mention",
     "tabs_collection_overview": "collection",
     "tabs_mediaSource_overview": "media source",
     "tabs_string_overview": "Text search",
