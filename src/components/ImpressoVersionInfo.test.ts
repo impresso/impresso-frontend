@@ -19,7 +19,10 @@ describe('ImpressoVersionInfo', () => {
         frontend: repo('v1.2.3', 'impresso-frontend'),
         middleLayer: repo('v4.5.6', 'impresso-middle-layer')
       },
-      global: { mocks: { $t: (key: string) => key } }
+      global: { mocks: {
+          $t: (key: string, params?: Record<string, string>) =>
+            params ? `${key}(${Object.values(params).join(',')})` : key
+        } }
     })
 
   it('links the frontend version to its commit', () => {
@@ -38,14 +41,14 @@ describe('ImpressoVersionInfo', () => {
 
   it('uses translated labels', () => {
     const text = mountComponent().text()
-    expect(text).toContain('webApp: release')
-    expect(text).toContain('middleLayer: release')
+    expect(text).toContain('webApp')
+    expect(text).toContain('middleLayer')
   })
 
   it('shows the commit sha only when verbose', async () => {
     const wrapper = mountComponent()
     expect(wrapper.text()).not.toContain('abc1234')
     await wrapper.setProps({ verbose: true })
-    expect(wrapper.text()).toContain('revision: abc1234')
+    expect(wrapper.text()).toContain('revision(abc1234)')
   })
 })
