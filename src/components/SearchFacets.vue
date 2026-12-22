@@ -10,6 +10,7 @@
       :start-year="startYear"
       :end-year="endYear"
       :group-by="groupBy"
+      info-button-id="how-do-i-restrict-a-search-to-a-date-range"
       @reset-filters="resetFilters"
       @changed="updateDaterangeFilters"
     />
@@ -23,7 +24,7 @@
       @changed="handleDynamicRangeChanged"
       @clicked="handleFacetFilterRangeClicked"
       count-label="numbers.contentItems"
-      :info-button-id="getFacetInfoButtonContent(facet)"
+      :info-button-id="facetHelp[facet.type]"
     >
       <template #description>
         <div v-html="$t(`label.${facet.type}.description`)" />
@@ -63,6 +64,7 @@
       :key="index"
       :facet="facet"
       :context-filters="filters"
+      :info-button-id="facetHelp[facet.type]"
       :search-index="props.searchIndex"
       :facet-filters="getFacetFilters(facet.type)"
       @changed="filters => facetFiltersUpdated(facet.type, filters)"
@@ -193,14 +195,26 @@ const maxDate = computed(() => {
   return new Date(`${props.endYear}-12-31`)
 })
 
-function getFacetInfoButtonContent(facet: Facet) {
-  const LookUp = {
-    ocrQuality: 'What-does-OCR-filter-mean'
-  } as const
-  if (facet.type in LookUp) {
-    return LookUp[facet.type as keyof typeof LookUp]
-  }
-  return null
+const entityHelp = 'what-do-person-location-and-organisation-filters-match'
+const sourceHelp = 'how-do-media-source-provider-media-type-and-source-medium-differ'
+const availabilityHelp = 'why-is-access-to-an-item-restricted'
+
+const facetHelp: Partial<Record<FacetType, string>> = {
+  ocrQuality: 'What-does-OCR-filter-mean',
+  language: 'how-is-the-language-of-a-content-item-determined',
+  mediaSource: sourceHelp,
+  partner: sourceHelp,
+  sourceType: sourceHelp,
+  sourceMedium: sourceHelp,
+  type: 'metadata-category-article-type',
+  person: entityHelp,
+  location: entityHelp,
+  organisation: entityHelp,
+  nag: 'how-detect-press-agencies',
+  permissionExplore: availabilityHelp,
+  permissionGetTranscript: availabilityHelp,
+  permissionGetImage: availabilityHelp,
+  collection: 'set-collection-as-filter'
 }
 
 function getFacetFilters(type: string) {
