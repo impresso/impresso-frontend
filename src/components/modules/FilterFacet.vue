@@ -51,9 +51,9 @@
           <span v-else-if="!isLoading && !facet.buckets.length">
             {{ $t(`label.${facet.type}.empty`) }}
           </span>
-          <!-- <span v-else>
-            {{ $t(`label.${facet.type}.description`) }}
-          </span> -->
+          <span v-else-if="showBuckets && $te(`label.${facet.type}.hint`)">
+            {{ $t(`label.${facet.type}.hint`) }}
+          </span>
         </div>
       </template>
 
