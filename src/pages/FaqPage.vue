@@ -119,13 +119,14 @@ import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
 import ImpressoVersionInfo from '@/components/ImpressoVersionInfo.vue'
 import { useFaqContent } from '@/composables/useFaqContent'
+import type { ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 
 // Composables
 const route = useRoute()
 const settingsStore = useSettingsStore()
 const { faqContent, loadFaqContent } = useFaqContent()
 
-const impressoInfo = window.impressoInfo
+const { impressoInfo }: ImpressoGlobalMetadata = window
 
 const activeLanguageCode = computed<string>(() => {
   return settingsStore.language_code
