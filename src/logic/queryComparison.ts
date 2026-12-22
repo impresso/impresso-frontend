@@ -1,8 +1,10 @@
-import { Filter, SearchQuery } from '@/models'
+import { Filter, FilterType, SearchQuery } from '@/models'
 
 export interface Comparable {
   type: string
   query?: SearchQuery
+  /** Display only. Unsupported filters must never reach the search API. */
+  ignoredFilterTypes?: FilterType[]
   id?: string
   filters?: Filter[]
 }

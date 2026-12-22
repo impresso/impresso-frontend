@@ -73,7 +73,7 @@ import { serializeFilters } from '@/logic/filters'
 import { getBucketLabel } from '@/logic/facets'
 import { getLatestFilters } from '@/logic/storage'
 import type { Comparable } from '@/logic/queryComparison'
-import { Mode, QueryIndex, supportedSearchIndexFilters } from '@/logic/searchQueriesComparison'
+import { Mode, QueryIndex } from '@/logic/searchQueriesComparison'
 
 // i18n helpers are only reachable through the instance outside of templates
 const vm = getCurrentInstance()!.proxy!
@@ -130,15 +130,17 @@ const onInspectComparableUpdated = ({
 }
 
 const handleInsertRecentSearchQuery = (queryIdx: number) => {
-  const recentQuery = serializeFilters(getLatestFilters().filter(supportedSearchIndexFilters))
+  // Keep the original URL filters so each header can explain what was ignored.
+  // queryParameterToComparable removes unsupported filters from the actual query.
+  const recentQuery = serializeFilters(getLatestFilters())
   const query = { ...route.query } as { left?: string; right?: string; mode?: string }
 
   if (queryIdx === 0) {
     query.left = recentQuery
-    query.right = serializeFilters(rightComparable.value.query?.filters ?? [])
+    query.right ??= serializeFilters([])
   }
   if (queryIdx === 2) {
-    query.left = serializeFilters(leftComparable.value.query?.filters ?? [])
+    query.left ??= serializeFilters([])
     query.right = recentQuery
   }
   if (JSON.stringify(route.query) !== JSON.stringify(query)) {

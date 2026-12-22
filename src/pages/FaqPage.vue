@@ -1,23 +1,8 @@
 <template>
   <i-layout class="FaqPage">
-    <i-layout-section
-      class="faq-contents"
-      :class="{ 'is-open': contentsOpen }"
-      @keydown.esc="closeContents"
-      @click="onContentsClick"
-    >
+    <i-layout-section>
       <template v-slot:header>
-        <button
-          ref="contentsToggle"
-          type="button"
-          class="faq-toggle btn w-100 px-3"
-          :aria-expanded="contentsOpen"
-          @click="contentsOpen = !contentsOpen"
-        >
-          {{ $t('tableOfContents') }}
-          <span aria-hidden="true">{{ contentsOpen ? '−' : '+' }}</span>
-        </button>
-        <b-tabs pills class="faq-tabs mx-2 pt-2">
+        <b-tabs pills class="mx-2 pt-2">
           <template v-slot:tabs-end>
             <b-nav-item :to="{ name: 'faq' }" class="active" active-class="none">
               <span v-html="$t('tableOfContents')"></span>
@@ -25,7 +10,7 @@
           </template>
         </b-tabs>
       </template>
-      <nav class="faq-toc mt-2">
+      <nav ref="toc" class="faq-toc mt-2">
         <ul class="list-unstyled">
           <li v-for="section in sections" :key="section.id">
             <p
@@ -35,8 +20,32 @@
             </p>
             <ul class="list-unstyled p-3 px-xl-4">
               <li class="mb-2" v-for="paragraph in section.paragraphs" :key="paragraph.id">
-                <a :href="'#' + paragraph.id" class="text-decoration-none">
+                <a
+                  :href="'#' + paragraph.id"
+                  class="text-decoration-none"
+                  :aria-current="activeId === paragraph.id ? 'location' : undefined"
+                  @click.exact="repeatJump($event, paragraph.id)"
+                >
                   {{ paragraph.title }}
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li>
+            <p
+              class="font-weight-bold d-block position-sticky top-0 bg-light z-index-1 border-bottom py-3 px-3 px-xl-4"
+            >
+              {{ $t('title.version') }}
+            </p>
+            <ul class="list-unstyled p-3 px-xl-4">
+              <li class="mb-2">
+                <a
+                  href="#version-of-impresso"
+                  class="text-decoration-none"
+                  :aria-current="activeId === 'version-of-impresso' ? 'location' : undefined"
+                  @click.exact="repeatJump($event, 'version-of-impresso')"
+                >
+                  {{ $t('title.whichVersion') }}
                 </a>
               </li>
             </ul>
@@ -44,7 +53,7 @@
         </ul>
       </nav>
     </i-layout-section>
-    <i-layout-section main>
+    <i-layout-section main @scroll="trackReadingPosition">
       <template v-slot:header>
         <b-navbar class="px-03 px-xl-5">
           <section class="pt-2 pb-1 w-100">
@@ -56,20 +65,52 @@
           </section>
         </b-navbar>
       </template>
-      <div id="faq-items" class="container ml-0 ms-0 px-3 px-xl-5">
+      <div ref="items" id="faq-items" class="container ml-0 ms-0 px-3 px-xl-5">
         <section v-for="(section, i) in sections" :key="i" class="mbFre-5">
           <div class="row position-sticky top-0 bg-light z-index-1 border-bottom py-3">
             <h2 class="col-12 small-caps-bold m-0">{{ section.title }}</h2>
           </div>
 
           <div v-for="(paragraph, j) in section.paragraphs" :key="j" class="row mb-3">
-            <a :id="paragraph.id" class="col-12" style="scroll-margin-top: 50px"></a>
             <div class="col-12">
-              <h3 class="sans pt-4 font-size-inherit font-weight-bold">
-                {{ paragraph.title }}
+              <h3
+                :id="paragraph.id"
+                class="faq-question sans pt-4 font-size-inherit font-weight-bold"
+              >
+                <span>{{ paragraph.title }}</span>
               </h3>
               <p v-html="paragraph.summary" />
               <div v-responsive-images v-html="paragraph.description" />
+            </div>
+          </div>
+        </section>
+        <section>
+          <div class="row position-sticky top-0 bg-light z-index-1 border-bottom py-3">
+            <h2 class="col-12 small-caps-bold m-0">{{ $t('title.version') }}</h2>
+          </div>
+          <div class="row mb-3">
+            <div class="col-12">
+              <h3
+                id="version-of-impresso"
+                class="faq-question sans pt-4 font-size-inherit font-weight-bold"
+              >
+                <span>{{ $t('title.whichVersion') }}</span>
+              </h3>
+              <p>{{ $t('summary.version') }}</p>
+              <div>
+                <p v-for="line in versionLines" :key="line.nameKey" class="mb-1">
+                  <span
+                    v-html="
+                      $t('versionLine', {
+                        name: $t(line.nameKey),
+                        version: line.version,
+                        revision: line.revision,
+                        branch: line.branch
+                      })
+                    "
+                  />
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -83,7 +124,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
-import { useFaqContent, type FAQGroup } from '@/composables/useFaqContent'
+import { useFaqContent } from '@/composables/useFaqContent'
 
 // Types
 interface ApiVersion {
@@ -96,22 +137,6 @@ interface ApiVersion {
 const route = useRoute()
 const settingsStore = useSettingsStore()
 const { faqContent, loadFaqContent } = useFaqContent()
-
-const contentsOpen = ref(false)
-const contentsToggle = ref<HTMLButtonElement>()
-
-function closeContents() {
-  if (!contentsOpen.value) return
-  contentsOpen.value = false
-  contentsToggle.value?.focus({ preventScroll: true })
-}
-
-// Close the mobile contents on Back and Forward as well as link clicks.
-watch(() => route.hash, closeContents)
-
-function onContentsClick(event: MouseEvent) {
-  if (event.target instanceof Element && event.target.closest('a[href^="#"]')) closeContents()
-}
 
 // The feed specifies both dimensions in pixels. Reserve the same ratio before
 // loading, even when the answer column is narrower than the supplied width.
@@ -126,44 +151,41 @@ function vResponsiveImages(container: HTMLElement) {
 }
 
 // Helper functions
-const ApiVersionLine = (apiVersion: ApiVersion): string => `
-API: v${apiVersion.version},
-Revision <a href="https://github.com/impresso/impresso-middle-layer/commit/${apiVersion.revision}" target="_blank">${apiVersion.revision}</a>,
-"${apiVersion.branch}" branch.
-`
+const commitLink = (repo: string, revision: string): string =>
+  `<a href="https://github.com/impresso/${repo}/commit/${revision}" target="_blank">${revision}</a>`
 
-const WebappVersionLine = (): string => `
-Web App: v${import.meta.env.VITE_VERSION},
-Revision <a href="https://github.com/impresso/impresso-frontend/commit/${import.meta.env.VITE_GIT_REVISION}" target="_blank">${import.meta.env.VITE_GIT_REVISION}</a>,
-"${import.meta.env.VITE_GIT_BRANCH}" branch.
-`
+const versionLines = computed(() => {
+  const apiVersion = (window as any).impressoApiVersion as ApiVersion | undefined
+  return [
+    {
+      nameKey: 'webAppName',
+      version: import.meta.env.VITE_VERSION,
+      revision: commitLink('impresso-frontend', import.meta.env.VITE_GIT_REVISION),
+      branch: import.meta.env.VITE_GIT_BRANCH
+    },
+    ...(apiVersion
+      ? [
+          {
+            nameKey: 'apiName',
+            version: apiVersion.version,
+            revision: commitLink('impresso-middle-layer', apiVersion.revision),
+            branch: apiVersion.branch
+          }
+        ]
+      : [])
+  ]
+})
 
 const activeLanguageCode = computed<string>(() => {
   return settingsStore.language_code
 })
-const getVersionGroup = (): FAQGroup => {
-  return {
-    title: 'title.version',
-    faq: [
-      {
-        id: 'version-of-impresso',
-        // It is not possible to use i18n in the title in setup apparently: https://github.com/intlify/vue-i18n/issues/953
-        title: 'Which version of Impresso am I using?',
-        summary: 'Version of the web application and API. Use this to report issues.',
-        description: [WebappVersionLine(), ApiVersionLine((window as any).impressoApiVersion)]
-      }
-    ]
-  }
-}
 
 const sections = computed(() => {
   const content = faqContent.value?.[activeLanguageCode.value]
   if (!content) {
     return []
   }
-  const groupsWithVersion = [...content.groups, getVersionGroup()]
-
-  return groupsWithVersion.map(g => {
+  return content.groups.map(g => {
     return new Paragraph({
       id: g.title,
       title: g.title,
@@ -179,22 +201,109 @@ const sections = computed(() => {
   })
 })
 
-// Lifecycle
+const items = ref<HTMLElement>()
+const toc = ref<HTMLElement>()
+const activeId = ref('')
+let jumpPosition: number | undefined
+let highlight: Animation | undefined
+
+function revealActiveLink() {
+  const pane = toc.value?.parentElement
+  const link = toc.value?.querySelector<HTMLElement>('[aria-current="location"]')
+  if (!pane || !link) return
+
+  // Scroll only the sidebar, allowing for its sticky group title.
+  const bounds = pane.getBoundingClientRect()
+  const titleHeight =
+    link.closest('ul')?.previousElementSibling?.getBoundingClientRect().height ?? 0
+  const rect = link.getBoundingClientRect()
+  if (rect.top < bounds.top + titleHeight || rect.bottom > bounds.bottom) {
+    pane.scrollTop += rect.top - bounds.top - (pane.clientHeight - rect.height) / 2
+  }
+}
+
+watch(activeId, revealActiveLink, { flush: 'post' })
+
+function trackReadingPosition() {
+  const pane = items.value?.parentElement
+  if (!pane || !items.value || pane.scrollTop === jumpPosition) return
+  jumpPosition = undefined
+  const headings = items.value.getElementsByClassName('faq-question')
+  if (!headings.length) return
+
+  // A short final answer may never reach the sticky group title.
+  if (pane.scrollTop > 0 && pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 1) {
+    activeId.value = headings[headings.length - 1].id
+    return
+  }
+  const readingLine = pane.getBoundingClientRect().top + pane.clientHeight * 0.2
+  // Find the last heading above the reading line with few layout reads.
+  let first = 0
+  let last = headings.length - 1
+  while (first < last) {
+    const mid = Math.ceil((first + last) / 2)
+    if (headings[mid].getBoundingClientRect().top <= readingLine) first = mid
+    else last = mid - 1
+  }
+  activeId.value = headings[first].id
+}
+
+function scrollToAnswer() {
+  const heading = route.hash && document.getElementById(route.hash.slice(1))
+  if (!heading || !items.value?.contains(heading)) {
+    trackReadingPosition()
+    return
+  }
+  heading.scrollIntoView({ behavior: 'instant' })
+  // Keep the chosen answer active when scrolling is clamped at the end.
+  jumpPosition = items.value.parentElement?.scrollTop
+  if (activeId.value === heading.id) revealActiveLink()
+  activeId.value = heading.id
+
+  highlight?.cancel()
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  highlight = heading
+    .querySelector('span')
+    ?.animate(
+      [
+        { backgroundColor: 'var(--impresso-color-yellow)' },
+        { backgroundColor: 'var(--impresso-color-yellow)', offset: 0.65 },
+        { backgroundColor: 'transparent' }
+      ],
+      { duration: 1600, easing: reducedMotion ? 'steps(1, end)' : 'linear' }
+    )
+}
+
+// Clicking the current fragment again does not trigger the route watcher.
+function repeatJump(event: MouseEvent, id: string) {
+  if (route.hash === '#' + id) {
+    event.preventDefault()
+    scrollToAnswer()
+  }
+}
+
 onMounted(async () => {
   await loadFaqContent()
   // Font swaps can rewrap many lines above a deep link on narrow screens.
   if (route.hash) await document.fonts.ready
   await nextTick()
-  if (route.hash) {
-    const el = document.getElementById(route.hash.slice(1))
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' })
-    }
-  }
+  scrollToAnswer()
 })
+
+// Back and Forward can change the fragment without remounting the FAQ.
+watch(() => route.hash, scrollToAnswer, { flush: 'post' })
 </script>
 
 <style lang="scss">
+.FaqPage .faq-toc a[aria-current='location'] {
+  background: var(--impresso-color-yellow-alpha-50);
+  box-shadow: -4px 0 var(--impresso-color-yellow);
+}
+
+.FaqPage .faq-question {
+  scroll-margin-top: 50px;
+}
+
 .FaqPage img {
   border: 1px solid var(--impresso-color-black-alpha-50, #dee2e6);
   box-shadow: var(--bs-box-shadow-sm, 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075));
@@ -236,59 +345,13 @@ onMounted(async () => {
   }
 }
 
-.FaqPage .faq-toggle {
-  display: none;
-}
-
 @media (max-width: 767.98px) {
-  .FaqPage {
-    flex-direction: column;
-    position: relative;
-    background-color: var(--light, #f8f9fa);
+  #faq-items table {
+    font-size: 0.875rem;
 
-    #faq-items table {
-      font-size: 0.875rem;
-      overflow-wrap: normal;
-
-      th,
-      td {
-        padding: 0.2rem;
-      }
-    }
-
-    .navbar h3 {
-      font-size: 1.125rem;
-    }
-
-    > section.i-layout-section.faq-contents {
-      flex: none;
-      height: auto;
-      max-width: 100%;
-
-      .faq-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        min-height: 44px;
-      }
-
-      .faq-tabs,
-      &:not(.is-open) > .body {
-        display: none;
-      }
-
-      > .body {
-        max-height: 40vh;
-      }
-    }
-
-    > .i-layout-section {
-      min-height: 0;
-
-      // Leave the floating Send feedback tab clear of links and answers.
-      > .body {
-        padding-right: 2.5rem;
-      }
+    th,
+    td {
+      padding: 0.2rem;
     }
   }
 }
@@ -302,11 +365,14 @@ onMounted(async () => {
     "title": {
       "faq": "Impresso Web App Documentation",
       "version": "Version",
-      "whichVersion": "Which version of Impresso am I using"
+      "whichVersion": "Which version of Impresso am I using?"
     },
     "summary": {
       "version": "Version of the web application and API. Use this to report issues."
-    }
+    },
+    "webAppName": "Web App",
+    "apiName": "API",
+    "versionLine": "{name}: v{version}, revision {revision}, \"{branch}\" branch."
   }
 }
 </i18n>

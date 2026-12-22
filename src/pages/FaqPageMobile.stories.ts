@@ -19,6 +19,7 @@ const faq = [
     summary: 'SUM counts matching items. % gives their share of all items.',
     description: [
       '<table class="table table-sm"><thead><tr><th>Year</th><th>Matching items</th><th>All indexed items</th><th>Percentage</th></tr></thead><tbody><tr><td>1918</td><td>200</td><td>10,000</td><td>2%</td></tr></tbody></table>',
+      '<p>https://example.org/averylongunbrokenidentifierthatshouldwrapwithintheanswercolumnonphones</p>',
       `<img alt="Example chart" src="${chart}" style="width: 400px; height: 200px">`
     ]
   }
@@ -61,16 +62,14 @@ type Story = StoryObj<typeof meta>
 
 export const NarrowScreen: Story = {
   globals: { viewport: { value: 'mobile1' } },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     const image = await canvas.findByRole('img', { name: 'Example chart' })
     const pane = image.closest('#faq-items')!.parentElement!
     await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth)
     await expect(Math.abs(image.clientWidth - image.clientHeight * 2)).toBeLessThanOrEqual(1)
-    const toggle = canvas.queryByRole('button', { name: 'Table of Contents' })
-    if (toggle) {
-      await userEvent.click(toggle)
-      await userEvent.click(canvas.getByRole('link', { name: question }))
-      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    }
+    await expect(image.clientWidth).toBeGreaterThan(0)
+    await expect(image.clientWidth).toBeLessThanOrEqual(image.parentElement!.clientWidth)
+    const table = canvas.getByRole('table')
+    await expect(table.scrollWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth)
   }
 }

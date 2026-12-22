@@ -58,6 +58,16 @@
           <!-- Section Header (Includes Mention Entities) -->
           <div class="border-top very-small-caps text-muted px-2 py-1">
             {{ $t('label.' + type + '.title', suggestionIndex[type]?.length || 0) }}
+            <InfoButton
+              v-if="type === 'mention'"
+              name="what-is-the-difference-between-a-mention-and-a-linked-entity"
+              teleport
+            >
+              <template #trigger>
+                <span class="icon-link dripicons-information" aria-hidden="true"></span>
+                <span class="sr-only">{{ $t('mentionHelp') }}</span>
+              </template>
+            </InfoButton>
           </div>
 
           <div
@@ -131,6 +141,7 @@ import { useAutocompleteStore } from '@/stores/autocomplete'
 import { useUserStore } from '@/stores/user'
 import type { FacetType, Filter } from '@/models'
 import { useClickOutside } from '@/composables/useClickOutside'
+import InfoButton from './base/InfoButton.vue'
 import Icon from './base/Icon.vue'
 import SearchInput from './modules/SearchInput.vue'
 import SearchModeSwitch from './SearchModeSwitch.vue'
@@ -620,6 +631,7 @@ defineExpose({ focus })
 <i18n lang="json">
 {
   "en": {
+    "mentionHelp": "About mentions and linked entities",
     "searchModes": {
       "keyword": {
         "placeholder": "Search by keyword",
