@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { serializeFilters } from '@/logic/filters'
 import {
   buildDivergingBarsFacets,
   buildIntersection,
@@ -36,6 +37,24 @@ describe('query parameter <-> comparable', () => {
       type: 'query',
       query: { filters: [{ type: 'collection', q: 'local-1' }] }
     })
+  })
+
+  it('keeps unsupported filter names for the header but out of queries and intersections', () => {
+    const value = serializeFilters([
+      { type: 'language', q: 'fr' },
+      { type: 'imageTechnique', q: 'photograph' }
+    ])
+    const comparable = queryParameterToComparable(value)
+    expect(comparable.query.filters.map(f => f.type)).toEqual(['language'])
+    expect(enrichComparable(comparable, []).ignoredFilterTypes).toEqual(['imageTechnique'])
+    expect(buildIntersection(comparable, comparable).filters.map(f => f.type)).toEqual(['language'])
+  })
+
+  it('can explain a comparison with only unsupported filters', () => {
+    const value = serializeFilters([{ type: 'imageVisualContent', q: 'portrait' }])
+    const comparable = queryParameterToComparable(value)
+    expect(comparable.query.filters).toEqual([])
+    expect(comparable.ignoredFilterTypes).toEqual(['imageVisualContent'])
   })
 
   it('serializes a collection comparable and ignores unknown types', () => {

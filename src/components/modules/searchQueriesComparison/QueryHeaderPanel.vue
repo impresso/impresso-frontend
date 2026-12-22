@@ -41,7 +41,10 @@
                 :filters="filters"
                 @changed="handleFiltersChanged"
               />
-              <InfoIgnoredFilters :ignoredFilters="ignoredFilters" />
+              <InfoIgnoredFilters
+                :ignored-filter-types="comparable.ignoredFilterTypes ?? []"
+                show-inline
+              />
               <Autocomplete
                 :filters="queryFilters"
                 @submit="onSuggestion"
@@ -167,9 +170,6 @@ const containsComparison = computed(() => props.comparisonOptions.includes(props
 const queryFilters = computed(() => props.comparable.query?.filters ?? [])
 const filters = computed(() =>
   queryFilters.value.filter(filter => filter.type !== 'hasTextContents')
-)
-const ignoredFilters = computed(() =>
-  filters.value.filter(filter => !supportedFilterTypes.includes(filter.type))
 )
 
 const searchPageLink = computed<RouteLocationRaw>(() => {
