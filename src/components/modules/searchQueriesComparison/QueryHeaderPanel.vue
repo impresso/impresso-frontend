@@ -80,18 +80,23 @@
 
               <div class="tab-content mt-3">
                 <section class="px-1 text-center">
-                  <h3>
+                  <h3 class="d-flex align-items-end justify-content-center gap-1">
                     <span
                       class="textbox-fancy"
-                      v-if="total != null && !Number.isNaN(total)"
+                      v-if="hasTotal"
                       v-html="
                         $t(`comparison.titles.${comparable.type}`, {
-                          n: $n(total)
+                          n: $n(total ?? 0)
                         }, total)
                       "
                     ></span>
                     <span v-else>{{ $t(`comparison.titles.${mode}`) }}</span>
-                    <InfoButton class="ml-2" name="what-compare-and-inspect" />
+                    <InfoButton :name="helpId" :offset-options="helpOffset" teleport>
+                      <template #trigger>
+                        <span class="icon-link dripicons-information" aria-hidden="true"></span>
+                        <span class="sr-only">{{ $t(showsIntersectionCount ? 'intersectionHelp' : 'overviewHelp') }}</span>
+                      </template>
+                    </InfoButton>
                   </h3>
                   <div
                     v-if="mode === 'inspect'"
@@ -128,7 +133,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 import SearchPills from '@/components/SearchPills.vue'
-import InfoButton from '@/components/base/InfoButton.vue'
+import InfoButton, { type InfoButtonProps } from '@/components/base/InfoButton.vue'
 import Autocomplete from '@/components/Autocomplete.vue'
 import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import InfoIgnoredFilters from '@/components/base/InfoIgnoredFilters.vue'
@@ -167,6 +172,19 @@ const refineFiltersButtonRef = ref<{
 const supportedFilterTypes: string[] = [...SupportedFiltersByContext.search]
 const alignment = computed(() => (props.left ? 'start' : 'end'))
 const containsComparison = computed(() => props.comparisonOptions.includes(props.comparable.type))
+const hasTotal = computed(() => props.total != null && !Number.isNaN(props.total))
+const showsIntersectionCount = computed(
+  () => props.comparable.type === ComparableTypes.Intersection && hasTotal.value
+)
+const helpId = computed(() =>
+  showsIntersectionCount.value ? 'what-is-the-intersection-in-inspect-and-compare' : 'what-compare-and-inspect'
+)
+// Keep the panel inside the viewport when the count ends near the right edge.
+const helpOffset: InfoButtonProps['offsetOptions'] = ({ rects, placement, x }) => {
+  if (placement === 'left' || placement === 'right') return 4
+  const rightEdge = document.documentElement.clientWidth - rects.floating.width - 12
+  return { mainAxis: 4, crossAxis: Math.max(4, Math.min(x, rightEdge)) - x }
+}
 const queryFilters = computed(() => props.comparable.query?.filters ?? [])
 const filters = computed(() =>
   queryFilters.value.filter(filter => filter.type !== 'hasTextContents')
@@ -302,6 +320,8 @@ const onSuggestion = (filter: Filter) => {
 <i18n lang="json">
 {
   "en": {
+    "intersectionHelp": "About results in common",
+    "overviewHelp": "About Inspect & Compare",
     "comparison": {
       "labels": {
         "intersection": "inspect <div class='side left'>A</div> &amp; <div class='side right'>B</div>",
