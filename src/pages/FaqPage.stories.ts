@@ -43,11 +43,23 @@ const meta = {
       }
       window.addEventListener('hashchange', syncHash)
       const env = window as ImpressoGlobalMetadata
-      const previous = env.impressoApiVersion
-      env.impressoApiVersion = { version: '1.0', branch: 'test', revision: '1234567' }
+      const previous = env.impressoInfo
+      const repo = (version: string, name: string) => ({
+        version,
+        revision: '1234567',
+        branch: 'test',
+        gitRepoUrl: `https://github.com/impresso/${name}`,
+        gitCommitUrl: `https://github.com/impresso/${name}/commit/1234567`,
+        gitCommitUrlLabel: `impresso/${name}`
+      })
+      env.impressoInfo = {
+        frontend: repo('1.0', 'impresso-frontend'),
+        middleLayer: repo('1.0', 'impresso-middle-layer'),
+        project: { repoUrl: 'https://github.com/impresso', repoUrlLabel: 'impresso' }
+      }
       onUnmounted(() => {
         window.removeEventListener('hashchange', syncHash)
-        env.impressoApiVersion = previous
+        env.impressoInfo = previous
       })
     },
     template: '<div style="height: 100vh"><FaqPage /></div>'
@@ -80,5 +92,11 @@ export const ManualScroll: Story = {
         '#text-reuse-8'
       )
     )
+  }
+}
+
+export const VersionSection: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('link', { name: '1.0' })).toHaveLength(2)
   }
 }
