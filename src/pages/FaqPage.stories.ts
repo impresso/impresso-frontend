@@ -28,14 +28,17 @@ const meta = {
       ]
     }
   },
-  render: () => ({
+  render: (_, { parameters }) => ({
     components: { FaqPage },
     setup() {
       const router = createRouter({
         history: createMemoryHistory(),
         routes: [{ path: '/', name: 'faq', component: FaqPage }]
       })
-      const route = shallowReactive({ ...router.currentRoute.value, hash: '#collections-5' })
+      const route = shallowReactive({
+        ...router.currentRoute.value,
+        hash: parameters.build ? '#version-of-impresso' : '#collections-5'
+      })
       provide(routerKey, router)
       provide(routeLocationKey, route)
       const syncHash = () => {
@@ -43,11 +46,15 @@ const meta = {
       }
       window.addEventListener('hashchange', syncHash)
       const env = window as ImpressoGlobalMetadata
-      const previous = env.impressoApiVersion
-      env.impressoApiVersion = { version: '1.0', branch: 'test', revision: '1234567' }
+      const previous = {
+        impressoFrontendVersion: env.impressoFrontendVersion,
+        impressoFrontendRevision: env.impressoFrontendRevision,
+        impressoApiVersion: env.impressoApiVersion
+      }
+      Object.assign(env, parameters.build)
       onUnmounted(() => {
         window.removeEventListener('hashchange', syncHash)
-        env.impressoApiVersion = previous
+        Object.assign(env, previous)
       })
     },
     template: '<div style="height: 100vh"><FaqPage /></div>'
@@ -80,5 +87,61 @@ export const ManualScroll: Story = {
         '#text-reuse-8'
       )
     )
+  }
+}
+
+export const TaggedRelease: Story = {
+  parameters: {
+    build: {
+      impressoFrontendVersion: 'v3.8.6',
+      impressoFrontendRevision: '2f1642ce',
+      impressoApiVersion: { version: 'v3.8.2', branch: 'refs/tags/v3.8.2', revision: 'ff53478a' }
+    }
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getAllByText('Version')).toHaveLength(2)
+    const section = canvasElement.querySelector('#version-of-impresso')!.closest('section')
+    await expect(section).toHaveTextContent('Web App v3.8.6')
+    await expect(section).toHaveTextContent('API v3.8.2')
+    await expect(section).not.toHaveTextContent('refs/tags')
+    await expect(canvas.getByRole('link', { name: '2f1642ce' })).toHaveAttribute(
+      'href',
+      'https://github.com/impresso/impresso-frontend/commit/2f1642ce'
+    )
+    await expect(canvas.getByRole('link', { name: 'ff53478a' })).toHaveAttribute(
+      'href',
+      'https://github.com/impresso/impresso-middle-layer/commit/ff53478a'
+    )
+  }
+}
+
+export const DevelopmentBuild: Story = {
+  parameters: {
+    build: {
+      impressoFrontendVersion: 'latest',
+      impressoFrontendRevision: '3981cfe0',
+      impressoApiVersion: { version: '3.8.2', branch: 'develop', revision: 'ff53478a' }
+    }
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Web App latest/)).toBeVisible()
+    await expect(canvas.getByText(/API v3\.8\.2/)).toBeVisible()
+  }
+}
+
+export const MissingVersions: Story = {
+  parameters: {
+    build: {
+      impressoFrontendVersion: undefined,
+      impressoFrontendRevision: '3981cfe0',
+      impressoApiVersion: { version: 'n/a', branch: 'n/a', revision: 'n/a' }
+    }
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('link', { name: '3981cfe0' })).toBeVisible()
+    await expect(canvas.getByText(/API · Unavailable/)).toBeVisible()
+    await expect(
+      canvasElement.querySelector('#version-of-impresso')!.closest('section')
+    ).not.toHaveTextContent(/undefined|n\/a/)
   }
 }
