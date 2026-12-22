@@ -19,13 +19,15 @@ const mockContext2D: Partial<CanvasRenderingContext2D> = {
   measureText: vi.fn(() => ({ width: 0 } as TextMetrics))
 }
 
-Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
-  configurable: true,
-  value: vi.fn((contextId: string) => {
-    if (contextId === '2d') {
-      return mockContext2D
-    }
+if (typeof HTMLCanvasElement !== 'undefined') {
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    value: vi.fn((contextId: string) => {
+      if (contextId === '2d') {
+        return mockContext2D
+      }
 
-    return null
+      return null
+    })
   })
-})
+}

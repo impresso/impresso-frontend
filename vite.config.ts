@@ -56,6 +56,22 @@ export default ({ mode }: { mode: string }) => {
     base: '/',
     plugins: [
       {
+        name: 'escape-dripicons',
+        apply: 'build',
+        generateBundle(_, bundle) {
+          // Minification turns CSS escapes into literal private-use characters.
+          // Keep them ASCII-safe even when CSS is served with a legacy charset.
+          for (const asset of Object.values(bundle)) {
+            if (asset.type !== 'asset' || !asset.fileName.endsWith('.css')) continue
+            const css = Buffer.from(asset.source).toString('utf8')
+            if (!css.includes('.dripicons-')) continue
+            asset.source = css.replace(/[\uE000-\uF8FF]/g, char =>
+              '\\' + char.charCodeAt(0).toString(16).padStart(6, '0')
+            )
+          }
+        }
+      },
+      {
         name: 'widget-rewriter',
         enforce: 'pre', // Ensures this runs before Vite's internal HTML middleware
         configureServer(server) {
@@ -161,6 +177,8 @@ export default ({ mode }: { mode: string }) => {
       rollupOptions: {
         output: {
           manualChunks: id => {
+            // Give the escaped stylesheet its own URL, separate from cached app CSS.
+            if (id.includes('/dripicons/webfont/')) return 'dripicons'
             if (id.includes('openseadragon')) return 'openseadragon'
             if (id.includes('d3')) return 'd3'
             if (id.includes('protobuf')) return 'protobuf'
