@@ -38,10 +38,23 @@ export type QueriesResults = [
   QueryResult | undefined
 ]
 
+// Comparison buckets use Solr's val, whereas search facets use value.
+interface ComparisonFacet {
+  type: string
+  numBuckets: number
+  buckets: Array<{
+    val?: string | number
+    value?: string | number
+    count: number
+    item?: unknown
+    label?: string
+  }>
+}
+
 export interface ComparisonResult {
-  intersectionFacets: SearchFacet[]
+  intersectionFacets: ComparisonFacet[]
   facetsIds: FacetContainer['id'][]
-  facetsSets: SearchFacet[][]
+  facetsSets: ComparisonFacet[][]
 }
 
 export type BucketLabelFn = (bucket: any, facetType: string) => string | undefined
@@ -187,30 +200,37 @@ export function buildDivergingBarsFacets({
     const intersectionFacet = intersectionFacets.find(({ type }) => type === id)
     const queriesFacets = facetsSets.map(facetSet => facetSet.find(({ type }) => type === id))
 
-    // facetsSets buckets lack item objects; queriesResults buckets are enriched by search-facets
-    const enrichedFacets = [
-      queriesResults[QueryIndex.Left]?.facets?.find(({ type }) => type === id),
-      queriesResults[QueryIndex.Right]?.facets?.find(({ type }) => type === id)
-    ]
+    // The intersection may be the only search result with a source name.
+    const enrichedFacets = [QueryIndex.Left, QueryIndex.Right, QueryIndex.Intersection].map(index =>
+      queriesResults[index]?.facets?.find(f => f.type === id)
+    )
 
     const items =
       intersectionFacet?.buckets
-        ?.map((bucket: any) => {
-          // comparison endpoint returns raw Solr buckets using `val`, not `value`
+        ?.map(bucket => {
           const bucketId = bucket.val ?? bucket.value
 
           const [leftBucket, rightBucket] = queriesFacets.map(facet =>
-            facet?.buckets.find(({ val, value }: any) => bucketId === (val ?? value))
+            facet?.buckets.find(({ val, value }) => bucketId === (val ?? value))
           )
 
-          const enrichedBucket = enrichedFacets
-            .map(f => f?.buckets?.find(({ value }: any) => String(value) === String(bucketId)))
-            .find(b => b != null)
-
-          const label =
-            enrichedBucket != null
-              ? getLabel(enrichedBucket, id)
-              : (getLabel(leftBucket, id) ?? getLabel(rightBucket, id))
+          const matches = enrichedFacets.map(f =>
+            f?.buckets?.find(b => 'value' in b && String(b.value) === String(bucketId))
+          )
+          const enrichedBucket = matches[0] ?? matches[1]
+          let label: string | undefined
+          if (id === 'mediaSource') {
+            // A bare identifier on one side must not hide a name on the other.
+            label =
+              [...matches, bucket, leftBucket, rightBucket]
+                .map(candidate => candidate && getLabel(candidate, id)?.trim())
+                .find(name => name && name !== String(bucketId)) ?? String(bucketId)
+          } else {
+            label =
+              enrichedBucket != null
+                ? getLabel(enrichedBucket, id)
+                : (getLabel(leftBucket, id) ?? getLabel(rightBucket, id))
+          }
 
           return {
             intersection: bucket.count,
@@ -246,9 +266,19 @@ export function buildSideBySideFacets({
       const itemBuckets: IBucket[] = item?.buckets ?? []
       const extraBuckets = additionalBuckets[comparableIndex]?.[facetId] ?? []
 
+      const buckets = itemBuckets.concat(extraBuckets).filter(isBucket)
+      // Inspect renders the item directly, even when a source record is missing.
+      const displayBuckets =
+        facetId === 'mediaSource'
+          ? buckets.map(b => {
+              if (b.item) return b
+              const id = String(b.value)
+              return { ...b, item: { id, label: b.label?.trim() || id } }
+            })
+          : buckets
       return {
         isLoaded: result?.facets != null,
-        buckets: itemBuckets.concat(extraBuckets).filter(isBucket),
+        buckets: displayBuckets,
         numBuckets: item?.numBuckets ?? item?.buckets?.length ?? 0,
         maxValues: maxValues[facetId] ?? []
       } satisfies ComparableItem

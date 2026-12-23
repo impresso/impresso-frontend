@@ -1,4 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
+import { computed, getCurrentInstance } from 'vue'
+import { getBucketLabel } from '@/logic/facets'
+import { buildDivergingBarsFacets } from '@/logic/searchQueriesComparison'
 import DivergingBarsChartPanel from '../DivergingBarsChartPanel.vue'
 import type { FacetContainer, FacetItem } from '../DivergingBarsChartPanel.vue'
 
@@ -237,5 +241,52 @@ export const RealWorldExample: Story = {
     roundValueFn: (value: number) => {
       return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
     }
+  }
+}
+
+// Search "Berlin" vs "Zürich" in four newspapers. Comparison responses use
+// val, and can arrive before the three search-facet responses.
+const sources = [
+  ['EXP', "L'Express", 98358, 308786, 19312],
+  ['GDL', 'Gazette de Lausanne', 115925, 295277, 16987],
+  ['DTT', 'Die Tat', 45209, 475471, 15377],
+  ['IMP', "L'Impartial", 82890, 220445, 11093]
+] as const
+
+export const MediaSources: Story = {
+  // Leave room above the chart for the hover tooltip.
+  decorators: [() => ({ template: '<div style="padding-top: 8rem"><story /></div>' })],
+  args: { facets: [] },
+  render: () => ({
+    components: { DivergingBarsChartPanel },
+    setup() {
+      const vm = getCurrentInstance()!.proxy!
+      const facet = (column: 2 | 3 | 4) => ({
+        type: 'mediaSource',
+        numBuckets: sources.length,
+        buckets: sources.map(row => ({
+          val: row[0],
+          item: { id: row[0], name: row[1] },
+          count: row[column]
+        }))
+      })
+      const facets = computed(() =>
+        buildDivergingBarsFacets({
+          comparisonResult: {
+            facetsIds: ['mediaSource'],
+            facetsSets: [[facet(2)], [facet(3)]],
+            intersectionFacets: [facet(4)]
+          },
+          queriesResults: [undefined, undefined, undefined],
+          sortingMethod: 'HighestAbsoluteIntersection',
+          getLabel: (bucket, type) => getBucketLabel(bucket, type, vm)
+        })
+      )
+      return { facets, defaultRoundValueFn }
+    },
+    template: '<DivergingBarsChartPanel :facets="facets" :round-value-fn="defaultRoundValueFn" />'
+  }),
+  play: async ({ canvas }) => {
+    for (const [, name] of sources) await expect(canvas.getByText(name)).toBeVisible()
   }
 }

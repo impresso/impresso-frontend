@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getBucketLabel } from '@/logic/facets'
 import { serializeFilters } from '@/logic/filters'
 import {
   buildDivergingBarsFacets,
@@ -135,5 +136,70 @@ describe('buildSideBySideFacets', () => {
       maxValues: { year: [] }
     })
     expect(year.comparableItems.map(i => i.isLoaded)).toEqual([true, false, false])
+  })
+})
+
+describe('media source labels in Inspect & Compare', () => {
+  const result = (name?: string) => ({
+    type: 'query',
+    title: '',
+    total: 5,
+    facets: [
+      {
+        type: 'mediaSource',
+        numBuckets: 1,
+        buckets: [{ value: 'DTT', count: 5, label: name }]
+      }
+    ]
+  })
+
+  function compare(queriesResults: QueriesResults, item?: { id: string; name: string }) {
+    const facet = (count: number) => ({
+      type: 'mediaSource',
+      numBuckets: 1,
+      buckets: [{ val: 'DTT', count, item }]
+    })
+    return buildDivergingBarsFacets({
+      comparisonResult: {
+        facetsIds: ['mediaSource'],
+        facetsSets: [[facet(5)], [facet(7)]],
+        intersectionFacets: [facet(2)]
+      },
+      queriesResults,
+      sortingMethod: 'HighestAbsoluteIntersection',
+      getLabel: (bucket, type) =>
+        getBucketLabel(bucket, type, { $t: key => key } as Parameters<typeof getBucketLabel>[2])
+    })[0].items[0]
+  }
+
+  it('uses comparison metadata while search facets load, otherwise the raw source ID', () => {
+    const loading: QueriesResults = [undefined, undefined, undefined]
+    expect(compare(loading, { id: 'DTT', name: 'Die Tat' })).toEqual({
+      label: 'Die Tat',
+      left: 5,
+      right: 7,
+      intersection: 2
+    })
+    expect(compare(loading).label).toBe('DTT')
+  })
+
+  it.each([0, 1, 2])('uses a name available only in search result %i', index => {
+    const results: QueriesResults = [result(), result(), result()]
+    results[index] = result('Die Tat')
+    expect(compare(results).label).toBe('Die Tat')
+  })
+
+  it('supplies Inspect with a label or identifier in all three columns', () => {
+    const [facet] = buildSideBySideFacets({
+      facets: [['mediaSource', 'bars']],
+      queriesResults: [result('Die Tat'), result(), result('Die Tat')],
+      additionalBuckets: [{}, {}, {}],
+      maxValues: {}
+    })
+    expect(facet.comparableItems.map(column => column.buckets[0].item?.label)).toEqual([
+      'Die Tat',
+      'DTT',
+      'Die Tat'
+    ])
   })
 })
