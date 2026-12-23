@@ -678,6 +678,10 @@ defineExpose({ focus })
         "title": "Suggested Locations",
         "moreLikeThis": "More Locations ..."
       },
+      "organisation": {
+        "title": "Suggested Organisations",
+        "moreLikeThis": "More Organisations ..."
+      },
       "collection": {
         "title": "Suggested Collections",
         "moreLikeThis": "More Collections ..."

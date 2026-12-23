@@ -231,6 +231,7 @@ export const CollectionSuggestions: Story = {
     await canvas.findByText('Radioactivity')
     await userEvent.type(input, 'ie')
     await expect(await canvas.findByText('Marie Curie in the press')).toBeVisible()
+    await expect(canvas.getByText('Suggested Organisations')).toBeVisible()
     await expect(canvas.queryByText('Winter sports')).not.toBeInTheDocument()
     await userEvent.click(canvas.getByText('Radioactivity'))
     await expect(args.onSubmit).toHaveBeenCalledWith(
