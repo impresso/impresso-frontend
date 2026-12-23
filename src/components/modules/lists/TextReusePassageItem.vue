@@ -23,15 +23,17 @@
       v-html="textReuseClusterSummary"
     ></div>
 
-    <b-button
-      v-if="!hideCompareButton"
-      variant="outline-secondary"
-      size="sm"
-      class="TextReusePassageItem_compareBtn float-left rounded shadow-sm"
-      @click="handleClusterClick"
-    >
-      {{ $t('seeTextReuseCluster') }}
-    </b-button>
+    <div v-if="!hideCompareButton" class="d-flex flex-wrap align-items-center gap-2">
+      <b-button
+        variant="outline-secondary"
+        size="sm"
+        class="TextReusePassageItem_compareBtn rounded shadow-sm"
+        @click="handleClusterClick"
+      >
+        {{ $t('seeTextReuseCluster') }}
+      </b-button>
+      <ClusterPassagesLink :cluster-id="item.textReuseCluster.id" />
+    </div>
     <Teleport to="body">
       <CompareTextReusePassageModal
         :is-visible="isCompareTextReusePassageModalVisible"
@@ -43,12 +45,14 @@
 </template>
 
 <script>
+import ClusterPassagesLink from '../textReuse/ClusterPassagesLink.vue'
 import CompareTextReusePassageModal from '@/components/CompareTextReusePassageModal.vue'
 import Ellipsis from '../Ellipsis.vue'
 import TextReusePassageItemLabel from './TextReusePassageItemLabel.vue'
 
 export default {
   components: {
+    ClusterPassagesLink,
     // ClusterDetailsPanel,
     CompareTextReusePassageModal,
     TextReusePassageItemLabel,
