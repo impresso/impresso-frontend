@@ -1,5 +1,5 @@
 <template>
-  <main :style="computedStyle">
+  <main :class="{ stacked }" :style="computedStyle">
     <slot />
   </main>
 </template>
@@ -12,16 +12,19 @@ import { computed, type CSSProperties } from 'vue'
 <i-layout id="SearchPage" min-width="500px" max-width="800px" />
 */
 
-interface Props {
+export interface Props {
   width?: string | false // 50vw, 768px, 80%
   minWidth?: string | false
   maxWidth?: string | false
+  /** Place the sections above each other on narrow screens */
+  stacked?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   width: false,
   minWidth: false,
-  maxWidth: false
+  maxWidth: false,
+  stacked: false
 })
 
 const computedStyle = computed<CSSProperties>(() => {
@@ -44,5 +47,16 @@ main {
   width: 100%;
   display: flex;
   margin: 0 auto; // center if width is not 100% of viewport
+}
+
+@media (max-width: 767.98px) {
+  main.stacked {
+    flex-direction: column;
+
+    // Let the main section shrink so that its body scrolls within the screen.
+    > :deep(.i-layout-section) {
+      min-height: 0;
+    }
+  }
 }
 </style>

@@ -1,7 +1,8 @@
 <template>
-  <i-layout id="SearchPage">
+  <i-layout id="SearchPage" stacked>
     <SearchSidebar
       width="380px"
+      :stacked-label="$t('filters')"
       :filters="enrichedFilters"
       :facets="facets"
       contextTag="search"
@@ -826,6 +827,7 @@ onBeforeUnmount(() => {
   "en": {
     "pageTitle": "Search Text",
     "pageLabel": "Search ",
+    "filters": "Filters",
     "label_display": "Display As",
     "label_order": "Order By",
     "label_group": "Group By",

@@ -100,3 +100,21 @@ export const VersionSection: Story = {
     await expect(canvas.getAllByRole('link', { name: '1.0' })).toHaveLength(2)
   }
 }
+
+export const NarrowTableOfContents: Story = {
+  name: 'Narrow Screen: Table of Contents',
+  globals: { viewport: { value: 'mobile1' } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const toggle = await canvas.findByRole('button', { name: 'Table of Contents' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle)
+    await userEvent.click(await canvas.findByRole('link', { name: 'Text reuse question 9' }))
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'))
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[aria-current="location"]')).toHaveAttribute(
+        'href',
+        '#text-reuse-8'
+      )
+    )
+  }
+}
