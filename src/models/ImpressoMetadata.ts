@@ -62,6 +62,10 @@ export interface ImpressoFeatures {
   enableUserCollection?: {
     enabled: boolean
   }
+  /** Quota display feature configuration (enabled by default) */
+  quota?: {
+    enabled: boolean
+  }
 }
 
 /**
