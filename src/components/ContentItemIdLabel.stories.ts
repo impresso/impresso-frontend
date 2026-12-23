@@ -1,3 +1,4 @@
+import { expect, screen } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import ContentItemIdLabel from '@/components/ContentItemIdLabel.vue'
 import type { ContentItemIdLabelProps } from '@/components/ContentItemIdLabel.vue'
@@ -34,4 +35,15 @@ export const Collection: Story = {
   args: {
     id: 'local-abc123xyz'
   } as ContentItemIdLabelProps
+}
+
+export const Topic: Story = {
+  args: { id: 'tm-fr-all-v3.0_tp87_fr', isTopic: true },
+  play: async ({ canvas, userEvent }) => {
+    const badge = canvas.getByRole('button', { name: 'Copy ID to clipboard' })
+    const trigger = badge.querySelector<HTMLElement>('.info-button-trigger')!
+    await userEvent.click(trigger)
+    await expect(await screen.findByRole('tooltip')).toHaveTextContent('What is a topic ID?')
+    await userEvent.click(trigger)
+  }
 }

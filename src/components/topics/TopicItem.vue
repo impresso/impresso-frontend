@@ -46,7 +46,7 @@
       "
     ></div>
 
-    <ContentItemIdLabel v-if="showId && topic.id" :id="topic.id" />
+    <ContentItemIdLabel v-if="showId && topic.id" :id="topic.id" is-topic />
     <p v-if="showDescription && topic.description" class="my-2">{{ topic.description }}</p>
     <slot name="actions" />
   </div>
