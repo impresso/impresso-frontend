@@ -48,11 +48,10 @@ import { computed, ref, watch } from 'vue'
 import type { FeathersError } from '@feathersjs/errors'
 import type { Filter, FacetType } from '@/models'
 import FacetModel from '@/models/Facet'
-import type { SearchFacet } from '@/models/generated/deprecated/models'
+import { loadTimelineFacet } from '@/logic/timelineFacet'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import Alert from 'impresso-ui-components/components/Alert.vue'
 import Timeline from '@/components/modules/Timeline.vue'
-import { getSearchFacetsService } from '@/services'
 import { facetToTimelineValues } from '@/logic/facets'
 import type { TimelineValue } from '@/logic/facets'
 
@@ -144,21 +143,9 @@ const fetchFacet = async () => {
   facet.value = null
 
   try {
-    const service = getSearchFacetsService(props.searchIndex)
-    const response = await service.find({
-      query: {
-        facets: [props.facetType],
-        limit: props.limit,
-        filters: props.filters
-      }
-    })
-    console.debug('[SearchFacetTimeline] Fetched facet', response)
+    const result = await loadTimelineFacet(props.searchIndex, props.facetType, props.filters, props.limit)
     if (currentRequest !== requestCounter.value) return
-
-    const found = response.data.find((sf: SearchFacet) => sf.type === props.facetType)
-    facet.value = found
-      ? FacetModel.fromSearchFacet(found)
-      : new FacetModel({ type: props.facetType })
+    facet.value = result
     status.value = 'success'
   } catch (err) {
     if (currentRequest !== requestCounter.value) return

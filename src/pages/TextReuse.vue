@@ -55,14 +55,14 @@
           :key="`t-year`"
           group-by="passages"
           disableRelativeDisplayStyle
-          :facet="timelineFacets[0]"
-          :facet-filters="filters"
+          :filters="dateFilters"
           :values="timelineValues"
           :min-date="minDate"
           :max-date="maxDate"
           :start-year="minDate.getFullYear()"
           :end-year="maxDate.getFullYear()"
-          @changed="handleFacetFiltersChanged"
+          @changed="updateDates"
+          @reset-filters="updateDates([])"
         />
       </template>
       <FilterDynamicRange
@@ -121,6 +121,7 @@
   </i-layout>
 </template>
 <script>
+import { loadTimelineFacet } from '@/logic/timelineFacet'
 import SearchPills from '@/components/SearchPills.vue'
 import SearchInput from '@/components/modules/SearchInput.vue'
 import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
@@ -157,6 +158,7 @@ export default {
   },
   data: () => ({
     isLoading: false,
+    yearFacet: null,
     facets: FacetTypes.map(type => new Facet({ type }))
   }),
   props: {
@@ -207,15 +209,11 @@ export default {
         ].includes(type)
       )
     },
-    timelineFacets() {
-      return this.facets.filter(({ type }) => type === 'year')
+    dateFilters() {
+      return this.filters.filter(f => f.type === 'daterange').map(f => FilterFactory.create(f))
     },
-    /** @returns {any[]} */
     timelineValues() {
-      if (!this.timelineFacets.length) return []
-      const yearFacet = this.timelineFacets[0]
-      if (!yearFacet.buckets.length) return []
-      return facetToTimelineValues(yearFacet)
+      return this.yearFacet?.buckets.length ? facetToTimelineValues(this.yearFacet) : []
     },
     /** @returns {Date} */
     minDate() {
@@ -260,7 +258,7 @@ export default {
       console.debug('[TextReuse] searchFacetApiQueryParams', query)
       return {
         query,
-        hash: JSON.stringify(query).split('').sort().join('')
+        hash: JSON.stringify(query)
       }
     }
   },
@@ -310,6 +308,7 @@ export default {
           searchIndex: 'tr_passages',
           type: filter.type,
           scope: 'closeUp',
+          displayCurrentSearchFilters: true,
           applyCurrentSearchFilters: true
         })
         return
@@ -320,6 +319,7 @@ export default {
         searchIndex: 'tr_passages',
         type: filter.type,
         scope: 'closeUp',
+        displayCurrentSearchFilters: true,
         applyCurrentSearchFilters: true
       })
     },
@@ -375,28 +375,17 @@ export default {
           console.error('[TextReuse] loadFacets error', error)
         })
     },
-    loadFacet(type, opts = {}) {
-       
-      console.debug('[TextReuse] loadFacet', type, 'query', this.searchFacetApiQueryParams.query)
-      getSearchFacetsService('tr_passages')
-        .get(type, {
-          query: {
-            ...this.searchFacetApiQueryParams.query,
-            ...opts
-          }
-        })
-
-        .then(response => {
-          const facet = this.facets.find(facet => facet.type === type)
-          console.debug('[TextReuse] loadFacet', response)
-          if (facet) {
-            facet.numBuckets = response.numBuckets
-            facet.setBuckets(response.buckets)
-          }
-        })
-        .catch(error => {
-          console.error('[TextReuse] loadFacet error', error)
-        })
+    updateDates(dates) {
+      this.handleFiltersChanged(this.filters.filter(f => f.type !== 'daterange').concat(dates))
+    },
+    async loadYears(filters, hash) {
+      this.yearFacet = null
+      try {
+        const facet = await loadTimelineFacet('tr_passages', 'year', filters, 500)
+        if (hash === this.searchFacetApiQueryParams.hash) this.yearFacet = facet
+      } catch (error) {
+        console.error('[TextReuse] Failed to load passage dates', error)
+      }
     }
   },
   mounted() {
@@ -411,7 +400,7 @@ export default {
         }
          
         console.debug('[TextReuse] @searchApiQueryParameters \n query:', query)
-        await this.loadFacet('year', { limit: 500 }) //, groupby: 'textReuseCluster' })
+        this.loadYears(query.filters, hash)
 
         await this.loadFacets([
           'mediaSource',
