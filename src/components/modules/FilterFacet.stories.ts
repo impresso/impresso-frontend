@@ -474,3 +474,26 @@ export const FacsimileSelection: Story = {
   args: { facet: availabilityFacet('permissionGetImage'), collapsible: true },
   play: checkAvailability
 }
+
+/**
+ * The API label "Not an Image" is shown as "Non-image region"
+ */
+export const VisualContentFacet: Story = {
+  render: Default.render,
+  args: {
+    facet: {
+      type: 'imageVisualContent',
+      numBuckets: 2,
+      buckets: [
+        { value: 'image', label: 'Image', count: 3120 },
+        { value: 'not_image', label: 'Not an Image', count: 480 }
+      ].map(({ value, label, count }) => ({ value, label, count, item: { id: value, label } }))
+    },
+    searchIndex: 'images'
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Image')).toBeVisible()
+    await expect(canvas.getByText('Non-image region')).toBeVisible()
+    await expect(canvas.queryByText('Not an Image')).not.toBeInTheDocument()
+  }
+}

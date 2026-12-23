@@ -84,3 +84,17 @@ export const ManyPagesFilter: Story = {
     ]
   } as StoryProps
 }
+
+export const NonImageRegionFilter: Story = {
+  args: {
+    filters: [
+      {
+        context: 'include',
+        op: 'OR',
+        type: 'imageVisualContent',
+        q: ['not_image'],
+        items: [{ id: 'not_image', label: 'Not an Image' }]
+      }
+    ]
+  }
+}

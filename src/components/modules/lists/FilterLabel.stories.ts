@@ -68,3 +68,15 @@ export const WithManyItems: Story = {
     limitNumberOfFilterItems: 5
   } as FilterAsLabelProps
 }
+
+export const NonImageRegionFilter: Story = {
+  args: {
+    filter: {
+      context: 'include',
+      op: 'OR',
+      type: 'imageVisualContent',
+      q: ['not_image'],
+      items: [{ id: 'not_image', label: 'Not an Image' }]
+    }
+  } as FilterAsLabelProps
+}
