@@ -100,3 +100,44 @@ export const VersionSection: Story = {
     await expect(canvas.getAllByRole('link', { name: '1.0' })).toHaveLength(2)
   }
 }
+
+const chart =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#eee"/><circle cx="200" cy="100" r="90" fill="#ffeb78"/></svg>'
+  )
+const wideContent = {
+  title: 'Search Features',
+  faq: [
+    {
+      id: 'relative-vs-absolute-year-graph',
+      title: 'What is the difference between SUM and %?',
+      summary: 'SUM counts matching items. % gives their share of all items.',
+      description: [
+        '<table class="table table-sm"><thead><tr><th>Year</th><th>Matching items</th><th>All indexed items</th><th>Percentage</th></tr></thead><tbody><tr><td>1918</td><td>200</td><td>10,000</td><td>2%</td></tr></tbody></table>',
+        '<p>https://example.org/averylongunbrokenidentifierthatshouldwrapwithintheanswercolumnonphones</p>',
+        // The published feed supplies the responsive image styles.
+        `<img alt="Example chart" src="${chart}" style="width: 400px; max-width: 100%; height: auto; aspect-ratio: 400 / 200;">`
+      ]
+    }
+  ]
+}
+
+export const NarrowScreen: Story = {
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(import.meta.env.VITE_FAQ_JSON_URL, () =>
+          HttpResponse.json({ en: { groups: [wideContent] } })
+        )
+      ]
+    }
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole('table')
+    const pane = table.closest('#faq-items')!.parentElement!
+    await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth)
+    await expect(table.scrollWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth)
+  }
+}

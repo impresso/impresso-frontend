@@ -80,7 +80,7 @@
                 <span>{{ paragraph.title }}</span>
               </h3>
               <p v-html="paragraph.summary" />
-              <div v-responsive-images v-html="paragraph.description" />
+              <div v-html="paragraph.description" />
             </div>
           </div>
         </section>
@@ -126,18 +126,6 @@ import type { ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 const route = useRoute()
 const settingsStore = useSettingsStore()
 const { faqContent, loadFaqContent } = useFaqContent()
-
-// The feed specifies both dimensions in pixels. Reserve the same ratio before
-// loading, even when the answer column is narrower than the supplied width.
-function vResponsiveImages(container: HTMLElement) {
-  for (const image of container.querySelectorAll('img')) {
-    const { width, height } = image.style
-    if (width.endsWith('px') && height.endsWith('px')) {
-      image.style.aspectRatio = `auto ${parseFloat(width)} / ${parseFloat(height)}`
-      image.style.height = 'auto'
-    }
-  }
-}
 
 const { impressoInfo }: ImpressoGlobalMetadata = window
 
@@ -249,8 +237,6 @@ function repeatJump(event: MouseEvent, id: string) {
 
 onMounted(async () => {
   await loadFaqContent()
-  // Font swaps can rewrap many lines above a deep link on narrow screens.
-  if (route.hash) await document.fonts.ready
   await nextTick()
   scrollToAnswer()
 })
@@ -276,10 +262,6 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
 }
 #faq-items {
   overflow-wrap: anywhere;
-
-  img {
-    max-width: 100%;
-  }
 
   .accordion-toggle {
     cursor: n-resize;
