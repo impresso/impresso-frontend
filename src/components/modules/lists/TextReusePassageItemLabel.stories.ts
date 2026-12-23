@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { http, HttpResponse } from 'msw'
 import { expect } from 'storybook/test'
 import { vueRouter } from 'storybook-vue3-router'
+import { getMediaSourceHandler } from '.storybook/mswHandlers'
 import TextReusePassage from '@/models/TextReusePassage'
 import { Routes } from '@/router/routes'
 import TextReusePassageItemLabel from './TextReusePassageItemLabel.vue'
@@ -46,9 +48,25 @@ export const Default: Story = {
   }
 }
 
-/** The API sent the newspaper without its name: the id is shown instead. */
-export const WithoutNewspaperName: Story = {
+/** The passage has no newspaper name: it is loaded from the media sources service. */
+export const NameFromMediaSource: Story = {
+  args: { item: { ...passage, newspaper: { id: 'waeschfra' } } },
+  parameters: { msw: { handlers: [getMediaSourceHandler] } },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole('link', { name: "D'Wäschfra" }, { timeout: 3000 })
+    ).toBeVisible()
+  }
+}
+
+/** The media source cannot be loaded: its id is shown instead. */
+export const UnknownMediaSource: Story = {
   args: { item: { ...passage, newspaper: { id: 'NZZ' } } },
+  parameters: {
+    msw: {
+      handlers: [http.get('/api/media-sources/:id', () => new HttpResponse(null, { status: 404 }))]
+    }
+  },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'NZZ' })).toBeVisible()
   }

@@ -33,6 +33,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useMediaSourceName } from '@/composables/useMediaSourceName'
 import { Routes } from '@/router/routes'
 import ItemSelector from '../ItemSelector.vue'
 
@@ -49,12 +50,7 @@ const newspaperId = computed<string | undefined>(
   () => props.item.newspaper?.id || props.item.article?.id?.match(/^([^-]+)/)?.[1]
 )
 
-const newspaperName = computed<string | undefined>(
-  () =>
-    props.item.newspaper?.name ||
-    (window as any).impressoNewspapers?.[newspaperId.value ?? '']?.name ||
-    newspaperId.value
-)
+const newspaperName = useMediaSourceName(newspaperId, () => props.item.newspaper?.name)
 
 const contentItemRoute = computed(() => {
   const p = props.item.pageNumbers[0]

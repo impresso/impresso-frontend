@@ -1,9 +1,10 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PassageDetailsPanel from '@/components/modules/textReuse/PassageDetailsPanel.vue'
 import Newspaper from '@/models/Newspaper'
 import router from '@/router'
+import { mediaSources } from '@/services'
 import TextReusePassageItemLabel from './TextReusePassageItemLabel.vue'
 
 // The router loads the services, which would open a socket to the API.
@@ -31,24 +32,42 @@ const mediaSourceLink = (wrapper: ReturnType<typeof mount>) =>
   wrapper.findAll('a').find(a => a.attributes('href')?.includes('/media-source/'))
 
 describe('TextReusePassageItemLabel', () => {
-  afterEach(() => {
-    delete (window as any).impressoNewspapers
+  const mountLabel = (newspaper?: { id: string; name?: string }, article = item.article) =>
+    mount(TextReusePassageItemLabel, { props: { item: { ...item, newspaper, article } }, global })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('links the name sent with the passage without loading the media source', () => {
+    const get = vi.spyOn(mediaSources, 'get')
+    const link = mediaSourceLink(mountLabel(item.newspaper))
+    expect(link?.text()).toBe('Neue Zürcher Zeitung')
+    expect(link?.attributes('href')).toMatch(/\/media-source\/NZZ\/?$/)
+    expect(get).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['the name sent with the passage', item.newspaper, {}, 'Neue Zürcher Zeitung'],
-    ['the cached name', { id: 'NZZ' }, { NZZ: { name: 'Cached NZZ' } }, 'Cached NZZ'],
-    ['the id when no name is known', { id: 'NZZ' }, {}, 'NZZ'],
-    ['the id from the content item when there is no newspaper', undefined, {}, 'NZZ']
-  ])('links to the media source page with %s', (_, newspaper, cache, expected) => {
-    ;(window as any).impressoNewspapers = cache
-    const wrapper = mount(TextReusePassageItemLabel, {
-      props: { item: { ...item, newspaper } },
-      global
-    })
+  it('loads a missing name once for all labels, showing the id meanwhile', async () => {
+    const get = vi
+      .spyOn(mediaSources, 'get')
+      .mockResolvedValue({ id: 'IMP', name: "L'Impartial" } as never)
+    const labels = [mountLabel({ id: 'IMP' }), mountLabel({ id: 'IMP' })]
+    expect(labels.map(label => mediaSourceLink(label)?.text())).toEqual(['IMP', 'IMP'])
+    await flushPromises()
+    expect(labels.map(label => mediaSourceLink(label)?.text())).toEqual([
+      "L'Impartial",
+      "L'Impartial"
+    ])
+    expect(get).toHaveBeenCalledOnce()
+    expect(get).toHaveBeenCalledWith('IMP')
+  })
+
+  it('keeps the id from the content item when the media source cannot be loaded', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(mediaSources, 'get').mockRejectedValue(new Error('Not found'))
+    const wrapper = mountLabel(undefined, { id: 'GDL-1953-02-12-a-i0012' })
+    await flushPromises()
     const link = mediaSourceLink(wrapper)
-    expect(link?.text()).toBe(expected)
-    expect(link?.attributes('href')).toMatch(/\/media-source\/NZZ\/?$/)
+    expect(link?.text()).toBe('GDL')
+    expect(link?.attributes('href')).toMatch(/\/media-source\/GDL\/?$/)
   })
 })
 
