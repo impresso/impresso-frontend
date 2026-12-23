@@ -5,7 +5,9 @@
       <div class="my-2 py-2 container border-bottom">
         <div class="row d-flex align-items-center">
           <div class="col-6 text-white">
-            <ItemLabel v-if="textReuseCluster" type="textReuseCluster" :item="textReuseCluster" />
+            <slot name="cluster">
+              <ItemLabel v-if="textReuseCluster" type="textReuseCluster" :item="textReuseCluster" />
+            </slot>
           </div>
           <div class="col-6 text-small">
             <p
