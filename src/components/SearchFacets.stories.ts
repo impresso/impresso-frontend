@@ -247,6 +247,11 @@ const answers = [
     'Restrict your results to a personal collection.'
   ],
   [
+    'what-are-the-copyrights',
+    'Which rights apply?',
+    'Check the copyright status of each item.'
+  ],
+  [
     'relative-vs-absolute-year-graph',
     'What do SUM and % mean?',
     'Switch between counts and percentages.'
@@ -264,7 +269,8 @@ export const FilterHelp: Story = {
       createYearFacet(),
       new FacetModel({ type: 'organisation' }),
       new FacetModel({ type: 'mediaSource' }),
-      new FacetModel({ type: 'collection' })
+      new FacetModel({ type: 'collection' }),
+      new FacetModel({ type: 'copyright' })
     ],
     startYear: 1950,
     endYear: 2000
@@ -296,7 +302,8 @@ export const FilterHelp: Story = {
       canvasElement.querySelector('.FilterTimeline')!,
       canvas.getByTestId('facet-filter-organisation'),
       canvas.getByTestId('facet-filter-mediaSource'),
-      canvas.getByTestId('facet-filter-collection')
+      canvas.getByTestId('facet-filter-collection'),
+      canvas.getByTestId('facet-filter-copyright')
     ]
     for (const [index, row] of rows.entries()) {
       const triggers = row.querySelectorAll<HTMLElement>('.info-button-trigger')

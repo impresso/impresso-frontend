@@ -8,7 +8,10 @@
     hideBackdrop
     hideFooter
   >
-    <slot> </slot>
+    <div class="d-flex align-items-baseline gap-2">
+      <div class="flex-grow-1"><slot /></div>
+      <InfoButton name="how-do-i-request-a-change-of-user-plan" teleport open-in-new-tab />
+    </div>
     <LoadingBlock :height="200" v-if="isLoading" label="please wait ...."> </LoadingBlock>
     <ChangePlanForm
       v-if="!isLoading"
@@ -35,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import InfoButton from '@/components/base/InfoButton.vue'
 import ChangePlanForm from 'impresso-ui-components/components/ChangePlanForm.vue'
 import Modal from 'impresso-ui-components/components/legacy/BModal.vue'
 import Alert from 'impresso-ui-components/components/Alert.vue'

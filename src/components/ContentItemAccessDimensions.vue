@@ -2,6 +2,7 @@
   <InfoButton
     v-if="props.compact"
     :name="$t(compactLabelKey)"
+    related-faq-id="why-is-access-to-an-item-restricted"
     :default-content="$t(compactTooltipKey)"
     :teleport="props.teleport"
   >
@@ -167,10 +168,10 @@ const compactTooltipKey = computed(() => {
     "badge_transcript_granted_guest_description": "You can view this item's transcript in the Web App. Log in to also access it via the Datalab.",
     "badge_transcript_denied_guest_description": "Log in or create an account to check whether you can access this item's transcript.",
     "badge_facsimile_label": "Facsimile",
-    "badge_facsimile_granted_description": "You can access and export this item's facsimile images via CSV export and the Datalab (Impresso Python library).",
-    "badge_facsimile_denied_description": "Your current user plan does not include facsimile image access via CSV export or the Datalab.",
-    "badge_facsimile_granted_guest_description": "You can view this item's facsimile images in the Web App. Log in to also access them via the Datalab.",
-    "badge_facsimile_denied_guest_description": "Log in or create an account to check whether you can access this item's facsimile images."
+    "badge_facsimile_granted_description": "You can view this item's facsimile in the Web App viewer.",
+    "badge_facsimile_denied_description": "Your current user plan does not allow you to view this item's facsimile in the Web App viewer.",
+    "badge_facsimile_granted_guest_description": "You can view this item's facsimile in the Web App viewer.",
+    "badge_facsimile_denied_guest_description": "Log in or create an account to check whether you can view this item's facsimile in the Web App viewer."
   }
 }
 </i18n>
