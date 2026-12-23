@@ -7,16 +7,20 @@
       }}</RouterLink>
     </h3>
 
-    <RouterLink class="font-weight-bold text-decoration-underline small" :to="newspaperRoute">
+    <RouterLink
+      v-if="newspaperRoute"
+      class="font-weight-bold text-decoration-underline small"
+      :to="newspaperRoute"
+    >
       {{ newspaperName }}
     </RouterLink>
 
     <ItemSelector
-      v-if="item.newspaper"
-      :id="item.newspaper.id"
+      v-if="newspaperId"
+      :id="newspaperId"
       :item="{
         ...item.newspaper,
-        id: item.newspaper.id
+        id: newspaperId
       }"
       type="newspaper"
     />
@@ -29,7 +33,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { useMediaSourceName } from '@/composables/useMediaSourceName'
+import { Routes } from '@/router/routes'
 import ItemSelector from '../ItemSelector.vue'
 
 export interface Props {
@@ -40,23 +45,12 @@ const props = withDefaults(defineProps<Props>(), {
   item: null
 })
 
-const newspaperName = computed(() => {
-  if (!props.item.newspaper) {
-    console.warn('No newspaper found for item', props.item)
-    return '-'
-  }
-  if (props.item.newspaper.name) {
-    return props.item.newspaper.name
-  }
-  if ((window as any).impressoNewspapers) {
-    const newspaper = (window as any).impressoNewspapers[props.item.newspaper.id]
-    if (newspaper) {
-      return newspaper.name
-    }
-  }
-  console.warn('No newspaper found in cache for item', props.item)
-  return '-'
-})
+// Some passages come without the newspaper id: take it from the content item id.
+const newspaperId = computed<string | undefined>(
+  () => props.item.newspaper?.id || props.item.article?.id?.match(/^([^-]+)/)?.[1]
+)
+
+const newspaperName = useMediaSourceName(newspaperId, () => props.item.newspaper?.name)
 
 const contentItemRoute = computed(() => {
   const p = props.item.pageNumbers[0]
@@ -75,24 +69,14 @@ const contentItemRoute = computed(() => {
   }
 })
 
-const newspaperRoute = computed(() => {
-  // Temporary bug fix
-  // for instance, La Sentinelle doesn't have the newspaper id :)
-  const newspaperId = props.item.newspaper.id
-    ? props.item.newspaper.id
-    : props.item.article.id.match(/^([^-]+)/)[1]
-
-  if (!newspaperId) {
-    console.error('No newspaper id found for item', props.item)
-    return null
-  }
-  return {
-    name: 'newspaper',
-    params: {
-      newspaper_id: newspaperId
-    }
-  }
-})
+const newspaperRoute = computed(() =>
+  newspaperId.value
+    ? {
+        name: Routes.mediaSource.children.metadata.name,
+        params: { media_source_id: newspaperId.value }
+      }
+    : null
+)
 </script>
 <style>
 .bg-dark .TextReusePassageItemLabel h3,
