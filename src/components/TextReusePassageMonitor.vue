@@ -1,7 +1,6 @@
 <template>
   <div class="TextReusePassageMonitor d-flex flex-column">
     <div class="flex-shrink-1 px-2">
-      <!-- add pagination for startPassage and endPassage -->
       <div class="my-2 py-2 container border-bottom">
         <div class="row d-flex align-items-center">
           <div class="col-6 text-white">
@@ -9,6 +8,7 @@
           </div>
           <div class="col-6 text-small">
             <p
+              v-if="endPassage"
               class="m-0"
               v-html="
                 $t(
@@ -22,7 +22,11 @@
                 )
               "
             />
-            <div class="d-flex flex-row flex-wrap align-items-center gap-2">
+            <p v-else-if="totalPassages >= 0 && totalPassages < 2">{{ $t('noOtherPassage') }}</p>
+            <div
+              v-if="totalPassages > 1"
+              class="d-flex flex-row flex-wrap align-items-center gap-2"
+            >
               <i-dropdown
                 v-model="endPassageOrderBy"
                 :options="
@@ -49,7 +53,7 @@
       <div class="container-fluid TextReusePassageMonitor_header">
         <div class="row">
           <div class="col-6">
-            <TextReusePassageItemLabel v-if="startPassage" :item="startPassage" />
+            <TextReusePassageItemLabel :item="item" />
           </div>
           <div class="col-6 text-end">
             <TextReusePassageItemLabel v-if="endPassage" :item="endPassage" />
@@ -100,33 +104,9 @@ import TextReuseCluster from '@/models/TextReuseCluster'
 
 export interface TextReuseItem {
   id: string
+  article?: { id: string }
   content: string
   textReuseCluster: TextReuseCluster
-}
-
-interface DropdownOption {
-  value: string
-  text: string
-}
-
-interface SearchQuery {
-  offset: number
-  limit: number
-  order_by: string
-  filters: Filter[]
-  addons: {
-    newspaper: string
-  }
-}
-
-interface SearchQueryParameters {
-  query: SearchQuery
-  hash: string
-}
-
-interface ApiResponse {
-  data: any[]
-  total: number
 }
 
 // Props
@@ -149,9 +129,7 @@ const textReuseCluster = ref<TextReuseCluster | null>(null)
 const endPassage = ref<TextReusePassage | null>(null)
 const endPassageOrderBy = ref<OrderByOption>('-date')
 const endPassageOffset = ref<number>(0)
-const endPassageIsLoading = ref<boolean>(true)
-const startPassage = ref<TextReusePassage | null>(null)
-const startPassageIsLoading = ref<boolean>(true)
+const requestedOffset = ref<number | null>(null)
 const orderByOptions = ref<readonly OrderByOption[]>(OrderByOptions)
 
 // Methods data fetch
@@ -187,70 +165,11 @@ const fetchTextReuseCluster = async (id: string): Promise<TextReuseCluster | nul
     })
   return response
 }
-const fetchStartPassage = async ({ query }: { query: SearchQuery }): Promise<ApiResponse> => {
-  console.debug(
-    '[TextReusePassageMonitor] fetchStartPassage',
-    JSON.stringify(query.filters, null, 2)
-  )
-  startPassageIsLoading.value = true
-
-  try {
-    const res = await textReusePassagesService.find({ query })
-
-    if (!res.data.length) {
-      startPassage.value = null
-      startPassageIsLoading.value = false
-      return res
-    }
-
-    startPassage.value = new TextReusePassage(res.data[0])
-    totalPassages.value = res.total
-    startPassageIsLoading.value = false
-    console.debug(
-      '[TextReusePassageMonitor] fetchStartPassage success!\n - id:',
-      startPassage.value.id
-    )
-    return res
-  } catch (err) {
-    console.error('[TextReusePassageMonitor] fetchStartPassage', err)
-    startPassageIsLoading.value = false
-    return { data: [], total: 0 }
-  }
+const handlePaginationChange = (page: number) => {
+  requestedOffset.value = page - 1
 }
 
-const fetchEndPassage = async ({ query }: { query: SearchQuery }): Promise<ApiResponse> => {
-  console.debug('[TextReusePassageMonitor] fetchEndPassage', JSON.stringify(query.filters, null, 2))
-  endPassageIsLoading.value = true
-
-  try {
-    const res = await textReusePassagesService.find({ query })
-
-    if (!res.data.length) {
-      endPassage.value = null
-      endPassageIsLoading.value = false
-      return res
-    }
-
-    endPassage.value = new TextReusePassage(res.data[0])
-    totalPassages.value = res.total
-    endPassageIsLoading.value = false
-    console.debug('[TextReusePassageMonitor] fetchEndPassage success!\n - id:', endPassage.value.id)
-    return res
-  } catch (err) {
-    console.error('[TextReusePassageMonitor] loadPassages', err)
-    endPassageIsLoading.value = false
-    return { data: [], total: 0 }
-  }
-}
-
-const handlePaginationChange = (page: number): void => {
-  endPassageOffset.value = page - 1
-}
-
-// Computed properties
-const textReuseClusterId = computed((): string => {
-  return props.item?.textReuseCluster.id
-})
+const textReuseClusterId = computed(() => props.item.textReuseCluster.id)
 const diff = computed((): Change[] => {
   if (endPassage.value) {
     return diffChars(props.item.content, endPassage.value.content)
@@ -258,58 +177,61 @@ const diff = computed((): Change[] => {
   return []
 })
 
-const searchApiEndPassageQueryParameters = computed((): SearchQueryParameters | null => {
-  if (!startPassage.value) {
-    return null
-  }
-  const query: SearchQuery = {
-    offset: parseInt(endPassageOffset.value.toString(), 10),
-    limit: 1,
-    order_by: endPassageOrderBy.value,
-    filters: [{ type: 'textReuseCluster', q: props.item.textReuseCluster.id }],
-    addons: { newspaper: 'text' }
-  }
-
-  return {
-    query,
-    hash: JSON.stringify(query).split('').sort().join('')
-  }
-})
-
-// Watchers
-watch(
-  searchApiEndPassageQueryParameters,
-  async (newValue: SearchQueryParameters | null, oldValue: SearchQueryParameters | null) => {
-    if (!newValue) {
-      return false
-    }
-    if (oldValue && oldValue.hash === newValue.hash) {
-      return false
-    }
-    await fetchEndPassage({ query: newValue.query })
-  }
-)
-
 watch(
   textReuseClusterId,
-  async (newId: string, previousId: string | undefined) => {
-    if (newId === previousId) {
-      return false
-    }
-    startPassage.value = null
-    totalPassages.value = -1
-    endPassageOffset.value = 0
-    endPassage.value = null
-    textReuseCluster.value = await fetchTextReuseCluster(newId)
-    await fetchStartPassage({
-      query: {
-        offset: 0,
-        limit: 1,
-        order_by: '-date',
-        filters: [{ type: 'textReuseCluster', q: newId }],
-        addons: { newspaper: 'text' }
-      }
+  async (id, _, onCleanup) => {
+    let stale = false
+    onCleanup(() => {
+      stale = true
     })
+    textReuseCluster.value = null
+    const cluster = await fetchTextReuseCluster(id)
+    if (!stale) textReuseCluster.value = cluster
+  },
+  { immediate: true }
+)
+
+const sourceId = computed(() => props.item.id)
+watch([textReuseClusterId, sourceId, endPassageOrderBy], () => {
+  requestedOffset.value = null
+  totalPassages.value = -1
+})
+
+watch(
+  [textReuseClusterId, sourceId, endPassageOrderBy, requestedOffset],
+  async ([clusterId, id, order, offset], _, onCleanup) => {
+    let stale = false
+    onCleanup(() => {
+      stale = true
+    })
+    endPassage.value = null
+    // Fetch both candidates together on opening. Explicit page choices are always honoured.
+    try {
+      const { data, total } = await textReusePassagesService.find({
+        query: {
+          offset: offset ?? 0,
+          limit: offset === null ? 2 : 1,
+          order_by: order,
+          filters: [{ type: 'textReuseCluster', q: clusterId }],
+          addons: { newspaper: 'text' }
+        }
+      })
+      if (stale) return
+      totalPassages.value = total
+      const first = data[0]
+      // ClusterItem uses the sample article ID in place of a passage ID.
+      const isSource =
+        first &&
+        (String(first.id) === id ||
+          (id === props.item.article?.id &&
+            first.article?.id === id &&
+            first.content === props.item.content))
+      const index = offset === null && isSource ? 1 : 0
+      endPassageOffset.value = offset ?? index
+      if (data[index]) endPassage.value = new TextReusePassage(data[index])
+    } catch (error) {
+      if (!stale) console.error('[TextReusePassageMonitor] loadPassages', error)
+    }
   },
   { immediate: true }
 )
@@ -367,6 +289,7 @@ watch(
 <i18n lang="json">
 {
   "en": {
+    "noOtherPassage": "No other passage is available for comparison.",
     "sort_date": "sort by date",
     "sort_-date": "sort by date (desc)",
     "sort_size": "sort by size",
