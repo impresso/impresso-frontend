@@ -185,3 +185,15 @@ export function getBucketLabel(
 
   return label != null ? String(label) : undefined
 }
+
+/**
+ * Lexical overlap is fractional, but histogram bars have whole-number bounds:
+ * the 98% - 99% bar also counts 99.45%. Extend the upper bound to cover the
+ * whole bar without exceeding 100%.
+ */
+export function lexicalOverlapBarToRange([lower, upper]: [number | string, number | string]): [
+  string,
+  string
+] {
+  return [String(lower), String(Math.min(Number(upper) + 0.999, 100))]
+}
