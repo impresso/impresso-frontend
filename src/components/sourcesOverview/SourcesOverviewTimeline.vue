@@ -7,8 +7,7 @@
             {{ props.dataValues[tooltip.idx]?.label }}
           </h4>
           <div class="small-caps my-1" v-if="props.dataValues[tooltip.idx]">
-            {{ props.dataValues[tooltip.idx].item?.medium }} &middot;
-            {{ props.dataValues[tooltip.idx].item?.type }}
+            {{ getMediaTypeLabel(props.dataValues[tooltip.idx].item) }}
           </div>
           <div class="mb-0">
             {{ $d(tooltip.currentDate, 'year') }} &mdash;
@@ -20,7 +19,7 @@
             {{ tooltip.dataValue.label }}
           </h4>
           <div class="small-caps my-1" v-if="tooltip.dataValue.item">
-            {{ tooltip.dataValue.item.medium }} &middot; {{ tooltip.dataValue.item.type }}
+            {{ getMediaTypeLabel(tooltip.dataValue.item) }}
           </div>
           <div v-if="tooltip.currentDate">
             <div class="mb-2">
@@ -229,9 +228,11 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import * as d3 from 'd3'
+import { useI18n } from 'vue-i18n'
 import SourcesOverviewDateValueItem, { DataValue } from './SourcesOverviewDateValueItem.vue'
 import Tooltip from '../modules/tooltips/Tooltip.vue'
 import { getColorScaleFnBySourceType } from './colors'
+import type { MediaSource } from '@/models/generated/canonical'
 
 const singleYearStrokeWidth = 0.25
 const decadeStrokeWidth = 1
@@ -267,6 +268,17 @@ const props = withDefaults(defineProps<Props>(), {
   scaleExponent: 2,
   selectedIdx: null
 })
+
+const { t } = useI18n()
+
+/* readable medium and type of a media source, e.g. "audio · radio broadcast" */
+const getMediaTypeLabel = (item?: Partial<MediaSource>) =>
+  [
+    item?.medium && t(`buckets.sourceMedium.${item.medium}`),
+    item?.type && t(`buckets.sourceType.${item.type}`)
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 const selectedRowColor = computed(() => {
   const selectedDataValue =

@@ -3,7 +3,7 @@ import SourcesOverviewTimeline, { TooltipPosition } from './SourcesOverviewTimel
 import { DataValue } from './SourcesOverviewDateValueItem.vue'
 import SourceOverviewNavigator from './SourceOverviewNavigator.vue'
 import { ref } from 'vue'
-import { expect, waitFor } from 'storybook/test'
+import { expect, fireEvent, waitFor } from 'storybook/test'
 
 const MockDataValues: DataValue[] = Array.from({ length: 100 }, (_, i) => ({
   id: (i + 1).toString(),
@@ -252,6 +252,17 @@ export const TitlesAtTheLeftEdge: Story = {
 
     await expect(canvas.getByText('1 of 4')).toBeVisible()
     await expect(canvas.getByText('4 of 4')).toBeVisible()
+  }
+}
+
+/** The tooltip shows the medium and type as readable text (issue 1980). */
+export const TooltipWithMediaType: Story = {
+  args: TitlesAtTheLeftEdge.args,
+  play: async ({ canvas, canvasElement }) => {
+    const container = canvasElement.querySelector('.timeline-container')!
+    const { left, top, width } = container.getBoundingClientRect()
+    await fireEvent.mouseMove(container, { clientX: left + width / 2, clientY: top + 90 })
+    await expect(await canvas.findByText('audio · radio broadcast')).toBeVisible()
   }
 }
 
