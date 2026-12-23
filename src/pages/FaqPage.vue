@@ -1,8 +1,8 @@
 <template>
-  <i-layout class="FaqPage">
-    <i-layout-section>
+  <i-layout class="FaqPage" stacked>
+    <i-layout-section v-model:stacked-open="tocOpen" :stacked-label="$t('tableOfContents')">
       <template v-slot:header>
-        <b-tabs pills class="mx-2 pt-2">
+        <b-tabs pills class="toc-tabs mx-2 pt-2">
           <template v-slot:tabs-end>
             <b-nav-item :to="{ name: 'faq' }" class="active" active-class="none">
               <span v-html="$t('tableOfContents')"></span>
@@ -157,6 +157,8 @@ const sections = computed(() => {
 const items = ref<HTMLElement>()
 const toc = ref<HTMLElement>()
 const activeId = ref('')
+// Only narrow screens hide the table of contents.
+const tocOpen = ref(false)
 let jumpPosition: number | undefined
 let highlight: Animation | undefined
 
@@ -175,7 +177,7 @@ function revealActiveLink() {
   }
 }
 
-watch(activeId, revealActiveLink, { flush: 'post' })
+watch([activeId, tocOpen], revealActiveLink, { flush: 'post' })
 
 function trackReadingPosition() {
   const pane = items.value?.parentElement
@@ -229,6 +231,7 @@ function scrollToAnswer() {
 
 // Clicking the current fragment again does not trigger the route watcher.
 function repeatJump(event: MouseEvent, id: string) {
+  tocOpen.value = false
   if (route.hash === '#' + id) {
     event.preventDefault()
     scrollToAnswer()
@@ -249,6 +252,13 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
 .FaqPage .faq-toc a[aria-current='location'] {
   background: var(--impresso-color-yellow-alpha-50);
   box-shadow: -4px 0 var(--impresso-color-yellow);
+}
+
+// The button that opens the table of contents carries the same label.
+@media (max-width: 767.98px) {
+  .FaqPage .toc-tabs {
+    display: none;
+  }
 }
 
 .FaqPage .faq-question {

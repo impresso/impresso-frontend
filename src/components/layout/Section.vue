@@ -4,7 +4,9 @@
     :class="{
       'border-left': main,
       collapsed: isCollapsed,
-      'auto-width': width === 'auto' && !main
+      'auto-width': width === 'auto' && !main,
+      'stacked-sidebar': stackedLabel,
+      'stacked-open': stackedLabel && stackedOpen
     }"
     :style="style"
   >
@@ -23,6 +25,17 @@
       <slot name="header" />
     </div>
 
+    <button
+      v-if="stackedLabel"
+      type="button"
+      class="stacked-toggle"
+      :aria-expanded="stackedOpen"
+      @click="stackedOpen = !stackedOpen"
+    >
+      {{ stackedLabel }}
+      <span class="stacked-toggle-icon" aria-hidden="true">›</span>
+    </button>
+
     <div ref="bodyRef" class="body" :class="variant">
       <slot />
     </div>
@@ -40,12 +53,17 @@ import { computed, onBeforeUnmount, onMounted, ref, type CSSProperties } from 'v
 <i-layout-section width="400px" />
 */
 
-interface Props {
+export interface Props {
   main?: boolean
   width?: string
   variant?: string
   collapsible?: boolean
   defaultCollapsed?: boolean
+  /**
+   * Label of the button that opens the body on narrow screens.
+   * Use it for sidebars inside `<i-layout stacked>`.
+   */
+  stackedLabel?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -53,8 +71,12 @@ const props = withDefaults(defineProps<Props>(), {
   width: 'auto',
   variant: '',
   collapsible: false,
-  defaultCollapsed: false
+  defaultCollapsed: false,
+  stackedLabel: undefined
 })
+
+/** Whether the body of a stacked sidebar is open on narrow screens */
+const stackedOpen = defineModel<boolean>('stackedOpen', { default: false })
 
 const emit = defineEmits<{
   scroll: [payload: { scrollTop: number }]
@@ -145,7 +167,8 @@ section.i-layout-section {
     }
   }
 
-  > .toggle {
+  > .toggle,
+  > .stacked-toggle {
     display: none;
   }
 
@@ -185,6 +208,56 @@ section.i-layout-section {
 
   > .footer {
     grid-area: footer;
+  }
+
+  @media (max-width: 767.98px) {
+    // Override the inline column width. The main section takes the remaining height.
+    &.stacked-sidebar {
+      display: flex;
+      flex: 0 0 auto !important;
+      flex-direction: column;
+      width: 100%;
+      max-width: none !important;
+      height: auto;
+
+      > .body {
+        display: none;
+      }
+    }
+
+    &.stacked-open {
+      max-height: 70%;
+
+      > .body {
+        display: block;
+        min-height: 0;
+      }
+
+      .stacked-toggle-icon {
+        transform: rotate(-90deg);
+      }
+    }
+
+    > .stacked-toggle {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 44px;
+      padding: 0 1rem;
+      border: 0;
+      border-bottom: 1px solid #c6ccd2;
+      background-color: #fff;
+      font-weight: 500;
+      text-align: left;
+    }
+
+    .stacked-toggle-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+      transform: rotate(90deg);
+    }
   }
 
   @media (max-width: 768px) {
