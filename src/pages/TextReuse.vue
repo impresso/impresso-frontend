@@ -121,7 +121,7 @@
   </i-layout>
 </template>
 <script>
-import { loadTimelineFacet } from '@/logic/timelineFacet'
+import { useTimelineFacet } from '@/composables/useTimelineFacet'
 import SearchPills from '@/components/SearchPills.vue'
 import SearchInput from '@/components/modules/SearchInput.vue'
 import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
@@ -156,9 +156,12 @@ export default {
     FilterDynamicRange,
     InfoButton
   },
+  setup() {
+    const { facet: yearFacet, fetchTimelineFacet } = useTimelineFacet()
+    return { yearFacet, fetchTimelineFacet }
+  },
   data: () => ({
     isLoading: false,
-    yearFacet: null,
     facets: FacetTypes.map(type => new Facet({ type }))
   }),
   props: {
@@ -377,15 +380,6 @@ export default {
     },
     updateDates(dates) {
       this.handleFiltersChanged(this.filters.filter(f => f.type !== 'daterange').concat(dates))
-    },
-    async loadYears(filters, hash) {
-      this.yearFacet = null
-      try {
-        const facet = await loadTimelineFacet('tr_passages', 'year', filters, 500)
-        if (hash === this.searchFacetApiQueryParams.hash) this.yearFacet = facet
-      } catch (error) {
-        console.error('[TextReuse] Failed to load passage dates', error)
-      }
     }
   },
   mounted() {
@@ -400,7 +394,12 @@ export default {
         }
          
         console.debug('[TextReuse] @searchApiQueryParameters \n query:', query)
-        this.loadYears(query.filters, hash)
+        this.fetchTimelineFacet({
+          searchIndex: 'tr_passages',
+          facetType: 'year',
+          filters: query.filters,
+          limit: 500
+        })
 
         await this.loadFacets([
           'mediaSource',

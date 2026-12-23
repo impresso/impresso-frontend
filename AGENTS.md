@@ -10,3 +10,7 @@ For every change to how the UI looks (you create, change, or delete a component,
 3. ALWAYS inform the user about the `/ui-review` skill after a change the user can see: "Use the /ui-review skill to see the changed components in Storybook"
 
 <!-- END:storybook-skills -->
+
+## Service calls
+
+Put new or changed calls to API services (`@/services`) into a composable in `src/composables`, not into components, pages or `src/logic`. The composable holds the data, loading and error state. See `src/composables/useContentItem.ts` for an example.

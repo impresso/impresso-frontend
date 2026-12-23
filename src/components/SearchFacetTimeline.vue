@@ -47,8 +47,8 @@
 import { computed, ref, watch } from 'vue'
 import type { FeathersError } from '@feathersjs/errors'
 import type { Filter, FacetType } from '@/models'
-import FacetModel from '@/models/Facet'
-import { loadTimelineFacet } from '@/logic/timelineFacet'
+import { useTimelineFacet } from '@/composables/useTimelineFacet'
+import type { TimelineFacetStatus } from '@/composables/useTimelineFacet'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import Alert from 'impresso-ui-components/components/Alert.vue'
 import Timeline from '@/components/modules/Timeline.vue'
@@ -56,7 +56,7 @@ import { facetToTimelineValues } from '@/logic/facets'
 import type { TimelineValue } from '@/logic/facets'
 
 export interface SearchFacetTimelineState {
-  status: 'idle' | 'loading' | 'success' | 'error'
+  status: TimelineFacetStatus
   total: number
   values: TimelineValue[]
   error: FeathersError | null
@@ -92,11 +92,8 @@ const emit = defineEmits<{
   (e: 'update:state', value: SearchFacetTimelineState): void
 }>()
 
-const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
-const error = ref<FeathersError | null>(null)
-const facet = ref<FacetModel | null>(null)
+const { facet, status, error, fetchTimelineFacet } = useTimelineFacet()
 const latestQueryFingerprint = ref('')
-const requestCounter = ref(0)
 
 const timelineValues = computed<TimelineValue[]>(() => {
   if (!facet.value) return []
@@ -139,24 +136,12 @@ const fetchFacet = async () => {
   }
 
   latestQueryFingerprint.value = fingerprint
-  requestCounter.value += 1
-  const currentRequest = requestCounter.value
-
-  status.value = 'loading'
-  error.value = null
-  facet.value = null
-
-  try {
-    const result = await loadTimelineFacet(props.searchIndex, props.facetType, props.filters, props.limit)
-    if (currentRequest !== requestCounter.value) return
-    facet.value = result
-    status.value = 'success'
-  } catch (err) {
-    if (currentRequest !== requestCounter.value) return
-    error.value = err as FeathersError
-    status.value = 'error'
-    console.error('[SearchFacetTimeline] Error', error.value?.message)
-  }
+  await fetchTimelineFacet({
+    searchIndex: props.searchIndex,
+    facetType: props.facetType,
+    filters: props.filters,
+    limit: props.limit
+  })
 }
 
 watch(
