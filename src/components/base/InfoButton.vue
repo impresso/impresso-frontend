@@ -2,7 +2,7 @@
   <div v-if="content" class="InfoButton d-inline">
     <div
       class="info-button-trigger d-inline-block"
-      :class="[triggerClass, { 'icon-link dripicons-information': !$slots.trigger }]"
+      :class="triggerClass"
       ref="reference"
       :role="$slots.trigger ? 'button' : undefined"
       :tabindex="$slots.trigger ? 0 : undefined"
@@ -11,6 +11,7 @@
       @keydown.enter.prevent.stop="togglePopover"
       @keydown.space.prevent.stop="togglePopover"
     >
+      <Icon v-if="!$slots.trigger" name="info" :width="16" :height="16" :stroke-width="2" />
       <slot name="trigger" :open="show"></slot>
     </div>
     <Teleport to="body" :disabled="!teleport">
@@ -50,6 +51,7 @@ import { arrow, offset, useFloating, autoPlacement, type Side } from '@floating-
 import { useClickOutside } from '@/composables/useClickOutside'
 import { useSettingsStore } from '@/stores/settings'
 import { useFaqContent, type FAQItem } from '@/composables/useFaqContent'
+import Icon from './Icon.vue'
 
 type MiddlewareData = {
   arrow?: {
