@@ -125,6 +125,7 @@ import AddContentItemToSearchButton from '@/components/contentItem/AddContentIte
 import { useAudioStore } from '@/stores/audio'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
+import { useCitationMetaTags } from '@/composables/useCitationMetaTags'
 import { useRoute } from 'vue-router'
 import { Routes } from '@/router/routes'
 import { contentItems as contentItemService } from '@/services'
@@ -153,6 +154,7 @@ const AvailableNestedRoutes = [
 ] as const
 
 const { contentItem, fetchContentItem } = useContentItem()
+useCitationMetaTags(contentItem)
 const audioStore = useAudioStore()
 const sidebarItemsContainerRef = ref<HTMLElement | null>(null)
 

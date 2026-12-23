@@ -224,8 +224,6 @@ import { WebAppHost, WidgetBaseUrl } from '@/constants'
 import BFormCheckbox from '../legacy/bootstrap/BFormCheckbox.vue'
 import ContentItemCitation from '../ContentItemCitation.vue'
 import { Notification, useNotificationsStore } from '@/stores/notifications'
-import { getContentItemPermalink } from '@/logic/ids'
-
 const { addNotification } = useNotificationsStore()
 /** Content Item to share */
 export type ShareContentItemModalProps = {
@@ -307,9 +305,7 @@ const iframeCode = computed(() => {
 const iframeCodeTextarea = ref<HTMLTextAreaElement | null>(null)
 const iframeCaption = ref<string>('')
 const onCitationGenerated = (citation: string) => {
-  iframeCaption.value =
-    citation +
-    `<a href="${getContentItemPermalink(props.item.id)}" target="_blank" rel="noopener noreferrer">→ link</a>`
+  iframeCaption.value = citation
 }
 
 const contentItemCustomized = computed(() => {

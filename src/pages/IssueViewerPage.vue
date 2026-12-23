@@ -148,6 +148,7 @@ import Article from '@/models/Article'
 import IssueViewerSidebar from '@/components/IssueViewerSidebar.vue'
 import { SupportedFiltersByContext } from '@/logic/filters'
 import { getShortArticleId } from '@/logic/ids'
+import { useCitationMetaTags } from '@/composables/useCitationMetaTags'
 import IssueViewerBookmarker from '@/components/IssueViewerBookmarker.vue'
 import CollectionAddTo from '@/components/modules/CollectionAddTo.vue'
 import ListOfTextReusePassages from '@/components/ListOfContentItemTextReusePassages.vue'
@@ -491,6 +492,12 @@ watch(
 watch(contentItemId, newId => {
   fetchContentItem(newId)
 })
+
+useCitationMetaTags(() =>
+  contentItemId.value && contentItemOriginal.value?.id === contentItemId.value
+    ? contentItemOriginal.value
+    : null
+)
 
 watch(
   () => route.query[CommonQueryParameters.PageNumber],

@@ -169,6 +169,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
+import { useCitationMetaTags } from '@/composables/useCitationMetaTags'
 import { useRoute } from 'vue-router'
 import { Routes } from '@/router/routes'
 import { contentItems as contentItemService, images as imagesService } from '@/services'
@@ -201,6 +202,7 @@ const AvailableNestedRoutes = [
 ] as const
 
 const { contentItem, fetchContentItem } = useContentItem()
+useCitationMetaTags(contentItem)
 
 const listType = computed<'contentItems' | 'images'>(() =>
   route.query.list === 'images' ? 'images' : 'contentItems'

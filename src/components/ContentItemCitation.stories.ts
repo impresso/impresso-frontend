@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import ContentItemCitation from './ContentItemCitation.vue'
 import type { ContentItemCitationProps } from './ContentItemCitation.vue'
-import { MockContentItemPublicDomain } from '.storybook/mockData/contentItems'
+import { MockAudioContentItem, MockContentItemPublicDomain } from '.storybook/mockData/contentItems'
 import { getMediaSourceHandler } from '.storybook/mswHandlers'
 import { MockDataProviders } from '.storybook/mockData/dataProviders'
 
@@ -40,6 +40,30 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: {
-    item: MockContentItemPublicDomain
+    contentItem: MockContentItemPublicDomain,
+    showCopyButton: true
+  } as ContentItemCitationProps
+}
+
+export const Bibtex: Story = {
+  args: {
+    contentItem: MockContentItemPublicDomain,
+    showCopyButton: true,
+    format: 'bibtex'
+  } as ContentItemCitationProps
+}
+
+export const RadioBroadcast: Story = {
+  args: {
+    contentItem: MockAudioContentItem,
+    showCopyButton: true
+  } as ContentItemCitationProps
+}
+
+export const RadioBroadcastBibtex: Story = {
+  args: {
+    contentItem: MockAudioContentItem,
+    showCopyButton: true,
+    format: 'bibtex'
   } as ContentItemCitationProps
 }

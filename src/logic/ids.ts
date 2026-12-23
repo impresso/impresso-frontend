@@ -46,3 +46,11 @@ export function getLongArticleId(issueId, shortArticleId) {
 export function getContentItemPermalink(contentItemId: string) {
   return `${WebAppHost}${WebAppBaseUrl}content-item/${contentItemId}`
 }
+
+/**
+ * Given the ID of a content item with an audio recording, returns its permalink URL
+ * @param contentItemId Content item ID
+ */
+export function getAudioContentItemPermalink(contentItemId: string) {
+  return `${WebAppHost}${WebAppBaseUrl}audio-content-item/${contentItemId}`
+}
