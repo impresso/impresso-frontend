@@ -22,10 +22,10 @@
           <!-- TODO: extract this and same code in ArticleItem into a separate component -->
           <div class="article-meta">
             <router-link
-              :to="{ name: 'newspaper', params: { newspaper_id: newspaper.id } }"
+              :to="newspaperLink"
               class="article-newspaper"
             >
-              {{ newspaper.name }}
+              {{ newspaper.label }}
             </router-link>
             <item-selector :id="newspaper.id" :item="newspaper" type="newspaper" /> &nbsp;
             <span class="date">{{ $d(new Date(passage.date), 'long') }}</span>
@@ -44,6 +44,7 @@
 <script>
 import ItemSelector from '../ItemSelector.vue'
 import { getShortArticleId } from '@/logic/ids'
+import { Routes } from '@/router/routes'
 import LazyOpenSeadragonArticlePageViewer from '../vis/LazyOpenSeadragonArticlePageViewer.vue'
 
 const RegionOverlayClass = 'overlay-region selected'
@@ -79,6 +80,12 @@ export default {
           articleId: getShortArticleId(articleId),
           p: pageNum
         }
+      }
+    },
+    newspaperLink() {
+      return {
+        name: Routes.mediaSource.children.metadata.name,
+        params: { media_source_id: this.newspaper.id }
       }
     },
     pages() {
