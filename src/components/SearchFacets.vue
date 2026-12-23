@@ -211,6 +211,7 @@ const facetHelp: Partial<Record<FacetType, string>> = {
   location: entityHelp,
   organisation: entityHelp,
   nag: 'how-detect-press-agencies',
+  copyright: 'what-are-the-copyrights',
   permissionExplore: availabilityHelp,
   permissionGetTranscript: availabilityHelp,
   permissionGetImage: availabilityHelp,

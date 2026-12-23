@@ -1,7 +1,7 @@
 <template>
   <div class="container mb-5 User">
     <div class="row">
-      <div class="col-12 col-lg-8 offset-lg-2">
+      <div class="col-12 col-lg-8 offset-lg-1">
         <div class="d-flex align-items-center my-5">
           <div class="colors-wrapper flex-shrink-1">
             <Sunset :colors="colouredPattern" :radius="40"></Sunset>
@@ -36,6 +36,9 @@
           </router-link>
         </div>
       </div>
+      <div v-if="featuresStore.isQuotaEnabled" class="col-12 col-lg-3 mt-lg-5 pt-lg-5">
+        <QuotaState />
+      </div>
     </div>
   </div>
 </template>
@@ -55,12 +58,15 @@ import ProfileForm from 'impresso-ui-components/components/ProfileForm.vue'
 import type { ProfileFormPayload } from 'impresso-ui-components/components/ProfileForm.vue'
 import type { FeathersError } from '@feathersjs/errors'
 
+import QuotaState from '@/components/QuotaState.vue'
 import { me as userService } from '@/services'
+import { useFeaturesStore } from '@/stores/features'
 import { useUserStore } from '@/stores/user'
 import User from '@/models/User'
 import { PlanGuest, PlanLabels } from '@/constants'
 
 const userStore = useUserStore()
+const featuresStore = useFeaturesStore()
 const userPlanLabel = computed(() => {
   return PlanLabels[userStore.userPlan] || PlanLabels[PlanGuest]
 })

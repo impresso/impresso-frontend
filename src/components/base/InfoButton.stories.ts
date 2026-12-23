@@ -1,3 +1,6 @@
+import { expect } from 'storybook/test'
+import { accessHelp } from '.storybook/mockData/accessHelp'
+import { installHelpRouter } from '.storybook/mockData/textAnalysisHelp'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import InfoButton from './InfoButton.vue'
 import type { InfoButtonProps } from './InfoButton.vue'
@@ -65,4 +68,34 @@ export const Teleported: Story = {
     triggerClass: 'ms-1',
     teleport: true
   } as InfoButtonProps
+}
+
+export const LocalAccessHelp: Story = {
+  args: {
+    name: 'Facsimile',
+    defaultContent: 'You can view this facsimile in the Web App viewer.',
+    relatedFaqId: 'why-is-access-to-an-item-restricted'
+  },
+  parameters: { msw: { handlers: [accessHelp] } },
+  decorators: [
+    story => ({
+      components: { Story: story() },
+      setup() {
+        installHelpRouter()
+      },
+      template: '<Story />'
+    })
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Facsimile' })
+    trigger.focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(canvas.getByText(/Web App viewer/)).toBeVisible()
+    await expect(await canvas.findByRole('link', { name: /more info/i })).toHaveAttribute(
+      'href',
+      '/faq#why-is-access-to-an-item-restricted'
+    )
+    await userEvent.keyboard('{Escape}')
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  }
 }

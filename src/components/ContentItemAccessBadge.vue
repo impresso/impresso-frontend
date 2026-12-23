@@ -9,6 +9,7 @@
       style="margin-top: -2px"
       :default-content="description"
       :name="label"
+      related-faq-id="why-is-access-to-an-item-restricted"
       :teleport="teleport"
     />
   </div>

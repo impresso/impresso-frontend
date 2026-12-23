@@ -5,83 +5,118 @@
         <div class="image" :style="imageStyle(preferredImage)" />
       </div>
       <div class="labels small" v-if="item.wikidata">
-        <strong>{{ title }}</strong> ({{ item.wikidata.id }})
-        <span class="small-caps">{{ $t(`types.${item.wikidata.type}`) }}</span>
-
-        <p class="m-0">
-          <span v-if="item.wikidata.type === 'location'">
-            <a :href="geographicUrl" target="_blank">{{ geoCoordinates }}</a>
-          </span>
-          <a
-            v-if="item.wikidata.birthPlace"
-            :href="`https://www.wikidata.org/wiki/${item.wikidata.birthPlace.id}`"
-            target="_blank"
-          >
-            {{ getTranslation(item.wikidata.birthPlace.labels) }},</a
-          >
-          <span v-if="item.wikidata.birthDate"> {{ parseWkDate(item.wikidata.birthDate) }} - </span>
-          <a
-            v-if="item.wikidata.deathPlace"
-            :href="`https://www.wikidata.org/wiki/${item.wikidata.deathPlace.id}`"
-            target="_blank"
-          >
-            {{ getTranslation(item.wikidata.deathPlace.labels) }},</a
-          >
-          <span v-if="item.wikidata.deathDate">
-            {{ parseWkDate(item.wikidata.deathDate) }}
-          </span>
-        </p>
+        <strong v-if="!inEntityPanel">{{ title }}</strong>
+        <div v-if="description">{{ description }}</div>
+        <a v-if="geographicUrl" :href="geographicUrl" target="_blank" rel="noopener noreferrer">{{
+          $t('viewMap')
+        }}</a>
+        <div v-if="item.wikidata.birthDate || item.wikidata.deathDate">
+          <template v-for="(event, index) in lifeEvents" :key="event.kind">
+            <span v-if="index"> – </span>
+            <template v-if="event.place">
+              <a
+                :href="`https://www.wikidata.org/wiki/${event.id}`"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ event.place }}</a
+              >,{{ ' ' }}
+            </template>
+            {{ event.year }}
+          </template>
+        </div>
       </div>
     </div>
-    <!--  description or other contents here -->
-    <span class="wikidata-contents small" v-if="item.wikidata?.descriptions">
-      <span class="text-serif px-1 mr-1 white border">W</span>
-      {{ description }}
-
-      <a
-        class="small-caps"
-        :href="`https://www.wikidata.org/wiki/${item.wikidata.id}`"
-        target="_blank"
-      >
-        <span v-html="$t('source.wikidata', { id: item.wikidata.id })" />
-      </a>
-    </span>
-    <br />
+    <div v-if="qid" class="resources small">
+      <div class="small-caps mb-1">{{ $t('externalResources') }}</div>
+      <div v-if="hdsId">
+        <img src="@/assets/img/hds.ico" alt="" />
+        {{ $t('dictionary') }}
+        <a
+          v-for="lang in ['de', 'fr', 'it']"
+          :key="lang"
+          :hreflang="lang"
+          class="ml-1"
+          :href="`https://hls-dhs-dss.ch/${lang}/articles/${hdsId}/`"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ lang.toUpperCase() }}</a
+        >
+      </div>
+      <div v-if="articleUrl">
+        <img src="@/assets/img/wikipedia.ico" alt="" />
+        <a
+          :href="articleUrl"
+          :hreflang="item.wikidata.wikipedia.language"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Wikipedia ({{ item.wikidata.wikipedia.language.toUpperCase() }})</a
+        >
+      </div>
+      <div>
+        <img src="@/assets/img/wikidata.ico" alt="" />
+        <a :href="`https://www.wikidata.org/wiki/${qid}`" target="_blank" rel="noopener noreferrer"
+          >Wikidata ({{ qid }})</a
+        >
+      </div>
+    </div>
     <slot />
   </div>
 </template>
 
-<script>
-import { mapStores } from 'pinia'
-import { useSettingsStore } from '@/stores/settings'
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { getWikimediaRedirectFileUrl } from '@/util/wikimedia'
 
-export default {
+export default defineComponent({
   props: {
     item: {
       type: Object,
       required: true
     },
+    inEntityPanel: Boolean,
     thumbnailSize: {
       type: Number,
       default: 50
     }
   },
   computed: {
-    ...mapStores(useSettingsStore),
-    geoCoordinates() {
-      return [
-        this.$n(parseInt(this.item.wikidata.coordinates.latitude * 100000, 10) / 100000),
-        'N',
-        ', ',
-        this.$n(parseInt(this.item.wikidata.coordinates.longitude * 100000, 10) / 100000),
-        'W'
-      ].join('')
+    lifeEvents() {
+      const data = this.item.wikidata
+      return ['birth', 'death']
+        .filter(kind => data[kind + 'Date'])
+        .map(kind => {
+          const place = data[kind + 'Place']
+          return {
+            kind,
+            year: this.parseWkDate(data[kind + 'Date']),
+            place: this.getTranslation(place?.labels),
+            id: place?.id
+          }
+        })
+    },
+    qid() {
+      const id = this.item.wikidata?.id || this.item.wikidataId
+      return /^Q[1-9][0-9]*$/.test(id) ? id : null
+    },
+    hdsId() {
+      const id = this.item.wikidata?.hdsId
+      return /^[0-9]{6}$/.test(id) ? id : null
+    },
+    articleUrl() {
+      const article = this.item.wikidata?.wikipedia
+      if (!['en', 'fr', 'de'].includes(article?.language) || !article.title?.trim()) return null
+      return `https://${article.language}.wikipedia.org/wiki/${encodeURIComponent(article.title.replaceAll(' ', '_'))}`
     },
     geographicUrl() {
-      const coords = this.item.wikidata.coordinates
-      const bbox = `${coords.longitude - 2},${coords.latitude - 1},${coords.longitude + 2},${coords.latitude + 1}`
-      return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&marker=${this.item.wikidata.coordinates.latitude},${this.item.wikidata.coordinates.longitude}`
+      const { latitude, longitude } = this.item.wikidata?.coordinates ?? {}
+      if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        Math.abs(latitude) > 90 ||
+        Math.abs(longitude) > 180
+      )
+        return null
+      return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=7/${latitude}/${longitude}`
     },
     preferredImage() {
       if (this.item?.wikidata?.images) {
@@ -94,18 +129,15 @@ export default {
       }
       return null
     },
-    currentLanguage() {
-      return this.settingsStore.language_code
-    },
     description() {
-      return this.getTranslation(this.item.wikidata.descriptions)
+      return this.getTranslation(this.item.wikidata?.descriptions)
     },
     title() {
       return this.getTranslation(this.item.wikidata?.labels)
     }
   },
   methods: {
-    imageStyle(image) {
+    imageStyle(image: { value: string }) {
       return {
         backgroundImage: `url("${this.getWikimediaUrl(image)}")`,
         height: `${this.thumbnailSize}px`,
@@ -114,42 +146,34 @@ export default {
         backgroundSize: 'cover'
       }
     },
-    getWikimediaUrl(image) {
+    getWikimediaUrl(image: { value: string }) {
       return getWikimediaRedirectFileUrl(image.value, { width: this.thumbnailSize })
     },
-    getTranslation(translatable) {
-      if (typeof translatable !== 'object') {
-        return ''
-      }
-      const value = translatable[this.currentLanguage]?.value
-      if (value) {
-        return value
-      }
-      // if there isn't any tranlation avaialble in current language, switch to the first language
-      const languages = Object.keys(translatable)
-      if (languages.length) {
-        return translatable[languages.shift()]
+    getTranslation(values?: Record<string, string | { value: string }>) {
+      for (const lang of ['en', 'fr', 'de', 'it']) {
+        const entry = values?.[lang]
+        const text = typeof entry === 'string' ? entry : entry?.value
+        if (text) return text
       }
       return ''
     },
-    parseWkDate(wkDate) {
-      console.info('parseWkDate', wkDate)
+    parseWkDate(wkDate: string) {
       let numYear = parseInt(wkDate.split('-')[0], 10)
-      // console.info(numYear);
       if (isNaN(numYear)) {
         numYear = parseInt(wkDate.split('-')[1], 10) * -1
-        // console.info(numYear);
       }
       return numYear
     }
   }
-}
+})
 </script>
 
 <style lang="scss" scoped>
 .wikidata-block {
-  .contents {
-    flex-grow: 1;
+  .resources img {
+    width: 1rem;
+    height: 1rem;
+    margin-right: 0.3rem;
   }
   .image {
     border: 1px solid;
@@ -168,9 +192,9 @@ export default {
 <i18n lang="json">
 {
   "en": {
-    "source": {
-      "wikidata": "source: wikidata <span class='text-serif'>W</span>/{id}"
-    }
+    "externalResources": "External resources",
+    "dictionary": "Historical Dictionary of Switzerland",
+    "viewMap": "View on map"
   }
 }
 </i18n>

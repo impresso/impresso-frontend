@@ -143,6 +143,7 @@ import SearchQuery from '@/models/SearchQuery'
 import { containsFilter } from '@/logic/filters'
 import type { Entity, FilterWithItems } from '@/models'
 import { FacetTypes } from '@/models'
+import { Routes } from '@/router/routes'
 import type { FilterContext } from 'impresso-jscommons'
 
 const monitor = useMonitorStore()
@@ -185,7 +186,9 @@ const applyCurrentSearchFilters = computed({
 const detailsUrl = computed<RouteLocationRaw | null>(() => {
   if (!monitor.item) return null
   const id = monitor.item.id
-  if (monitor.type === 'newspaper') return { name: 'newspaper', params: { newspaper_id: id } }
+  if (monitor.type === 'newspaper' || monitor.type === 'mediaSource') {
+    return { name: Routes.mediaSource.children.metadata.name, params: { media_source_id: id } }
+  }
   if (monitor.type === 'topic') return { name: 'topic', params: { topic_id: id } }
   if (monitor.type === 'person' || monitor.type === 'location') {
     return { name: 'entity', params: { entity_id: id } }

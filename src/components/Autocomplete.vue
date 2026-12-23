@@ -188,7 +188,7 @@ interface InitialSuggestion {
 
 interface Suggestion extends Record<string, any> {
   type: string
-  idx: number
+  idx?: number
   fake?: boolean
   h?: string
   item?: Record<string, any>
@@ -244,7 +244,9 @@ const showSuggestions = ref(false)
 const selectedIndex = ref(0)
 const recentSuggestions = ref<InitialSuggestion[]>([])
 const collectionSuggestions = ref<Suggestion[]>([])
-const suggestions = ref<Suggestion[]>([])
+const generalSuggestions = ref<Suggestion[]>([])
+const suggestions = computed(() => [...generalSuggestions.value, ...collectionSuggestions.value])
+let searchSequence = 0
 
 const autocomplete = ref<HTMLElement>()
 const input = ref<InstanceType<typeof SearchInput>>()
@@ -336,6 +338,10 @@ const searchModeIcon = computed(() => {
 
 // Methods
 const search = () => {
+  const sequence = ++searchSequence
+  generalSuggestions.value = []
+  collectionSuggestions.value = []
+  selectedIndex.value = 0
   if (props.searchMode !== 'keyword') {
     hideSuggestions()
     return
@@ -351,20 +357,21 @@ const search = () => {
     }))
   }
 
-  if (q.value.length > 1) {
-    autocompleteStore.search(q.value.trim()).then(res => {
-      suggestions.value = [...res, ...collectionSuggestions.value]
-    })
+  const query = q.value.trim()
+  if (query.length < 2) return
 
-    if (userStore.user) {
-      autocompleteStore.suggestCollections(q.value.trim()).then(res => {
-        collectionSuggestions.value = res
-        suggestions.value = [...res, ...suggestions.value]
-      })
-    }
-  } else {
-    suggestions.value = []
-    selectedIndex.value = 0
+  // Each source replaces only its own results, even when responses arrive out of order.
+  const isCurrent = () => sequence === searchSequence && query === q.value.trim()
+  autocompleteStore.search(query).then(res => {
+    if (isCurrent()) generalSuggestions.value = res
+  })
+
+  const user = userStore.user
+  // The collections service accepts terms of up to 200 characters.
+  if (user && query.length <= 200) {
+    autocompleteStore.suggestCollections(query).then(res => {
+      if (isCurrent() && userStore.user === user) collectionSuggestions.value = res
+    })
   }
 }
 
@@ -458,7 +465,7 @@ const submit = (payload?: SubmitPayload) => {
 }
 
 const select = (suggestion: Suggestion) => {
-  selectedIndex.value = suggestion.idx
+  selectedIndex.value = suggestion.idx ?? 0
 }
 
 const handleInputFocus = (e: FocusEvent) => {
@@ -670,6 +677,10 @@ defineExpose({ focus })
       "location": {
         "title": "Suggested Locations",
         "moreLikeThis": "More Locations ..."
+      },
+      "organisation": {
+        "title": "Suggested Organisations",
+        "moreLikeThis": "More Organisations ..."
       },
       "collection": {
         "title": "Suggested Collections",

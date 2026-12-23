@@ -132,7 +132,11 @@ const fetchFacet = async () => {
   if (!props.fetchItemsWhenVisible) return
 
   const fingerprint = stableStringify(queryPayload.value)
-  if (latestQueryFingerprint.value === fingerprint && status.value === 'success') return
+  if (latestQueryFingerprint.value === fingerprint && status.value === 'success') {
+    // Nothing to load, but the parent may have reset its copy of the state.
+    emit('update:state', timelineState.value)
+    return
+  }
 
   latestQueryFingerprint.value = fingerprint
   requestCounter.value += 1
