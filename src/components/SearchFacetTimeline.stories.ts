@@ -1,3 +1,5 @@
+import { http, HttpResponse } from 'msw'
+import { expect } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import SearchFacetTimeline from './SearchFacetTimeline.vue'
 import type { SearchFacetTimelineProps } from './SearchFacetTimeline.vue'
@@ -75,5 +77,58 @@ export const WithTooltip: Story = {
         </div>
       `
     }
+  }
+}
+
+export const PassageYears: Story = {
+  args: {
+    facetType: 'year',
+    searchIndex: 'tr_passages',
+    title: 'Number of text reuse passages per year'
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/search-facets/tr-passages', () =>
+          HttpResponse.json({
+            data: [
+              {
+                type: 'daterange',
+                buckets: [
+                  { value: '1917-01-01T00:00:00Z', count: 4 },
+                  { value: '1918-01-01T00:00:00Z', count: 42 }
+                ]
+              }
+            ]
+          })
+        )
+      ]
+    }
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('42')).toBeVisible()
+  }
+}
+
+export const EmptyPassageYears: Story = {
+  args: { ...PassageYears.args, listIsEmptyMessage: 'No timeline items to display' },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/search-facets/tr-passages', () =>
+          HttpResponse.json({
+            data: [
+              {
+                type: 'daterange',
+                buckets: [{ value: '1918-01-01T00:00:00Z', count: 0 }]
+              }
+            ]
+          })
+        )
+      ]
+    }
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('No timeline items to display')).toBeVisible()
   }
 }
