@@ -294,6 +294,10 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
 
 @media (max-width: 767.98px) {
   #faq-items table {
+    /* keep words whole and scroll a table that is still too wide */
+    display: block;
+    overflow-x: auto;
+    overflow-wrap: break-word;
     font-size: 0.875rem;
 
     th,

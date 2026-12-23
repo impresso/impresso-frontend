@@ -138,6 +138,10 @@ export const NarrowScreen: Story = {
     const table = await canvas.findByRole('table')
     const pane = table.closest('#faq-items')!.parentElement!
     await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth)
-    await expect(table.scrollWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth)
+    await expect(table.offsetWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth)
+    // Words stay whole: the year is on a single line.
+    const year = document.createRange()
+    year.selectNodeContents(canvas.getByRole('cell', { name: '1918' }))
+    await expect(year.getClientRects()).toHaveLength(1)
   }
 }
