@@ -5,13 +5,6 @@ const availabilityFilter = {
   filtered: 'Selected access categories'
 }
 
-// The API returns "Not an Image" as the label of the "not_image" class.
-const nonImageRegion = {
-  label: 'Non-image region',
-  description:
-    'A page region detected as an image during layout recognition, but classified as non-image content, such as enlarged lettering.'
-}
-
 export default {
   en: {
     connectivityStatus: {
@@ -29,14 +22,10 @@ export default {
       filters: 'no filter | 1 filter | {count} filters'
     },
     imageTypeDescriptions: {
-      not_image: nonImageRegion.description,
-      'Not an Image': nonImageRegion.description
+      'Non-image region':
+        'A page region detected as an image during layout recognition, but classified as non-image content, such as enlarged lettering.'
     },
     buckets: {
-      imageVisualContent: {
-        not_image: nonImageRegion.label,
-        'Not an Image': nonImageRegion.label
-      },
       type: {
         ad: 'advertisement',
         ar: 'article',
