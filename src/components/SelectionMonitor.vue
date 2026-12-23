@@ -57,7 +57,7 @@
 
             <EntityPreview
               class="mx-3 mb-2 text-muted"
-              v-else-if="['person', 'location', 'organisation', 'nag'].includes(monitor.type)"
+              v-else-if="isEntity || filterType === 'nag'"
               :item="monitor.item"
               :in-entity-panel="isEntity"
               @more="hide"
@@ -294,7 +294,6 @@ const rangeMonitorTypes = [
 
 const selectionMonitorStore = useSelectionMonitorStore()
 const monitor = selectionMonitorStore
-const isEntity = computed(() => ['person', 'location', 'organisation'].includes(monitor.type ?? ''))
 
 const total = ref(0)
 const timelineValues = ref<TimelineValue[]>([])
@@ -323,6 +322,7 @@ const filterType = computed(() => {
   const type = monitorType.value ?? ''
   return typeAliases[type] ?? type
 })
+const isEntity = computed(() => ['person', 'location', 'organisation'].includes(filterType.value))
 const monitorItem = computed(() => monitor.item as { id?: string; q?: string | string[] } | null)
 
 const editedMonitorItemAsFilter = ref<Filter | null>(null)

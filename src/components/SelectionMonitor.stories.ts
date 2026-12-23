@@ -35,7 +35,7 @@ function preview(type: string, id: keyof typeof records): StoryObj<typeof Select
       )
       await expect(canvas.queryByText(/Previewing:/i)).toBeNull()
       await expect(canvas.getAllByText(wikidata.labels.en)).toHaveLength(1)
-      if (type === 'location')
+      if (type.startsWith('location'))
         await expect(canvas.getByRole('link', { name: 'View on map' })).toHaveAttribute(
           'href',
           expect.stringContaining('mlon=8.231973')
@@ -77,3 +77,7 @@ function preview(type: string, id: keyof typeof records): StoryObj<typeof Select
 export const Person = preview('person', 'Q532343')
 export const Location = preview('location', 'Q39')
 export const Organisation = preview('organisation', 'Q30917')
+// Search results pass the plural names used in the content item's named entities
+export const PersonFromSearchResult = preview('persons', 'Q532343')
+export const LocationFromSearchResult = preview('locations', 'Q39')
+export const OrganisationFromSearchResult = preview('organisations', 'Q30917')
