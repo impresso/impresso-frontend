@@ -1,3 +1,5 @@
+import { accessHelp } from '.storybook/mockData/accessHelp'
+import { installHelpRouter } from '.storybook/mockData/textAnalysisHelp'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import ContentItemAccess from '@/components/ContentItemAccess.vue'
 import type { ContentItemAccessProps } from '@/components/ContentItemAccess.vue'
@@ -8,9 +10,11 @@ const meta: Meta<typeof ContentItemAccess> = {
   title: 'Components/ContentItemAccess',
   component: ContentItemAccess,
   tags: ['autodocs'],
+  parameters: { msw: { handlers: [accessHelp] } },
   render: args => {
     return {
       setup() {
+        installHelpRouter()
         const userStore = useUserStore()
         userStore
           .refreshUser()
@@ -37,6 +41,7 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: {
+    accessDimensions: ['explore', 'transcript', 'facsimile'],
     item: {
       id: 'article',
       type: 'ar',

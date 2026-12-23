@@ -72,7 +72,10 @@
             v-html="iframeCaption"
           ></div>
           <div>
-            <h5 class="my-3">{{ $t('labels.iFrameCode') }}</h5>
+            <div class="d-flex align-items-baseline gap-2">
+              <h5 class="my-3">{{ $t('labels.iFrameCode') }}</h5>
+              <InfoButton name="how-can-i-cite-impresso" teleport open-in-new-tab />
+            </div>
             <textarea
               ref="iframeCodeTextarea"
               readonly
@@ -217,6 +220,7 @@
 </template>
 
 <script setup lang="ts">
+import InfoButton from '@/components/base/InfoButton.vue'
 import Modal from 'impresso-ui-components/components/legacy/BModal.vue'
 import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'

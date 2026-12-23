@@ -1,3 +1,5 @@
+import { accessHelp } from '.storybook/mockData/accessHelp'
+import { installHelpRouter } from '.storybook/mockData/textAnalysisHelp'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import ChangePlanModal from '@/components/ChangePlanModal.vue'
 import { AvailablePlans, PlanLabels } from '@/constants'
@@ -9,9 +11,11 @@ const meta: Meta<typeof ChangePlanModal> = {
   title: 'Components/ChangePlanModal',
   component: ChangePlanModal,
   tags: ['autodocs'],
+  parameters: { msw: { handlers: { accessHelp } } },
   render: args => {
     return {
       setup() {
+        installHelpRouter()
         return { args }
       },
       components: { ChangePlanModal },
