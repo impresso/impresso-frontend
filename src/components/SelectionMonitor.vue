@@ -9,7 +9,11 @@
       respect-boundaries
       class="SelectionMonitor bg-light border border-dark rounded shadow pointer-events-auto"
       :data-testid="`selection-monitor-${monitor.type}-${monitor.scope}-${monitor.searchIndex}`"
-      :title="$t('selectionMonitorTitle', { type: $t(`tabs_${monitor.type}_${monitor.scope}`) })"
+      :title="
+        isEntity
+          ? $t(`tabs_${monitor.type}_${monitor.scope}`)
+          : $t('selectionMonitorTitle', { type: $t(`tabs_${monitor.type}_${monitor.scope}`) })
+      "
       handle-class="pl-3 d-flex justify-content-between align-items-center gap-2"
     >
       <template #header-actions>
@@ -55,6 +59,7 @@
               class="mx-3 mb-2 text-muted"
               v-else-if="['person', 'location', 'organisation', 'nag'].includes(monitor.type)"
               :item="monitor.item"
+              :in-entity-panel="isEntity"
               @more="hide"
             />
             <TopicPreview
@@ -62,6 +67,16 @@
               v-else-if="monitor.type === 'topic'"
               :item="monitor.item"
               @more="hide"
+            />
+            <div
+              v-if="isEntity && monitor.displayTimeline"
+              class="mx-3 mb-2 small"
+              v-html="
+                $t(statsLabelKey, {
+                  count: $n(total),
+                  searchIndex: $t('searchIndexes.' + monitor.searchIndex)
+                })
+              "
             />
             <!-- timeline -->
             <div v-if="monitor.displayTimeline" class="mx-2">
@@ -126,7 +141,7 @@
                   "
                 />
               </BFormCheckbox>
-              <section class="border-top pt-2 my-2">
+              <section v-if="!isEntity || !monitor.displayTimeline" class="border-top pt-2 my-2">
                 <Ellipsis :initialHeight="100">
                   <div>
                     <span
@@ -254,7 +269,7 @@ import Icon from './base/Icon.vue'
 import MediaSourcePreview from './mediaSource/MediaSourcePreview.vue'
 import TopicPreview from './topics/TopicPreview.vue'
 
-interface SelectionMonitorProps {
+export interface SelectionMonitorProps {
   /* This list of filters represent the current search filters */
   filters?: Filter[]
   startYear?: number
@@ -279,6 +294,7 @@ const rangeMonitorTypes = [
 
 const selectionMonitorStore = useSelectionMonitorStore()
 const monitor = selectionMonitorStore
+const isEntity = computed(() => ['person', 'location', 'organisation'].includes(monitor.type ?? ''))
 
 const total = ref(0)
 const timelineValues = ref<TimelineValue[]>([])
