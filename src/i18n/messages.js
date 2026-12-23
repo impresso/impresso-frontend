@@ -21,6 +21,10 @@ export default {
     counts: {
       filters: 'no filter | 1 filter | {count} filters'
     },
+    imageTypeDescriptions: {
+      'Non-image region':
+        'A page region detected as an image during layout recognition, but classified as non-image content, such as enlarged lettering.'
+    },
     buckets: {
       type: {
         ad: 'advertisement',
