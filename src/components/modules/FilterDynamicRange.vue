@@ -211,6 +211,9 @@ function getTooltipLabel(bucket: Bucket) {
   if (isNaN(bucket.upper) || isNaN(bucket.lower)) return ''
 
   if (props.isPercentage) {
+    if (bucket.lower === 100 && bucket.upper === 100) {
+      return proxy.$t(props.valueLabel, { val: proxy.$n(bucket.lower) })
+    }
     if (bucket.upper !== bucket.lower) {
       return proxy.$t(props.valuePercentageLabel, {
         upper: proxy.$n(bucket.upper),
@@ -344,9 +347,11 @@ watch(
           .map((bucket, i, arr) => {
             const bucketValueAsNumber =
               typeof bucket.value === 'number' ? bucket.value : parseInt(String(bucket.value), 10)
+            // The final bucket ends at the inclusive maximum from the stats query.
+            const next = arr[i + 1]
             return {
               lower: bucketValueAsNumber,
-              upper: Math.max((arr[i + 1]?.value as any as number) - 1, bucketValueAsNumber),
+              upper: next ? Math.max(Number(next.value) - 1, bucketValueAsNumber) : end.value,
               ...bucket
             }
           })
@@ -370,6 +375,7 @@ watch(
     "valueAsRange": "range: <span class='number'>{lower} - {upper}</span>",
     "textReuseClusterSizeValueLabel": "cluster size: <span class='number'>{val}</span> passages per cluster",
     "textReuseClusterSizeValueAsRangeLabel": "cluster size: <span class='number'>{lower} - {upper}</span>",
+    "textReuseClusterLexicalOverlapValueLabel": "<span class='number'>{val}%</span> lexical overlap",
     "textReuseClusterLexicalOverlapValuePercentageLabel": "<span class='number'>{lower}% - {upper}%</span> lexical overlap",
     "textReuseClusterDayDeltaValueLabel": "<span class='number'>{val}</span> days",
     "textReuseClusterDayDeltaValueAsRangeLabel": "<span class='number'>{lower} - {upper}</span> days"
