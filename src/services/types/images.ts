@@ -12,6 +12,7 @@ export interface FindQuery {
   offset?: number
   filters?: Filter[]
   order_by?: OrderByParam
+  include_embeddings?: boolean
 }
 
 export type ImageService = Pick<

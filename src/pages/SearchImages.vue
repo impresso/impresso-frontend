@@ -108,11 +108,28 @@
           <b-navbar-nav class="ml-auto pl-2 align-items-center" v-else>
             <label class="mr-1 mb-0 text-nowrap">{{ $t('label_order') }}</label>
             <b class="small-caps font-weight-bold">{{ $t('sort_by_similarity') }}</b>
+            <label class="ml-3 mr-1 mb-0 text-nowrap">{{ $t('label_similarity_model') }}</label>
+            <i-dropdown
+              v-model="similarityModel"
+              :options="similarityModelOptions"
+              size="sm"
+              variant="outline-primary"
+              class="pl-1"
+              right
+              data-testid="similarity-model"
+            />
           </b-navbar-nav>
         </b-navbar>
       </template>
 
       <div class="p-1 my-2">
+        <p
+          v-if="similarToImageId && !isLoading && paginationTotalRows === 0"
+          class="m-3"
+          role="status"
+        >
+          {{ $t('no_similar_images') }}
+        </p>
         <div class="card-group row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-3 row-cols-xxl-4">
           <div class="col mb-2" v-for="searchResult in searchResults" :key="searchResult.id">
             <ImageContentItem
@@ -171,6 +188,11 @@
     "similar_to_image": "Similar to this image",
     "label_order": "Order By",
     "sort_by_similarity": "Similarity",
+    "label_similarity_model": "Compare using",
+    "similarity_model_dinov2-1024": "Visual appearance (DINOv2)",
+    "similarity_model_openclip-768": "Image content (OpenCLIP)",
+    "similarity_model_siglip2-768": "Image content (SigLIP 2)",
+    "no_similar_images": "No similar images found. The selected method may not be available for this image.",
     "sort_date": "Date",
     "sort_asc": "ascending",
     "sort_desc": "descending"
@@ -195,6 +217,12 @@ import SearchInput from '@/components/modules/SearchInput.vue'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
 import { FacetsByContext, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import { buildEmptyFacets } from '@/logic/facets'
+import {
+  buildSimilarImagesFilter,
+  DefaultImageSimilarityModel,
+  ImageSimilarityModels,
+  toImageSimilarityModel
+} from '@/logic/imageSimilarity'
 import {
   images as imagesService,
   searchFacetsImages as searchFacetsImagesService
@@ -303,9 +331,26 @@ const similarToImageId = computed<string>({
   set(similarTo) {
     const qp: Record<string, unknown> = { p: 1, similarTo: null }
     if (similarTo && similarTo.length) qp.similarTo = similarTo
+    else qp.similarityModel = null
     new Navigation(proxy).updateQueryParametersWithHistory(qp)
   }
 })
+
+const similarityModel = computed<string>({
+  get() {
+    return toImageSimilarityModel(firstQueryValue(route.query.similarityModel, ''))
+  },
+  set(model) {
+    new Navigation(proxy).updateQueryParametersWithHistory({
+      p: 1,
+      similarityModel: model === DefaultImageSimilarityModel ? null : model
+    })
+  }
+})
+
+const similarityModelOptions = computed(() =>
+  ImageSimilarityModels.map(value => ({ value, text: proxy.$t(`similarity_model_${value}`) }))
+)
 
 const isFront = computed<boolean>({
   get() {
@@ -382,6 +427,7 @@ const paginationPerPage = computed<number>({
 const serviceQuery = computed(() => ({
   seed: seed.value,
   similarTo: similarToImageId.value,
+  similarityModel: toImageSimilarityModel(similarityModel.value),
   filters: availableFiltersWithItems.value,
   orderBy: orderBy.value,
   limit: paginationPerPage.value,
@@ -439,11 +485,24 @@ async function fetchSearchResults(page = paginationCurrentPage.value) {
     const serializedFilters = serializeFilters(q.filters)
     const query: Record<string, unknown> = {
       filters: serializedFilters,
-      order_by: q.orderBy,
       limit: q.limit,
       offset: (q.page - 1) * q.limit
     }
-    if (q.similarTo) query.similar_to_image_id = q.similarTo
+    // Without an explicit order the API sorts similar images by similarity.
+    if (!q.similarTo) query.order_by = q.orderBy
+    else if (q.similarityModel === DefaultImageSimilarityModel)
+      query.similar_to_image_id = q.similarTo
+    else {
+      const image = await imagesService.get(q.similarTo, { query: { include_embeddings: true } })
+      if (requestId !== latestRequestId) return
+      const filter = buildSimilarImagesFilter(image, q.similarityModel, q.limit)
+      if (filter == null) {
+        paginationTotalRows.value = 0
+        searchResults.value = []
+        return
+      }
+      query.filters = serializeFilters([...q.filters, filter])
+    }
 
     const [imagesRes, facetsRes] = await Promise.all([
       imagesService.find({ query }),
