@@ -1,3 +1,4 @@
+import { expect } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { http, HttpResponse } from 'msw'
@@ -414,4 +415,62 @@ export const MultipleBucketsPartiallyLoaded: Story = {
     collapsible: false,
     facet: new FacetModel(generateSimpleFacet(9, 29))
   }
+}
+
+const availabilityFacet = (
+  type: 'permissionExplore' | 'permissionGetTranscript' | 'permissionGetImage'
+): Facet => ({
+  type,
+  numBuckets: 3,
+  buckets: [
+    { value: '1', label: 'Basic User Plan', count: 43260695 },
+    { value: '0', label: 'Public Domain', count: 23621445 },
+    { value: '3', label: 'Academic User Plan', count: 22690303 }
+  ].map(({ value, label, count }) => ({
+    value,
+    count,
+    label,
+    item: { id: value, label, title: label }
+  }))
+})
+
+export const WebAppAvailability: Story = {
+  render: Default.render,
+  args: { facet: availabilityFacet('permissionExplore') }
+}
+
+const checkAvailability: Story['play'] = async ({ canvas, userEvent }) => {
+  const toggle = canvas.getByTestId('expand-collapse-button')
+  const hint = /Select each category you want to include/
+  await expect(canvas.queryByText(hint)).not.toBeInTheDocument()
+  await userEvent.click(toggle)
+  await expect(canvas.getByText(hint)).toBeVisible()
+
+  const [basic, , academic] = canvas.getAllByRole('checkbox')
+  await userEvent.click(academic)
+  await expect(canvas.getByText(/Only this category will be included/)).toBeVisible()
+  await userEvent.click(basic)
+  await expect(canvas.getByText(/any of the 2 selected categories/)).toBeVisible()
+  await userEvent.click(canvas.getByRole('button', { name: /apply/i }))
+  await expect(canvas.getByText('Selected access categories')).toBeVisible()
+  await userEvent.click(canvas.getByRole('button', { name: /reset/i }))
+  await expect(canvas.queryByText('Selected access categories')).not.toBeInTheDocument()
+}
+
+export const WebAppSelection: Story = {
+  render: Default.render,
+  args: { facet: availabilityFacet('permissionExplore'), collapsible: true },
+  play: checkAvailability
+}
+
+export const TranscriptSelection: Story = {
+  render: Default.render,
+  args: { facet: availabilityFacet('permissionGetTranscript'), collapsible: true },
+  play: checkAvailability
+}
+
+export const FacsimileSelection: Story = {
+  render: Default.render,
+  args: { facet: availabilityFacet('permissionGetImage'), collapsible: true },
+  play: checkAvailability
 }
