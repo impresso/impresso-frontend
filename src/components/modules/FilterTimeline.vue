@@ -56,7 +56,7 @@
           <div v-if="isPercentage">
             {{ $d(tooltipScope.tooltip.item.t, 'year') }}
             &middot;
-            <b>{{ $n(tooltipScope.tooltip.item.p) }}%</b>
+            <b>{{ $n(tooltipScope.tooltip.item.p ?? 0, 'percent') }}</b>
           </div>
           <div v-else>
             {{ $d(tooltipScope.tooltip.item.t, 'year') }}

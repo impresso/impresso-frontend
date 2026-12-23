@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, fireEvent, waitFor } from 'storybook/test'
+import { http, HttpResponse } from 'msw'
+import Year from '@/models/Year'
 import FilterTimeline from './FilterTimeline.vue'
 import FilterDaterange from '@/models/FilterDaterange'
 import Daterange from '@/models/Daterange'
@@ -61,15 +64,17 @@ export default meta
 
 type Story = StoryObj<typeof FilterTimeline>
 
+function annualValue(t: number, count: number, total?: number) {
+  const year = new Year({ y: String(t), refs: total == null ? {} : { c: total } })
+  return { t, value: year.id, count, w: count, w1: 0, p: year.normalize(count) }
+}
+
 // Generate sample timeline values
 const generateTimelineValues = (startYear: number, endYear: number) => {
   const values = []
   for (let year = startYear; year <= endYear; year++) {
-    values.push({
-      t: new Date(year, 0, 1),
-      w: Math.floor(Math.random() * 100) + 20, // count value
-      p: Math.floor(Math.random() * 10) // percentage value
-    })
+    const count = Math.floor(Math.random() * 100) + 20
+    values.push(annualValue(year, count, 200))
   }
   return values
 }
@@ -137,5 +142,58 @@ export const ImagesTimeline: Story = {
   args: {
     ...Default.args,
     groupBy: 'images'
+  }
+}
+
+export const AnnualPercentages: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(import.meta.env.VITE_FAQ_JSON_URL, () => HttpResponse.json({ en: { groups: [] } }))
+      ]
+    }
+  },
+  args: {
+    ...Default.args,
+    groupBy: 'contentItems',
+    startYear: 1910,
+    endYear: 1916,
+    minDate: new Date(1910, 0, 1),
+    maxDate: new Date(1916, 11, 31),
+    values: [
+      annualValue(1910, 0, 0),
+      annualValue(1911, 4, 4),
+      annualValue(1912, 2, 4),
+      annualValue(1913, 1, 4),
+      annualValue(1914, 1, 1000),
+      annualValue(1915, 0, 4),
+      annualValue(1916, 0)
+    ]
+  },
+  play: async ({ canvas, userEvent }) => {
+    const chart = canvas.getByTestId('timeline')
+    const plot = chart.querySelector('.context rect')!
+    const checkYear = async (year: number, expected: string) => {
+      const bounds = plot.getBoundingClientRect()
+      await fireEvent.mouseMove(plot, {
+        clientX: bounds.left + (bounds.width * (year - 1910)) / 6,
+        clientY: bounds.top + bounds.height / 2
+      })
+      await waitFor(() =>
+        expect(chart.querySelector('.Tooltip')).toHaveTextContent(year + ' · ' + expected)
+      )
+    }
+
+    await userEvent.click(canvas.getByText('%'))
+    await checkYear(1911, '100%')
+    await checkYear(1913, '25%')
+    await checkYear(1914, '0.1%')
+    await checkYear(1915, '0%')
+    await checkYear(1910, '0%')
+    await checkYear(1916, '0%')
+    await userEvent.click(canvas.getByText(/power scale/i))
+    await checkYear(1913, '25%')
+    await userEvent.click(canvas.getByText(/^sum$/i))
+    await checkYear(1911, '4 content items')
   }
 }
