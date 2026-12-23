@@ -98,18 +98,12 @@
               </h3>
               <p>{{ $t('summary.version') }}</p>
               <div>
-                <p v-for="line in versionLines" :key="line.nameKey" class="mb-1">
-                  <span
-                    v-html="
-                      $t('versionLine', {
-                        name: $t(line.nameKey),
-                        version: line.version,
-                        revision: line.revision,
-                        branch: line.branch
-                      })
-                    "
-                  />
-                </p>
+                <ImpressoVersionInfo
+                  v-if="impressoInfo"
+                  :frontend="impressoInfo.frontend"
+                  :middle-layer="impressoInfo.middleLayer"
+                  verbose
+                />
               </div>
             </div>
           </div>
@@ -124,14 +118,9 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
+import ImpressoVersionInfo from '@/components/ImpressoVersionInfo.vue'
 import { useFaqContent } from '@/composables/useFaqContent'
-
-// Types
-interface ApiVersion {
-  version: string
-  revision: string
-  branch: string
-}
+import type { ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 
 // Composables
 const route = useRoute()
@@ -150,31 +139,7 @@ function vResponsiveImages(container: HTMLElement) {
   }
 }
 
-// Helper functions
-const commitLink = (repo: string, revision: string): string =>
-  `<a href="https://github.com/impresso/${repo}/commit/${revision}" target="_blank">${revision}</a>`
-
-const versionLines = computed(() => {
-  const apiVersion = (window as any).impressoApiVersion as ApiVersion | undefined
-  return [
-    {
-      nameKey: 'webAppName',
-      version: import.meta.env.VITE_VERSION,
-      revision: commitLink('impresso-frontend', import.meta.env.VITE_GIT_REVISION),
-      branch: import.meta.env.VITE_GIT_BRANCH
-    },
-    ...(apiVersion
-      ? [
-          {
-            nameKey: 'apiName',
-            version: apiVersion.version,
-            revision: commitLink('impresso-middle-layer', apiVersion.revision),
-            branch: apiVersion.branch
-          }
-        ]
-      : [])
-  ]
-})
+const { impressoInfo }: ImpressoGlobalMetadata = window
 
 const activeLanguageCode = computed<string>(() => {
   return settingsStore.language_code
@@ -369,10 +334,7 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
     },
     "summary": {
       "version": "Version of the web application and API. Use this to report issues."
-    },
-    "webAppName": "Web App",
-    "apiName": "API",
-    "versionLine": "{name}: v{version}, revision {revision}, \"{branch}\" branch."
+    }
   }
 }
 </i18n>
