@@ -31,17 +31,11 @@
               variant="transparent"
               class="pb-1 small"
               show
-              v-if="currentFilters.length === 0 || ignoredFilters.length"
+              v-if="currentFilters.length === 0"
             >
-              <div v-if="currentFilters.length === 0">
-                {{ $t('applyCurrentSearchFiltersDisabled') }}
-              </div>
-              <span
-                v-if="ignoredFilters.length"
-                v-html="$t('numbers.ignoredFilters', ignoredFilters.length)"
-              >
-              </span>
+              {{ $t('applyCurrentSearchFiltersDisabled') }}
             </b-alert>
+            <InfoIgnoredFilters :ignored-filter-types="ignoredFilterTypes" />
             <SearchPills
               disable-reset
               v-if="applyCurrentSearchFilters"
@@ -175,6 +169,7 @@ import ArticleBase from '@/models/ArticleBase'
 import { computed, watch } from 'vue'
 import { ref } from 'vue'
 import SearchPills from './SearchPills.vue'
+import InfoIgnoredFilters from './base/InfoIgnoredFilters.vue'
 import { getFilterQuery } from '@/models/SearchQuery'
 import { contentItems as contentItemsService } from '@/services'
 import ContentItem from './modules/lists/ContentItem.vue'
@@ -195,6 +190,11 @@ const emit = defineEmits<{
   'change-page': [page: number]
   'filters-changed': [filters: Filter[]]
 }>()
+
+// one entry per type, also when several filters of a type are ignored
+const ignoredFilterTypes = computed(() => [
+  ...new Set(props.ignoredFilters.map(({ type }) => type))
+])
 
 const displayOnlyMatchingArticles = ref(false)
 const applyCurrentSearchFilters = ref(false)
@@ -238,7 +238,7 @@ const serviceQuery = computed<{
   }
   if (props.issue) {
     sq.filters.push({ type: 'issue', q: props.issue.id })
-  }  
+  }
   console.debug(
     '[IssueViewerPage] computed serviceQuery enabled:',
     sq.enabled,
@@ -336,7 +336,6 @@ watch(applyCurrentSearchFilters, v => {
     "table_of_contents": "Table of Contents",
     "actions.addCurrentSearch": "Add Current Search Filters",
     "applyCurrentSearchFiltersDisabled": "Apply current search filters is disabled because no filters are active.",
-    "numbers.ignoredFilters": "{n} ignored filter(s)",
     "label_filter_articles": "... search in current issue",
     "actions.loading": "Loading...",
     "numbers.articlesMatchingSearchFilters": "No content item found in this issue. | 1 content item  matching search filters in this issue. | {n} articles matching search filters in this issue.",
