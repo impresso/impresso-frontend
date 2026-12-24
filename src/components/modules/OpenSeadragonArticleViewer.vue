@@ -556,7 +556,6 @@ export default defineComponent({
 }
 
 div.overlay-page {
-  border: 10px solid color.adjust($clr-accent-secondary, $alpha: -0.5);
   box-shadow: 0 0 40px #0005;
   pointer-events: none;
 }
