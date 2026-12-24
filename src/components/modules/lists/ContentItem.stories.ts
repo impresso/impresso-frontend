@@ -3,6 +3,9 @@ import ContentItem from './ContentItem.vue'
 import { vueRouter } from 'storybook-vue3-router'
 import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
 import { Routes } from '@/router/routes'
+import { useUserStore } from '@/stores/user'
+import { http, HttpResponse } from 'msw'
+import { expect, waitFor } from 'storybook/test'
 
 export const MockContentItem: ContentItemType = {
   id: 'DTT-1968-09-04-a-i0190',
@@ -261,9 +264,8 @@ const meta: Meta<typeof ContentItem> = {
       },
       {
         name: Routes.collections.children.collection.name,
-        path: Routes.collections.children.collection.path,
-        redirect: '/collections/mock',
-        beforeEnter: () => true
+        path: `${Routes.collections.path}/${Routes.collections.children.collection.path}`,
+        component: { template: '<div />' }
       }
     ])
   ],
@@ -283,6 +285,18 @@ const meta: Meta<typeof ContentItem> = {
 
 export default meta
 type Story = StoryObj<typeof ContentItem>
+
+const collections = [
+  { id: 'coll1', title: 'titanic-no-film' },
+  { id: 'coll2', title: 'Krebs' }
+].map(collection => ({
+  ...collection,
+  description: '',
+  accessLevel: 'private' as const,
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-15T00:00:00Z',
+  totalItems: 25
+}))
 
 export const Default: Story = {
   args: {
@@ -378,5 +392,71 @@ export const WithManyPagesAndCompleteWithCollections: Story = {
     showType: true,
     showTopics: true,
     showSemanticEnrichments: true
+  }
+}
+
+export const WithCollections: Story = {
+  args: {
+    contentItem: {
+      ...MockContentItem,
+      semanticEnrichments: { ...MockContentItem.semanticEnrichments, collections }
+    } as ContentItemType,
+    showCollections: true,
+    showLink: true,
+    showSnippet: true,
+    showSemanticEnrichments: true
+  },
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole('link', { name: 'titanic-no-film' })
+    await expect(link).toHaveAttribute('href', expect.stringContaining('coll1'))
+    await expect(canvas.getByRole('link', { name: 'Krebs' })).toBeVisible()
+  }
+}
+
+export const SaveToCollection: Story = {
+  name: 'Updates The Collections After Saving',
+  args: {
+    ...WithCollections.args,
+    contentItem: {
+      ...MockContentItem,
+      semanticEnrichments: {
+        ...MockContentItem.semanticEnrichments,
+        collections: [collections[0]]
+      }
+    } as ContentItemType,
+    enableAddToCollection: true
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/collections', () =>
+          HttpResponse.json({
+            pagination: { total: 2, limit: 10, offset: 0 },
+            data: collections
+          })
+        ),
+        http.patch('/api/collections/:id/items', () => HttpResponse.json({}))
+      ]
+    }
+  },
+  render: args => ({
+    components: { ContentItem },
+    setup() {
+      useUserStore().userData = { username: 'researcher' } as any
+      return { args }
+    },
+    template: '<ContentItem v-bind="args" />'
+  }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /collection/i }))
+
+    await userEvent.click(await canvas.findByRole('heading', { name: 'Krebs' }))
+    await expect(await canvas.findByRole('link', { name: 'Krebs' })).toBeVisible()
+
+    await userEvent.click(canvas.getByRole('heading', { name: 'titanic-no-film' }))
+    await waitFor(() =>
+      expect(canvas.queryByRole('link', { name: 'titanic-no-film' })).not.toBeInTheDocument()
+    )
+    await expect(canvas.getByRole('link', { name: 'Krebs' })).toBeVisible()
   }
 }

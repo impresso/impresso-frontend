@@ -33,6 +33,7 @@
         :showContentItemAccess="props.showContentItemAccess"
         :showSemanticEnrichments="props.showSemanticEnrichments"
         :contentItemTopicClasses="props.contentItemTopicClasses"
+        @update:content-item="item => emit('update:contentItem', item)"
       ></ContentItemCommon>
 
       <slot name="actions"></slot>
@@ -60,6 +61,7 @@ const props = withDefaults(defineProps<ContentItemProps>(), {
 })
 const emit = defineEmits<{
   click: [item: ContentItem]
+  'update:contentItem': [item: ContentItem]
 }>()
 
 const isThumbnailAvailable = computed(() => {

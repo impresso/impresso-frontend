@@ -98,29 +98,7 @@
       ></li>
     </ul>
     <!-- collections -->
-    <div v-if="shouldShowCollections" class="d-flex flex-wrap align-items-center">
-      <div class="badge badge-light my-1 mr-1 very-small-caps">{{ $t('collections') }}</div>
-
-      <div
-        v-for="(collection, i) in contentItem.semanticEnrichments.collections"
-        v-bind:key="i"
-        class="m-1 font-size-inherit d-flex align-items-center pl-2 rounded ContentItemCommon__collectionBadge"
-      >
-        <router-link
-          v-bind:to="{ name: 'collection', params: { collection_id: collection.id } }"
-          title="View collection"
-          class="text-decoration-underline"
-        >
-          {{ collection.title }}
-        </router-link>
-        <button
-          class="btn btn-transparent pt-0 pb-1 px-1"
-          @click="emit('remove-collection', collection.id)"
-        >
-          <Icon name="cross" :scale="0.75" class="ml-1" />
-        </button>
-      </div>
-    </div>
+    <CollectionLinks v-if="props.showCollections" class="mt-1" :collections="collections" />
     <!-- named entities -->
     <div v-if="props.showSemanticEnrichments" class="mt-1 d-flex flex-wrap gap-2 mb-2">
       <div v-for="entityType in semanticEnrichmentTypes" :key="entityType">
@@ -190,7 +168,8 @@
         <ShareContentItemModalButton v-if="props.enableShare" :item="props.contentItem" />
         <AddToCollectionButton
           v-if="props.enableAddToCollection"
-          :content-item="props.contentItem"
+          :content-item="currentContentItem"
+          @change="onCollectionChange"
         />
       </div>
     </div>
@@ -202,7 +181,7 @@ import type {
   ContentItemSemanticEnrichments
 } from '@/models/generated/canonical/contentItem'
 import { Routes } from '@/router/routes'
-import { computed } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { RouteLocationRaw } from 'vue-router'
 import DataProviderLabel from '@/components/modules/lists/DataProviderLabel.vue'
 import Icon from '@/components/base/Icon.vue'
@@ -213,6 +192,8 @@ import InfoButton from '../base/InfoButton.vue'
 import ContentItemTopicItem from '../modules/lists/ContentItemTopicItem.vue'
 import Ellipsis from '../modules/Ellipsis.vue'
 import ItemSelector from '../modules/ItemSelector.vue'
+import { applyCollectionChange, type CollectionChange } from '@/logic/contentItemCollections'
+import CollectionLinks from './CollectionLinks.vue'
 import AddToCollectionButton from '@/components/contentItem/AddToCollectionButton.vue'
 import ContentItemOcrQuality from './ContentItemOcrQuality.vue'
 import ContentItemIdLabel from '../ContentItemIdLabel.vue'
@@ -253,8 +234,23 @@ const props = withDefaults(defineProps<ContentItemCommonProps>(), {
 })
 
 const emit = defineEmits<{
-  (e: 'remove-collection', id: ContentItemSemanticEnrichments['collections'][0]['id']): void
+  'update:contentItem': [contentItem: ContentItem]
 }>()
+
+// The item as it is after a change in the "Save to collection" menu, until the
+// parent provides a new one.
+const changedContentItem = shallowRef<ContentItem | null>(null)
+watch(
+  () => props.contentItem,
+  () => (changedContentItem.value = null)
+)
+const currentContentItem = computed(() => changedContentItem.value ?? props.contentItem)
+const collections = computed(() => currentContentItem.value.semanticEnrichments?.collections ?? [])
+
+function onCollectionChange(change: CollectionChange) {
+  changedContentItem.value = applyCollectionChange(currentContentItem.value, change)
+  emit('update:contentItem', changedContentItem.value)
+}
 
 const contentItemTitle = computed(() => {
   if (props.contentItem.text?.title?.length > 0) {
@@ -299,10 +295,6 @@ const shouldShowSnippet = computed(() => {
 
 const shouldShowMediaSource = computed(() => {
   return props.showMediaSource && !!props.contentItem.meta.mediaId
-})
-
-const shouldShowCollections = computed(() => {
-  return props.showCollections && !!props.contentItem.semanticEnrichments?.collections?.length
 })
 
 const shouldShowDate = computed(() => {
@@ -397,8 +389,7 @@ const formattedReadingTimeParams = computed<{
     "listeningTime": "Listening time: {minutes}m {seconds}s",
     "readingTime": "Reading time: {minutes}m ({tokens} tokens)",
     "longReadingTime": "Reading time: {hours}h ({tokens} tokens)",
-    "reducedReadingTime": "Reading time: < 1 min",
-    "collections": "Collections"
+    "reducedReadingTime": "Reading time: < 1 min"
   }
 }
 </i18n>
@@ -417,8 +408,5 @@ const formattedReadingTimeParams = computed<{
   font-weight: bold;
   background: var(--impresso-color-yellow);
   padding: 0 0.1rem;
-}
-.ContentItemCommon__collectionBadge {
-  background: var(--impresso-color-pastel-blue-alpha-50);
 }
 </style>
