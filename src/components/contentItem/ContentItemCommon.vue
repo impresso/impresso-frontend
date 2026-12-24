@@ -182,6 +182,10 @@
         <div v-if="props.showOcrQuality">
           <ContentItemOcrQuality :contentItem="props.contentItem" />
         </div>
+        <ContentItemSimilarityScore
+          v-if="props.showSimilarityScore"
+          :score="props.contentItem.relevanceScore"
+        />
       </div>
       <div
         v-if="props.enableAddToCollection || props.enableShare"
@@ -215,6 +219,7 @@ import Ellipsis from '../modules/Ellipsis.vue'
 import ItemSelector from '../modules/ItemSelector.vue'
 import AddToCollectionButton from '@/components/contentItem/AddToCollectionButton.vue'
 import ContentItemOcrQuality from './ContentItemOcrQuality.vue'
+import ContentItemSimilarityScore from './ContentItemSimilarityScore.vue'
 import ContentItemIdLabel from '../ContentItemIdLabel.vue'
 import ShareContentItemModalButton from '../ShareContentItemModalButton.vue'
 
@@ -235,6 +240,8 @@ export interface ContentItemCommonProps {
   showOcrQuality?: boolean
   showProvider?: boolean
   showSemanticEnrichments?: boolean
+  /** Only for results of a semantic search: other searches have an unbounded relevance score. */
+  showSimilarityScore?: boolean
   showSnippet?: boolean
   showSpecs?: boolean
   showType?: boolean

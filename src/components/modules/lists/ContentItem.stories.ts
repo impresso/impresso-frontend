@@ -3,6 +3,7 @@ import ContentItem from './ContentItem.vue'
 import { vueRouter } from 'storybook-vue3-router'
 import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
 import { Routes } from '@/router/routes'
+import { expect } from 'storybook/test'
 
 export const MockContentItem: ContentItemType = {
   id: 'DTT-1968-09-04-a-i0190',
@@ -378,5 +379,31 @@ export const WithManyPagesAndCompleteWithCollections: Story = {
     showType: true,
     showTopics: true,
     showSemanticEnrichments: true
+  }
+}
+
+export const SemanticSearchResult: Story = {
+  args: {
+    ...Default.args,
+    contentItem: { ...MockContentItem, relevanceScore: 0.87251 },
+    showMatches: false,
+    showOcrQuality: true,
+    showSimilarityScore: true
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('0.873')).toBeVisible()
+    await expect(canvas.getByText('93%')).toBeVisible()
+  }
+}
+
+export const KeywordSearchResult: Story = {
+  args: {
+    ...Default.args,
+    contentItem: { ...MockContentItem, relevanceScore: 123.4 },
+    showOcrQuality: true
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('93%')).toBeVisible()
+    await expect(canvas.queryByText('Similarity')).not.toBeInTheDocument()
   }
 }

@@ -108,6 +108,7 @@
                   showSpecs
                   showSnippet
                   showSemanticEnrichments
+                  showSimilarityScore
                 />
               </div>
             </div>
