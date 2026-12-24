@@ -1,5 +1,5 @@
 <template>
-  <div id="search-facets">
+  <div id="search-facets" ref="rootRef">
     <filter-timeline
       v-if="containsTimelineFacets"
       class="border-top mx-3 py-2 mb-2"
@@ -58,18 +58,29 @@
       count-label="numbers.contentItems"
     >
     </filter-range>
-    <FilterFacet
-      class="border-top py-2 mx-3"
-      v-for="(facet, index) in standardFacets"
-      :key="index"
-      :facet="facet"
-      :context-filters="filters"
-      :info-button-id="facetHelp[facet.type]"
-      :search-index="props.searchIndex"
-      :facet-filters="getFacetFilters(facet.type)"
-      @changed="filters => facetFiltersUpdated(facet.type, filters)"
-      collapsible
-    />
+    <!-- keyed by type, so that an open facet stays open when it moves -->
+    <template v-for="(facet, index) in orderedFacets" :key="facet.type">
+      <h3
+        v-if="pinnedCount > 0 && (index === 0 || index === pinnedCount)"
+        class="SearchFacets__heading border-top mx-3 mb-0 pt-2 small text-muted"
+      >
+        {{ $t(index === 0 ? 'pinnedFacets' : 'moreFacets') }}
+      </h3>
+      <FilterFacet
+        class="py-2 mx-3"
+        :class="{ 'border-top': pinnedCount === 0 || (index !== 0 && index !== pinnedCount) }"
+        :facet="facet"
+        :context-filters="filters"
+        :info-button-id="facetHelp[facet.type]"
+        :search-index="props.searchIndex"
+        :facet-filters="getFacetFilters(facet.type)"
+        :pinned="isPinned(facet)"
+        @changed="filters => facetFiltersUpdated(facet.type, filters)"
+        @toggle-pin="togglePin(facet.type)"
+        collapsible
+        pinnable
+      />
+    </template>
   </div>
 </template>
 
@@ -89,14 +100,17 @@ import {
   RangeFacetTypes,
   TimelineDisplayFacetTypes
 } from '@/logic/facets'
-import { computed, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import FilterDecimalRange from './modules/FilterDecimalRange.vue'
 import { State, useSelectionMonitorStore } from '@/stores/selectionMonitor'
+import { useSettingsStore } from '@/stores/settings'
 import { includes } from '@/util/fn.js'
 import { NumericContentItemsFacets } from '@/logic/filters.js'
 import { SearchIndex } from '@/services/types/index.js'
 
 const selectionMonitorStore = useSelectionMonitorStore()
+const settingsStore = useSettingsStore()
+const rootRef = ref<HTMLElement | null>(null)
 
 type DaterangeFilterItem = Entity & {
   start?: string | number | Date
@@ -145,6 +159,25 @@ const standardFacets = computed(() => {
     ({ type }) => !includes([...TimelineDisplayFacetTypes, ...NumericContentItemsFacets], type)
   )
 })
+
+const isPinned = ({ type }: Facet) => settingsStore.pinnedFacetTypes.includes(type)
+
+const pinnedCount = computed(() => standardFacets.value.filter(isPinned).length)
+
+/** Pinned facets first. Both groups keep the usual order. */
+const orderedFacets = computed(() => [
+  ...standardFacets.value.filter(isPinned),
+  ...standardFacets.value.filter(facet => !isPinned(facet))
+])
+
+async function togglePin(type: FacetType) {
+  settingsStore.togglePinnedFacetType(type)
+  await nextTick()
+  // moving a row can take the keyboard focus away from its button
+  rootRef.value
+    ?.querySelector<HTMLElement>(`[data-testid="facet-filter-${type}"] .filter-facet__pin`)
+    ?.focus({ preventScroll: true })
+}
 
 const rangeFacets = computed(() => {
   return props.facets.filter(({ type }) => includes(RangeFacetTypes, type))
@@ -328,7 +361,9 @@ function handleFacetFilterRangeClicked(filter: Filter) {
     "groupBy": {
       "articles": "articles",
       "images": "images"
-    }
+    },
+    "pinnedFacets": "Pinned",
+    "moreFacets": "More filters"
   }
 }
 </i18n>
