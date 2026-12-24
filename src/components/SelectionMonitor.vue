@@ -68,6 +68,18 @@
               :item="monitor.item"
               @more="hide"
             />
+            <div v-else-if="monitor.type === 'partner' && monitor.item?.id" class="mx-3 mb-2">
+              <router-link
+                class="btn btn-sm btn-outline-secondary"
+                :to="{
+                  name: Routes.dataProvider.children.overview.name,
+                  params: { provider_id: monitor.item.id }
+                }"
+                @click="hide"
+              >
+                {{ $t('exploreProvider') }}
+              </router-link>
+            </div>
             <div
               v-if="isEntity && monitor.displayTimeline"
               class="mx-3 mb-2 small"
@@ -263,6 +275,7 @@ import SelectionMonitorFilterRange from '@/components/SelectionMonitorFilterRang
 import TextReuseClusterMonitor from '@/components/TextReuseClusterMonitor.vue'
 import TextReusePassageItem from '@/components/modules/lists/TextReusePassageItem.vue'
 import type { TimelineValue } from '@/logic/facets'
+import { Routes } from '@/router/routes'
 import BFormCheckbox from './legacy/bootstrap/BFormCheckbox.vue'
 import Ellipsis from './modules/Ellipsis.vue'
 import Icon from './base/Icon.vue'
@@ -594,6 +607,7 @@ watch(
 <i18n lang="json">
 {
   "en": {
+    "exploreProvider": "Explore this provider ...",
     "labels": {
       "applyCurrentSearchFilters": "Toggle current search query"
     },

@@ -3,6 +3,7 @@
     <ListOfSearchFacetsStackedBars
       :facet-types="props.facetTypes"
       :filters="props.listFilters"
+      :list-is-empty-message="props.listIsEmptyMessage"
       items-class=""
       :default-click-action-disabled="true"
       @bar-item-click="onBarItemClick"
@@ -31,6 +32,8 @@ export interface ItemOverviewProps {
   /** Search filters that scope the overview's facets to the item. */
   listFilters?: Filter[]
   facetTypes?: FacetType[]
+  /** Shown when there is nothing to display in any of the facets. */
+  listIsEmptyMessage?: string
 }
 
 const props = withDefaults(defineProps<ItemOverviewProps>(), {

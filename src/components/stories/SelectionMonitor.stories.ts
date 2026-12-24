@@ -68,6 +68,11 @@ const meta: Meta<SelectionMonitorProps> = {
         name: 'entity',
         path: '/nothing',
         redirect: '/nothing'
+      },
+      {
+        name: 'dataProviderOverview',
+        path: '/provider/:provider_id',
+        component: { template: '<div />' }
       }
     ])
   ]
@@ -142,6 +147,10 @@ export const ProviderAlreadyInSearch: Story = {
       canvas.getByRole('heading', { name: 'National Library of Luxembourg (BNL)' })
     ).toBeVisible()
     await expect(canvas.getAllByRole('button', { name: /BNL/ })).toHaveLength(1)
+    await expect(canvas.getByRole('link', { name: /explore this provider/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/provider/BNL')
+    )
   }
 }
 
