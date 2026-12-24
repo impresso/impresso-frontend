@@ -22,6 +22,20 @@ export default {
       filters: 'no filter | 1 filter | {count} filters'
     },
     buckets: {
+      month: {
+        1: 'January',
+        2: 'February',
+        3: 'March',
+        4: 'April',
+        5: 'May',
+        6: 'June',
+        7: 'July',
+        8: 'August',
+        9: 'September',
+        10: 'October',
+        11: 'November',
+        12: 'December'
+      },
       type: {
         ad: 'advertisement',
         ar: 'article',
@@ -598,7 +612,11 @@ export default {
       month: {
         title: 'Month | Month | Months',
         optionsTitle: 'Month of publication',
-        optionsDescription: 'Number of Content Items per month'
+        optionsDescription: 'Number of Content Items per month',
+        context: {
+          include: 'published in the month of',
+          exclude: '<b>NOT</b> published in the month of'
+        }
       },
       newspaper: {
         title: 'Newspaper | Newspaper | Newspapers',
