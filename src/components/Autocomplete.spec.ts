@@ -97,3 +97,31 @@ describe('collection suggestions', () => {
     wrapper.unmount()
   })
 })
+
+describe('"More ..." rows', () => {
+  const suggest = async (type: string) => {
+    const { wrapper } = setup()
+    collections.find.mockResolvedValue({ data: [] })
+    suggestions.find.mockResolvedValue({ data: [{ type, item: { id: '1', name: 'A' }, h: 'A' }] })
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', ' express ')
+    await flushPromises()
+    return wrapper
+  }
+
+  it.each([
+    ['newspaper', 'mediaSource'],
+    ['topic', 'topic']
+  ])('opens the explorer for %s with the typed text', async (type, initialType) => {
+    const wrapper = await suggest(type)
+    await wrapper.get(`[title="label.${type}.moreLikeThis"]`).trigger('click')
+    expect(wrapper.emitted('openExplorer')).toEqual([[{ initialQ: 'express', initialType }]])
+    wrapper.unmount()
+  })
+
+  it.each(['mention', 'newsagency', 'radiostation'])('has no row for %s', async type => {
+    const wrapper = await suggest(type)
+    expect(wrapper.text()).toContain(`label.${type}.title`)
+    expect(wrapper.find('[title$="moreLikeThis"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

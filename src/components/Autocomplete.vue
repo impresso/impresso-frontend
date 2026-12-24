@@ -180,6 +180,9 @@ const suggestionToFilterType: Record<string, FacetType> = {
   radiostation: 'entity'
 }
 
+// Suggestion types that the filter explorer cannot list: no "More ..." row.
+const typesWithoutExplorer: string[] = ['mention', 'newsagency', 'radiostation']
+
 interface InitialSuggestion {
   type: string
   h?: string
@@ -292,7 +295,7 @@ const suggestionData = computed(() => {
         }
       })
 
-      if (type !== 'mention') {
+      if (!typesWithoutExplorer.includes(type)) {
         idx += 1
         index[type].push({
           type,
@@ -320,12 +323,6 @@ const suggestionTypes = computed(() => {
   return AVAILABLE_TYPES.filter(type => !!suggestionIndex.value[type])
 })
 
-const suggestionType = computed<FacetType>(() => {
-  if (!selectableSuggestions.value[selectedIndex.value]) {
-    return 'string' as FacetType
-  }
-  return (selectableSuggestions.value[selectedIndex.value].type || 'string') as FacetType
-})
 const searchModeIcon = computed(() => {
   const icons = {
     keyword: 'search',
@@ -428,8 +425,8 @@ const submit = (payload?: SubmitPayload) => {
 
   if (fake) {
     emit('openExplorer', {
-      initialQ: q.value,
-      initialType: suggestionType.value
+      initialQ: q.value.trim(),
+      initialType: suggestionToFilterType[type as string] ?? (type as FacetType)
     })
     q.value = ''
   } else if (['string', 'title', 'mention'].includes(type || '')) {
@@ -610,11 +607,13 @@ defineExpose({ focus })
   color: #ffffff;
 }
 
+.bg-dark.Autocomplete > .d-flex > button,
 .bg-dark.Autocomplete .input-group-append button {
   border-color: var(--impresso-color-white-alpha-50, #ffffff) !important;
   color: var(--impresso-color-white-alpha-50, #ffffff);
   background-color: transparent;
 }
+.bg-dark.Autocomplete > .d-flex > button:hover,
 .bg-dark.Autocomplete .input-group-append button:hover {
   border-color: var(--impresso-color-yellow, #fef08a) !important;
   color: var(--impresso-color-yellow, #fef08a);
