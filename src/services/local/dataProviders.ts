@@ -1,5 +1,15 @@
 import { ImpressoDataProvider, ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 
+type DataProviderItem = { id?: string | number; name?: string; title?: string }
+
+/**
+ * The name to display for a data provider. Depending on where the item comes from,
+ * it has a `name`, a `title` or only an id: use this function wherever a provider
+ * is shown, so that its name is the same everywhere.
+ */
+export const getDataProviderLabel = ({ id, name, title }: DataProviderItem): string =>
+  new DataProvidersService().getDataProviderNameById(String(id)) || title || name || String(id)
+
 export class DataProvidersService {
   /**
    * Return data provider name by its id.

@@ -115,12 +115,6 @@ export default {
 
         BNF: 'Bibliothèque nationale de France',
         SFA: 'Swiss Federal Archives'
-      },
-      partner: {
-        SNL: 'Swiss National Library',
-        BNL: 'Luxembourg National Library',
-        NZZ: 'NZZ',
-        Migros: 'Migros'
       }
     },
     op: {

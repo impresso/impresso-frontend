@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
 import type { FilterWithItems } from '@/models'
 import SearchPills from './SearchPills.vue'
 import type { PillItem, SearchPillsProps } from './SearchPills.vue'
@@ -43,6 +44,27 @@ export const Default: Story = {
       }
     ]
   } as StoryProps
+}
+
+/** Providers have a full name, also those the interface has no translation for. */
+export const ProviderFilter: Story = {
+  args: {
+    filters: [
+      {
+        type: 'partner',
+        q: ['BNL', 'BCUL'],
+        items: [
+          { id: 'BNL', title: 'National Library of Luxembourg (BNL)' },
+          { id: 'BCUL', title: 'Cantonal and University Library of Lausanne (BCUL)' }
+        ]
+      }
+    ]
+  } as StoryProps,
+  play: async ({ canvas }) => {
+    const [pill] = canvas.getAllByText(/National Library of Luxembourg \(BNL\)/)
+    await expect(pill).toBeVisible()
+    await expect(pill).toHaveTextContent('Cantonal and University Library of Lausanne (BCUL)')
+  }
 }
 
 export const PageFilter: Story = {

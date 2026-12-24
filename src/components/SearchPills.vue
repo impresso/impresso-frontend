@@ -189,6 +189,7 @@ import { NumericRangeFacets, RangeFacets } from '@/logic/facets'
 import { labelByItems, labelByQs } from '@/components/SearchPills.logic'
 import type { LabelByItemsResult, LabelByQsResult } from '@/components/SearchPills.logic'
 import FilterFactory from '@/models/FilterFactory'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 import type { Entity, FilterWithItems, FacetType } from '@/models'
 import { computed, ref, toRefs } from 'vue'
 import Icon from './base/Icon.vue'
@@ -198,6 +199,7 @@ import FilterMonitorPermission from './modules/FilterMonitorPermission.vue'
 
 export type PillItem = Entity & {
   name?: string
+  title?: string
   htmlExcerpt?: string
   start?: string | number | Date
   end?: string | number | Date
@@ -371,6 +373,17 @@ const getItemLabel = (filter: FilterWithItems<PillItem>): ItemLabelResult | null
     }
   }
 
+  if (filter.type === 'partner') {
+    return {
+      ...labelByItems({
+        items: filter.items?.map(item => ({ name: getDataProviderLabel(item) })),
+        max: 2,
+        op: filter.op
+      }),
+      classNames: []
+    }
+  }
+
   if (
     [
       'language',
@@ -379,7 +392,6 @@ const getItemLabel = (filter: FilterWithItems<PillItem>): ItemLabelResult | null
       'copyright',
       'copyright',
       'dataDomain',
-      'partner',
       'sourceType',
       'sourceMedium',
       'mention'
