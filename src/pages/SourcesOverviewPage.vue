@@ -3,7 +3,8 @@ import Ellipsis from '@/components/modules/Ellipsis.vue'
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 import SourcesOverviewTimeline, {
-  TooltipPosition
+  type TimelineViewport,
+  type TooltipPosition
 } from '@/components/sourcesOverview/SourcesOverviewTimeline.vue'
 import { buildEmptyFacets, SearchDecimalFacetTypes, SearchDynamicFacetTypes } from '@/logic/facets'
 import { serializeFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
@@ -119,7 +120,7 @@ const minimumGap = ref<number>(visualisationSettingsDefaults.minimumGap)
 const minimumVerticalGap = ref<number>(visualisationSettingsDefaults.minimumVerticalGap)
 const minimumVerticalHeight = ref<number>(visualisationSettingsDefaults.minimumVerticalHeight)
 const withPowerScale = ref(visualisationSettingsDefaults.withPowerScale)
-const tooltipPosition = ref<TooltipPosition | null>(null)
+const timelineViewport = ref<TimelineViewport | null>(null)
 const selectedIdx = ref<number | null>(null)
 const timelineRef = ref<InstanceType<typeof SourcesOverviewTimeline>>()
 const mediaType = ref<MediaType>('radio_broadcast')
@@ -133,9 +134,10 @@ const resetVisualisationSettings = () => {
   withPowerScale.value = visualisationSettingsDefaults.withPowerScale
 }
 
-const handleTooltipMove = (pos: TooltipPosition) => {
-  tooltipPosition.value = pos
-}
+const isNavigatorReduced = computed({
+  get: () => settingsStore.sourcesOverviewNavigatorReduced,
+  set: (reduced: boolean) => settingsStore.setSourcesOverviewNavigatorReduced(reduced)
+})
 const selectionMonitorStore = useSelectionMonitorStore()
 
 const handleTooltipClick = (pos: TooltipPosition) => {
@@ -152,8 +154,8 @@ const handleTooltipClick = (pos: TooltipPosition) => {
   }
 }
 
-const handleScrollUpdate = (updated: TooltipPosition) => {
-  tooltipPosition.value = updated
+const handleScrollUpdate = (updated: TimelineViewport) => {
+  timelineViewport.value = updated
   timelineRef.value?.scrollTo(updated.scrollLeft, updated.scrollTop)
 }
 
@@ -544,15 +546,16 @@ onMounted(() => {
         :minimumVerticalGap="minimumVerticalGap"
         :minimumVerticalHeight="minimumVerticalHeight"
         :scaleExponent="withPowerScale ? 4 : 1"
-        @tooltip-move="handleTooltipMove"
+        @viewport-change="timelineViewport = $event"
         @tooltip-click="handleTooltipClick"
         :selected-idx="selectedIdx"
       />
       <div class="position-absolute top-0 right-0 left-0 bottom-0 pointer-events-none">
         <SourceOverviewNavigator
           @update:tooltipPosition="handleScrollUpdate"
-          :tooltip-position="tooltipPosition"
-          :z-index="1040"
+          :tooltip-position="dataValues.length ? timelineViewport : null"
+          v-model:reduced="isNavigatorReduced"
+          :z-index="900"
         >
           <footer class="m-2">
             <button

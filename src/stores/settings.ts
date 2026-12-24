@@ -16,6 +16,8 @@ export interface State {
    *
    */
   showGettingStartedInSourcesOverview: boolean
+  /** If true, the Navigator of the Corpus overview opens reduced. */
+  sourcesOverviewNavigatorReduced: boolean
 }
 
 export const useSettingsStore = defineStore('settings', {
@@ -26,7 +28,8 @@ export const useSettingsStore = defineStore('settings', {
     cookiesAccepted: false,
     searchDisplayStyle: 'list',
     showExtendedDatalabCode: true,
-    showGettingStartedInSourcesOverview: true
+    showGettingStartedInSourcesOverview: true,
+    sourcesOverviewNavigatorReduced: false
   }),
   getters: {
     lastNotificationDateAsDate(state) {
@@ -54,6 +57,9 @@ export const useSettingsStore = defineStore('settings', {
     },
     setShowGettingStartedInSourcesOverview(show: boolean) {
       this.showGettingStartedInSourcesOverview = show
+    },
+    setSourcesOverviewNavigatorReduced(reduced: boolean) {
+      this.sourcesOverviewNavigatorReduced = reduced
     }
   },
   persist: {
@@ -65,7 +71,8 @@ export const useSettingsStore = defineStore('settings', {
       'language_code',
       'searchDisplayStyle',
       'showExtendedDatalabCode',
-      'showGettingStartedInSourcesOverview'
+      'showGettingStartedInSourcesOverview',
+      'sourcesOverviewNavigatorReduced'
     ]
   }
 })

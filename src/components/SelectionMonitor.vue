@@ -7,6 +7,7 @@
     <ModalDraggable
       center-on-mount
       respect-boundaries
+      show-drag-hint
       class="SelectionMonitor bg-light border border-dark rounded shadow pointer-events-auto"
       :data-testid="`selection-monitor-${monitor.type}-${monitor.scope}-${monitor.searchIndex}`"
       :title="
@@ -17,7 +18,6 @@
       handle-class="pl-3 d-flex justify-content-between align-items-center gap-2"
     >
       <template #header-actions>
-        <Icon name="dots" :scale="0.3" :stroke-width="8" class="m-1" color="black" />
         <button
           class="btn btn-transparent text-dark"
           type="button"
