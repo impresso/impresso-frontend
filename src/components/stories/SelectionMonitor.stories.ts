@@ -51,14 +51,15 @@ const meta: Meta<SelectionMonitorProps> = {
       watch: {
         args: {
           handler: function (value) {
-            const { startYear, endYear, ...args } = value
+            const { startYear, endYear, filters, ...args } = value
             selectionMonitor.show(args)
           },
           deep: true,
           immediate: true
         }
       },
-      template: '<SelectionMonitor :startYear="args.startYear" :endYear="args.endYear"/>'
+      template:
+        '<SelectionMonitor :filters="args.filters" :startYear="args.startYear" :endYear="args.endYear"/>'
     }
   },
   decorators: [
@@ -95,6 +96,52 @@ export const Default: Story = {
     displayTimeline: true,
     displayActionButtons: true,
     displayCurrentSearchFilters: false
+  }
+}
+
+/** The provider is in the current search too: it is named in full and listed only once. */
+export const ProviderAlreadyInSearch: Story = {
+  args: {
+    type: 'partner',
+    item: { id: 'BNL', title: 'National Library of Luxembourg (BNL)' },
+    filters: [
+      {
+        type: 'partner',
+        q: 'BNL',
+        context: 'include',
+        items: [{ id: 'BNL', title: 'National Library of Luxembourg (BNL)' }]
+      } as Filter
+    ],
+    applyCurrentSearchFilters: true,
+    displayCurrentSearchFilters: true
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/search-facets/search', () =>
+          HttpResponse.json({
+            data: [
+              {
+                type: 'year',
+                numBuckets: 2,
+                buckets: [
+                  { value: '1910', count: 40, item: { y: 1910 } },
+                  { value: '1911', count: 2, item: { y: 1911 } }
+                ]
+              }
+            ]
+          })
+        ),
+        http.get('/api/filters-items', () => HttpResponse.json({ filtersWithItems: [] }))
+      ]
+    }
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('42')).toBeVisible()
+    await expect(
+      canvas.getByRole('heading', { name: 'National Library of Luxembourg (BNL)' })
+    ).toBeVisible()
+    await expect(canvas.getAllByRole('button', { name: /BNL/ })).toHaveLength(1)
   }
 }
 

@@ -79,14 +79,12 @@
           </span>
           <span v-else>{{ item.id }}</span>
         </template>
+        <span v-else-if="filter.type === 'partner'">{{ getDataProviderLabel(item) }}</span>
         <span
           v-else-if="
-            [
-              'partner',
-              'permissionExplore',
-              'permissionGetTranscript',
-              'permissionGetImage'
-            ].includes(filter.type)
+            ['permissionExplore', 'permissionGetTranscript', 'permissionGetImage'].includes(
+              filter.type
+            )
           "
           >{{ item.title }}</span
         >
@@ -113,6 +111,7 @@ import type { Entity, FilterWithItems } from '@/models'
 import { isEntityWithDateRange } from '@/models/typeGuards'
 import { RouterLink } from 'vue-router'
 import { Routes } from '@/router/routes'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 import { NumericRangeFacets } from '@/logic/facets'
 import { includes } from '@/util/fn.js'
 
