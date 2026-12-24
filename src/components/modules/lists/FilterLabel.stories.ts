@@ -68,3 +68,9 @@ export const WithManyItems: Story = {
     limitNumberOfFilterItems: 5
   } as FilterAsLabelProps
 }
+
+export const MonthFilter: Story = {
+  args: {
+    filter: { context: 'include', op: 'OR', type: 'month', q: ['12', '3'] }
+  } as FilterAsLabelProps
+}

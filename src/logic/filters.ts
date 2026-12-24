@@ -177,6 +177,7 @@ const TextSearchFilters = [
   'title', // do we use it?
   'page', // should become a facet
   'year',
+  'month',
   'mention',
   'entity',
   'textReuseCluster', // ??
