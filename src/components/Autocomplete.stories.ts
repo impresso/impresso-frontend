@@ -255,3 +255,43 @@ export const MonthSuggestions: Story = {
     await expect(canvas.getByText('March')).toBeVisible()
   }
 }
+
+const dateSuggestion = (q: string, daterange: string): Story => ({
+  args: defaultArgs,
+  parameters: {
+    msw: {
+      handlers: [
+        textAnalysisHelp,
+        http.get('/api/suggestions', ({ request }) => {
+          const isComplete = new URL(request.url).searchParams.get('q') === q
+          return HttpResponse.json({
+            data: isComplete ? [{ type: 'daterange', context: 'include', text: q, daterange }] : []
+          })
+        })
+      ]
+    }
+  }
+})
+
+export const DateSuggestion: Story = {
+  ...dateSuggestion('March 1910', '1910-03-01T00:00:00Z TO 1910-03-31T23:59:59Z'),
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(canvas.getByTestId('autocomplete-input'), 'March 1910')
+    await expect(await canvas.findByText('Filter by date of publication')).toBeVisible()
+    await userEvent.click(canvas.getByText('Mar 1, 1910 – Mar 31, 1910'))
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'daterange',
+        q: ['1910-03-01T00:00:00Z TO 1910-03-31T23:59:59Z']
+      })
+    )
+  }
+}
+
+export const SingleDaySuggestion: Story = {
+  ...dateSuggestion('5 March 1910', '1910-03-05T00:00:00Z TO 1910-03-05T23:59:59Z'),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByTestId('autocomplete-input'), '5 March 1910')
+    await expect(await canvas.findByText('Mar 5, 1910')).toBeVisible()
+  }
+}

@@ -123,8 +123,11 @@
                   v-html="s.h"
                 />
                 <span v-if="type === 'month'">{{ $t(`buckets.month.${s.item?.id}`) }}</span>
-                <span v-if="s.type === 'daterange'">
-                  {{ $d(s.daterange?.start, 'short') }} - {{ $d(s.daterange?.end, 'short') }}
+                <span v-if="type === 'daterange' && s.daterange">
+                  {{ $d(s.daterange.start, 'compactUtc') }}
+                  <template v-if="!isSingleDay(s.daterange)">
+                    – {{ $d(s.daterange.end, 'compactUtc') }}
+                  </template>
                 </span>
               </div>
             </div>
@@ -141,6 +144,7 @@ import FilterFactory from '@/models/FilterFactory'
 import { useAutocompleteStore } from '@/stores/autocomplete'
 import { useUserStore } from '@/stores/user'
 import { findMonths } from '@/logic/months'
+import type Daterange from '@/models/Daterange'
 import type { FacetType, Filter } from '@/models'
 import { useClickOutside } from '@/composables/useClickOutside'
 import InfoButton from './base/InfoButton.vue'
@@ -151,6 +155,7 @@ import type { SearchMode } from './SearchModeSwitch.vue'
 
 const AVAILABLE_TYPES = [
   'month',
+  'daterange',
   'newspaper',
   'topic',
   'location',
@@ -163,11 +168,12 @@ const AVAILABLE_TYPES = [
 ] as const
 
 // Suggestion types without a "more like this" row that opens the explorer.
-const TypesWithoutExplorer: string[] = ['month', 'mention']
+const TypesWithoutExplorer: string[] = ['month', 'daterange', 'mention']
 
 // Maps suggestion types to corresponding Icon component names
 const typeIconMap: Record<string, string> = {
   month: 'month',
+  daterange: 'daterange',
   newspaper: 'newspaper',
   topic: 'label',
   location: 'position',
@@ -199,14 +205,12 @@ interface Suggestion extends Record<string, any> {
   fake?: boolean
   h?: string
   item?: Record<string, any>
-  daterange?: {
-    start: Date
-    end: Date
-  }
+  daterange?: Daterange
 }
 
 interface SubmitPayload {
   type?: string
+  daterange?: Daterange
   item?: Record<string, any>
   q?: string
   fake?: boolean
@@ -438,7 +442,7 @@ const submitStaticSuggestion = (suggestion: Suggestion) => {
 const submit = (payload?: SubmitPayload) => {
   if (!payload) return
 
-  const { type, item = {}, q: queryStr, fake = false } = payload
+  const { type, daterange, item = daterange ?? {}, q: queryStr, fake = false } = payload
 
   if (fake) {
     emit('openExplorer', {
@@ -477,6 +481,9 @@ const submit = (payload?: SubmitPayload) => {
 
   hideSuggestions()
 }
+
+const isSingleDay = ({ start, end }: Daterange) =>
+  start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10)
 
 const select = (suggestion: Suggestion) => {
   selectedIndex.value = suggestion.idx ?? 0
