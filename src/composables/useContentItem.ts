@@ -7,20 +7,29 @@ export type ContentItemServiceResponse = {
   status: 'idle' | 'loading' | 'success' | 'error' | 'notfound'
 }
 
+/**
+ * Loads a content item. Only the latest request updates the state, so a slow
+ * response cannot replace the content item of a newer request.
+ */
 export function useContentItem() {
   const serviceResponse = ref<ContentItemServiceResponse>({
     status: 'idle',
     data: null
   })
 
+  let latestRequest = 0
+
   const fetchContentItem = async (id: string) => {
+    const request = ++latestRequest
     console.debug(`[composables/useContentItem] Fetching content item with id: ${id}`)
     try {
       serviceResponse.value.status = 'loading'
       const response = await contentItemsService.get(id)
+      if (request !== latestRequest) return
       serviceResponse.value.data = response
       serviceResponse.value.status = response == null ? 'notfound' : 'success'
     } catch (e) {
+      if (request !== latestRequest) return
       serviceResponse.value.status = 'error'
       serviceResponse.value.data = null
       throw e

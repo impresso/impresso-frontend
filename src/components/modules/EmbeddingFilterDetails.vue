@@ -1,8 +1,9 @@
 <template>
   <div class="EmbeddingFilterDetails small">
     <div v-if="description.contentItemId" class="bg-white rounded border shadow-sm p-2">
+      <p v-if="isLoading" class="text-muted mb-1">{{ $t('loading') }}</p>
       <ContentItemCommon
-        v-if="contentItem"
+        v-else-if="contentItem"
         :contentItem="contentItem"
         showTitle
         showLink
@@ -11,7 +12,6 @@
         showMeta
         data-testid="embedding-content-item"
       />
-      <p v-else-if="isLoading" class="text-muted mb-1">{{ $t('loading') }}</p>
       <RouterLink
         v-else
         :to="{
@@ -65,11 +65,10 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import ContentItemCommon from '@/components/contentItem/ContentItemCommon.vue'
 import ContentItemIdLabel from '@/components/ContentItemIdLabel.vue'
+import { useContentItem } from '@/composables/useContentItem'
 import { describeEmbeddingFilter } from '@/logic/embeddingFilter'
 import type { Filter } from '@/models'
-import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import { Routes } from '@/router/routes'
-import { contentItems } from '@/services'
 
 /** Shows what an `embedding` filter is based on: a content item, a text, or only a vector. */
 export interface EmbeddingFilterDetailsProps {
@@ -80,34 +79,22 @@ const props = defineProps<EmbeddingFilterDetailsProps>()
 
 const description = computed(() => describeEmbeddingFilter(props.filter))
 
-const contentItem = ref<ContentItem | null>(null)
-const isLoading = ref(false)
+const { contentItem, isLoading, fetchContentItem } = useContentItem()
 const isVectorVisible = ref(false)
 const copyState = ref<'copyVector' | 'copied' | 'copyFailed'>('copyVector')
 let copyTimeout: ReturnType<typeof setTimeout> | undefined
 
-watch(
-  () => description.value.contentItemId,
-  async (id, _previousId, onCleanup) => {
-    let isStale = false
-    onCleanup(() => (isStale = true))
+const loadContentItem = async (id?: string) => {
+  if (id == null) return
+  try {
+    await fetchContentItem(id)
+  } catch (error) {
+    // The link to the content item is shown instead.
+    console.warn(`Could not load the content item "${id}" of the embedding filter:`, error)
+  }
+}
 
-    contentItem.value = null
-    isLoading.value = id != null
-    if (id == null) return
-
-    try {
-      const result = (await contentItems.get(id)) as ContentItem
-      if (!isStale) contentItem.value = result
-    } catch (error) {
-      // The link to the content item is shown instead.
-      console.warn(`Could not load the content item "${id}" of the embedding filter:`, error)
-    } finally {
-      if (!isStale) isLoading.value = false
-    }
-  },
-  { immediate: true }
-)
+watch(() => description.value.contentItemId, loadContentItem, { immediate: true })
 
 const copyVector = async () => {
   try {
