@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SelectionMonitor from '@/components/SelectionMonitor.vue'
@@ -18,6 +18,7 @@ const global = {
   stubs: {
     ModalDraggable: { template: '<div><slot name="header-actions" /><slot /></div>' },
     ItemLabel: true,
+    RouterLink: RouterLinkStub,
     EntityPreview: true,
     MediaSourcePreview: true,
     TopicPreview: true,
@@ -82,6 +83,20 @@ describe('SelectionMonitor search actions', () => {
       expect(wrapper.emitted('change')?.[0]?.[0]).toEqual([inSearch])
     }
   )
+
+  it('links a provider to its page and closes when the link is followed', async () => {
+    const store = useSelectionMonitorStore()
+    store.show({ type: 'partner', item: { id: 'BNL' } })
+    const wrapper = mount(SelectionMonitor, { global })
+
+    const link = wrapper.getComponent(RouterLinkStub)
+    expect(link.props('to')).toEqual({
+      name: 'dataProviderOverview',
+      params: { provider_id: 'BNL' }
+    })
+    await link.trigger('click')
+    expect(store.isActive).toBe(false)
+  })
 
   it('replaces the whole search with only the selected item, even if it is already present', async () => {
     const person = FilterFactory.create({ type: 'person', q: ['person-1'] })
