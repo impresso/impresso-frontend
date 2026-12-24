@@ -253,6 +253,7 @@
                   showMediaSource
                   showDate
                   showTopics
+                  compactTopics
                   showType
                   showSnippet
                   showMatches
@@ -275,6 +276,7 @@
                   showMediaSource
                   showDate
                   showTopics
+                  compactTopics
                   showType
                   showSnippet
                   showMatches
