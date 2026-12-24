@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import ModalDraggable from '@/components/ModalDraggable.vue'
 import type { ModalDraggableProps } from '@/components/ModalDraggable.vue'
+import { expect } from 'storybook/test'
 
 const meta: Meta<typeof ModalDraggable> = {
   title: 'modals/ModalDraggable',
@@ -53,4 +54,30 @@ export const Default: Story = {
     respectBoundaries: true,
     centerOnMount: true
   } as ModalDraggableProps
+}
+
+/** The default header, in the bottom right corner, with four dots that tell it can be dragged. */
+export const BottomRightWithDragHint: Story = {
+  args: {
+    title: 'Draggable modal',
+    respectBoundaries: true,
+    bottomRightOnMount: true,
+    showDragHint: true
+  },
+  render: args => ({
+    components: { ModalDraggable },
+    setup() {
+      return { args }
+    },
+    template: `
+      <div style="position: relative; width: 500px; height: 400px; border: 1px dashed #ced4da; overflow: hidden;">
+        <ModalDraggable v-bind="args" class="bg-light border border-dark rounded shadow">
+          <div class="p-2 small">Drag this box by its title.</div>
+        </ModalDraggable>
+      </div>
+    `
+  }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTitle('Drag to move')).toBeVisible()
+  }
 }

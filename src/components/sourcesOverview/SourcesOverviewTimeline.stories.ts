@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import SourcesOverviewTimeline, { TooltipPosition } from './SourcesOverviewTimeline.vue'
+import SourcesOverviewTimeline, { type TimelineViewport } from './SourcesOverviewTimeline.vue'
 import { DataValue } from './SourcesOverviewDateValueItem.vue'
 import SourceOverviewNavigator from './SourceOverviewNavigator.vue'
 import { ref } from 'vue'
@@ -149,18 +149,14 @@ export const ManyItemsWithNavigator: Story = {
     components: { SourcesOverviewTimeline, SourceOverviewNavigator },
     setup() {
       const timelineRef = ref<InstanceType<typeof SourcesOverviewTimeline>>()
-      const tooltipPosition = ref<TooltipPosition | null>(null)
+      const viewport = ref<TimelineViewport | null>(null)
 
-      const handleTooltipMove = (pos: TooltipPosition) => {
-        tooltipPosition.value = pos
-      }
-
-      const handleScrollUpdate = (updated: TooltipPosition) => {
-        tooltipPosition.value = updated
+      const handleScrollUpdate = (updated: TimelineViewport) => {
+        viewport.value = updated
         timelineRef.value?.scrollTo(updated.scrollLeft, updated.scrollTop)
       }
 
-      return { args, timelineRef, tooltipPosition, handleTooltipMove, handleScrollUpdate }
+      return { args, timelineRef, viewport, handleScrollUpdate }
     },
 
     template: `
@@ -169,17 +165,15 @@ export const ManyItemsWithNavigator: Story = {
           ref="timelineRef"
           v-bind="args" 
           style=" height: 500px; border: 1px solid purple" 
-          @tooltip-move="handleTooltipMove"
+          @viewport-change="viewport = $event"
         />
         <p>
         This timeline component has fixed gap between year ticks and it needs a navigator. Note that fitToContainerWidth is false to show horizontal padding and how to use the component SourceOverviewNavigator correctly.
         </p>
-        <div class="position-absolute bottom-0 end-0 p-2">
+        <div class="position-absolute pointer-events-none" style="top: 0; left: 0; right: 0; height: 500px">
           <SourceOverviewNavigator
-            :initialX="270"
-            :initialY="-500"
             :zIndex="1038"
-            v-model:tooltipPosition="tooltipPosition"
+            :tooltipPosition="viewport"
             @update:tooltipPosition="handleScrollUpdate"
           >
             <footer class="m-2">

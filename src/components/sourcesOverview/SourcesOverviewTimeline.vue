@@ -236,7 +236,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import * as d3 from 'd3'
 import SourcesOverviewDateValueItem, { DataValue } from './SourcesOverviewDateValueItem.vue'
 import Tooltip from '../modules/tooltips/Tooltip.vue'
@@ -286,14 +286,8 @@ const selectedRowColor = computed(() => {
     : undefined
 })
 
-export interface TooltipPosition {
-  date: Date
-  x: number
-  y: number
-  /* idx corresponds to vertical position */
-  idx: number
-  value?: DataValue<any>
-  otherValuesOnDate: DataValue<any>[]
+/** Visible part of the timeline, for example to draw it on a small map. */
+export interface TimelineViewport {
   scrollTop: number
   scrollWidth: number
   scrollHeight: number
@@ -302,10 +296,22 @@ export interface TooltipPosition {
   clientHeight: number
 }
 
+export interface TooltipPosition extends TimelineViewport {
+  date: Date
+  x: number
+  y: number
+  /* idx corresponds to vertical position */
+  idx: number
+  value?: DataValue<any>
+  otherValuesOnDate: DataValue<any>[]
+}
+
 const emit = defineEmits<{
   (e: 'tooltipMove', payload: TooltipPosition): void
   (e: 'tooltipClick', payload: TooltipPosition): void
   (e: 'tooltipOut'): void
+  /** Sent when the timeline is ready, and when it is scrolled or its size changes. */
+  (e: 'viewportChange', payload: TimelineViewport): void
 }>()
 
 const containerRef = ref<HTMLElement>()
@@ -529,6 +535,25 @@ const emitTooltipEvent = () => {
   })
 }
 
+const emitViewportChange = () => {
+  if (!containerRef.value) return
+  const { scrollTop, scrollWidth, scrollHeight, scrollLeft, clientWidth, clientHeight } =
+    containerRef.value
+  emit('viewportChange', {
+    scrollTop,
+    scrollWidth,
+    scrollHeight,
+    scrollLeft,
+    clientWidth,
+    clientHeight
+  })
+}
+
+// `post`: measure after the new size is drawn
+watch([svgWidth, gridHeight, containerWidth, containerHeight], emitViewportChange, {
+  flush: 'post'
+})
+
 const emitClickEvent = () => {
   // Reuse the same interaction payload shape as tooltipMove.
   const visX = containerClientX.value + containerScrollLeft.value
@@ -609,6 +634,7 @@ const containerOnScrollHandler = (event: Event) => {
   const target = event.target as HTMLElement
   containerScrollTop.value = target.scrollTop
   containerScrollLeft.value = target.scrollLeft
+  emitViewportChange()
   emitTooltipEvent()
 }
 
@@ -649,6 +675,7 @@ let resizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
   updateContainerWidth()
+  emitViewportChange()
 
   // Set up resize observer for responsive behavior
   if (containerRef.value && window.ResizeObserver) {

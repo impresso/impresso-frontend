@@ -2,20 +2,26 @@
   <ModalDraggable
     class="SourceOverviewNavigator bg-light border border-dark rounded shadow pointer-events-auto"
     respect-boundaries
-    center-on-mount
+    bottom-right-on-mount
+    show-drag-hint
+    v-model:reduced="isReduced"
     :title="$t('sourcesOverviewNavigator.title')"
     :reduce-label="$t('sourcesOverviewNavigator.reduce')"
     :restore-label="$t('sourcesOverviewNavigator.restore')"
+    :drag-label="$t('sourcesOverviewNavigator.drag')"
     handle-class="SourceOverviewNavigator__handle p-2 d-flex justify-content-between align-items-center bg-dark text-white border-bottom border-dark rounded-top gap-2"
     :zIndex="props.zIndex"
   >
-    <template #header-actions>
-      <icon name="dots" :scale="0.3" :stroke-width="8" class="m-1" color="white" />
-    </template>
     <template #default="{ isReduced }">
       <div v-if="!isReduced" class="SourceOverviewNavigator__content flex-grow-1">
         <slot />
       </div>
+      <p
+        v-if="props.tooltipPosition && !isReduced"
+        class="SourceOverviewNavigator__explanation very-small text-muted mx-2 mb-0"
+      >
+        {{ $t('sourcesOverviewNavigator.explanation') }}
+      </p>
       <div
         class="SourceOverviewNavigator__minimap m-2 position-relative"
         v-if="props.tooltipPosition && !isReduced"
@@ -48,15 +54,15 @@
 
 <script setup lang="ts">
 import ModalDraggable from '@/components/ModalDraggable.vue'
-import Icon from '../base/Icon.vue'
 import Minimap from '../Minimap.vue'
-import { TooltipPosition } from './SourcesOverviewTimeline.vue'
+import type { TimelineViewport } from './SourcesOverviewTimeline.vue'
 
 export interface SourceOverviewNavigatorProps {
   initialX?: number
   initialY?: number
   zIndex?: number
-  tooltipPosition?: TooltipPosition | null
+  /** Visible part of the timeline. Without it, the map is not shown. */
+  tooltipPosition?: TimelineViewport | null
 }
 
 const props = withDefaults(defineProps<SourceOverviewNavigatorProps>(), {
@@ -67,13 +73,16 @@ const props = withDefaults(defineProps<SourceOverviewNavigatorProps>(), {
 })
 
 const emit = defineEmits<{
-  (e: 'update:tooltipPosition', value: TooltipPosition): void
+  (e: 'update:tooltipPosition', value: TimelineViewport): void
 }>()
+
+const isReduced = defineModel<boolean>('reduced', { default: false })
 </script>
 
 <style>
 .SourceOverviewNavigator.ModalDraggable {
-  min-width: 250px;
+  /* 250px for the map, plus its margins and the border of the window */
+  min-width: 268px;
 }
 
 .SourceOverviewNavigator.ModalDraggable.ModalDraggable--reduced {
@@ -88,6 +97,18 @@ const emit = defineEmits<{
 .SourceOverviewNavigator__handle {
   height: 30px;
 }
+
+.SourceOverviewNavigator__handle .btn.ModalDraggable__toggle {
+  color: white;
+  border-color: var(--impresso-color-white-alpha-50);
+}
+
+/* wrap the text instead of making the window wider */
+.SourceOverviewNavigator__explanation {
+  width: 0;
+  min-width: calc(100% - 2 * var(--spacing-2));
+}
+
 .SourceOverviewNavigator.ModalDraggable--reduced {
   border: 0 !important;
 }
@@ -123,7 +144,9 @@ const emit = defineEmits<{
     "sourcesOverviewNavigator": {
       "title": "Navigator",
       "reduce": "Reduce navigator",
-      "restore": "Restore navigator"
+      "restore": "Restore navigator",
+      "drag": "Drag to move",
+      "explanation": "Map of the whole timeline. Click or drag in it to move around."
     }
   }
 }
