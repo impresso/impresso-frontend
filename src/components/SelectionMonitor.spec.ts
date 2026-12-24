@@ -132,3 +132,24 @@ describe('SelectionMonitor total', () => {
     expect(findFacets).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('SelectionMonitor preview links', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it.each([
+    ['mediaSource', 'MediaSourcePreview'],
+    ['newspaper', 'MediaSourcePreview'],
+    ['topic', 'TopicPreview'],
+    ['person', 'EntityPreview']
+  ])('closes the %s preview when its page is opened', async (type, name) => {
+    const monitor = useSelectionMonitorStore()
+    monitor.show({ type, item: { id: 'item-1' } })
+    const wrapper = mount(SelectionMonitor, { global })
+
+    wrapper.getComponent({ name }).vm.$emit('more')
+    await wrapper.vm.$nextTick()
+
+    expect(monitor.isActive).toBe(false)
+    expect(wrapper.findComponent({ name }).exists()).toBe(false)
+  })
+})

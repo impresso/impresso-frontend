@@ -89,6 +89,7 @@ export const urlsToHtml = (text: string): string => {
   return result
 }
 
+/** Groups the properties by category. The values are plain text: escape them before using `v-html`. */
 export const getMappedProperties = (
   metadataProperties: MediaSource['properties']
 ): CategorizedProperties => {
@@ -114,7 +115,7 @@ export const getMappedProperties = (
     if (!mapped[category][prop.id]) {
       mapped[category][prop.id] = []
     }
-    mapped[category][prop.id].push(urlsToHtml(prop.value))
+    mapped[category][prop.id].push(prop.value)
   })
   return mapped
 }

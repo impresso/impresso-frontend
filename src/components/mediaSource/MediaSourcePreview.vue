@@ -9,23 +9,25 @@
         class="small w-100"
         :withDash="false"
       />
-      <div v-html="title" class="small font-weight-medium"></div>
+      <RouterLink
+        :to="mediaSourceRoute"
+        class="MediaSourcePreview__title small font-weight-medium"
+        @click="emit('more')"
+        >{{ title }}</RouterLink
+      >
       {{ ' ' }}
       <span v-for="{ label, value } in labelsAndValues" :key="label" class="small">
         &middot; <strong>{{ $t(`metadata.${label}`) }}:</strong> {{ value }} </span
       >{{ ' ' }}
     </blockquote>
     <div class="d-flex justify-content-center w-100 border-top border-tertiary">
-      <router-link
-        class="btn btn-sm btn-outline-secondary m-2"
-        :to="{
-          name: Routes.mediaSource.children.metadata.name,
-          params: { media_source_id: item.id }
-        }"
+      <RouterLink
+        class="btn btn-sm btn-outline-primary m-2"
+        :to="mediaSourceRoute"
         @click="emit('more')"
       >
-        {{ $t('actions.exploreInMediaSource') }}
-      </router-link>
+        {{ $t('actions.openMediaSourcePage') }}
+      </RouterLink>
     </div>
   </div>
 </template>
@@ -48,6 +50,11 @@ const emit = defineEmits<{
 
 const props = defineProps<ItemPreviewProps>()
 
+const mediaSourceRoute = computed(() => ({
+  name: Routes.mediaSource.children.metadata.name,
+  params: { media_source_id: props.item.id }
+}))
+
 const loadedMediaSource = ref<MediaSource>()
 const isLoading = ref(false)
 const error = ref(false)
@@ -61,7 +68,7 @@ const mappedMetadataProperties = computed(() => {
 
 const title = computed(() => {
   if (!loadedMediaSource.value) {
-    return '...'
+    return (props.item as MediaSource).name ?? '...'
   }
   if (!Array.isArray(loadedMediaSource.value?.properties)) {
     return loadedMediaSource.value.name
