@@ -1,5 +1,9 @@
 <template>
-  <div class="SourcesOverviewDateValueItem position-absolute" @click="onClick">
+  <div
+    class="SourcesOverviewDateValueItem position-absolute"
+    :class="{ highlighted }"
+    @click="onClick"
+  >
     <div
       class="position-absolute right-0 text-right pr-2 d-flex flex-row align-items-center gap-2 text-no-wrap"
       :style="{
@@ -31,7 +35,7 @@
       }"
     />
     <div
-      class="position-absolute left-0 top-0"
+      class="bar position-absolute left-0 top-0"
       :style="{
         width: width + 'px',
         height: height + 'px',
@@ -92,6 +96,8 @@ export interface DataValue<T = any> {
 
 export interface SourcesOverviewDateValueItemProps {
   dataValue: DataValue<any>
+  /* frame the bar, for example while its tooltip is shown */
+  highlighted?: boolean
   reducedLabel?: boolean
   width?: number
   height?: number
@@ -106,6 +112,7 @@ export interface SourcesOverviewDateValueItemProps {
 }
 
 const props = withDefaults(defineProps<SourcesOverviewDateValueItemProps>(), {
+  highlighted: false,
   reducedLabel: false,
   width: 100,
   height: 30,
@@ -168,6 +175,13 @@ const onClick = (event: MouseEvent) => {
 }
 </script>
 <style>
+.SourcesOverviewDateValueItem {
+  cursor: pointer;
+}
+.SourcesOverviewDateValueItem.highlighted .bar,
+.SourcesOverviewDateValueItem:hover .bar {
+  outline: 1px solid var(--impresso-color-black);
+}
 .SourcesOverviewDateValueItem .label {
   max-width: 200px;
   overflow: hidden;

@@ -2,19 +2,6 @@
   <div class="SourcesOverviewTimeline position-relative">
     <slot name="tooltip">
       <Tooltip :tooltip="tooltip" :style="{ zIndex: 10 }">
-        <div v-if="!tooltip.dataValue && tooltip.currentDate">
-          <h4 class="text-white font-weight-bold font-size-inherit mb-0">
-            {{ props.dataValues[tooltip.idx]?.label }}
-          </h4>
-          <div class="small-caps my-1" v-if="props.dataValues[tooltip.idx]">
-            {{ props.dataValues[tooltip.idx].item?.medium }} &middot;
-            {{ props.dataValues[tooltip.idx].item?.type }}
-          </div>
-          <div class="mb-0">
-            {{ $d(tooltip.currentDate, 'year') }} &mdash;
-            <span v-html="$t('numbers.contentItems', { n: 0 }, 0)"> </span>
-          </div>
-        </div>
         <div v-if="tooltip.dataValue">
           <h4 class="text-white font-weight-bold font-size-inherit mb-0">
             {{ tooltip.dataValue.label }}
@@ -92,7 +79,7 @@
       class="timeline-container position-relative"
       @mousemove="containerOnMousemove"
       @click="containerOnClick"
-      @mouseout="containerOnMouseout"
+      @mouseleave="containerOnMouseleave"
       ref="containerRef"
       :style="{ height: '100%', overflow: 'auto' }"
     >
@@ -156,7 +143,8 @@
             />
           </g>
           <rect
-            :transform="`translate(0 ${yScale.invertIndex(currentDateRef.y - svgHeight + containerScrollTop) * props.minimumVerticalGap})`"
+            class="SourcesOverviewTimeline__hovered"
+            :transform="`translate(0 ${Math.max(0, tooltip.idx) * props.minimumVerticalGap})`"
             :x="0"
             :y="0"
             :width="svgWidth"
@@ -164,7 +152,7 @@
             fill="rgba(128, 0, 128, 0.1)"
             :style="{
               transition: 'transform 0.1s ease-out',
-              opacity: currentDateRef.show ? 1 : 0
+              opacity: tooltip.isActive ? 1 : 0
             }"
             rx="4"
           />
@@ -217,6 +205,7 @@
             {{ idx }} of {{ dataValues.length }}
           </div>
           <SourcesOverviewDateValueItem
+            :highlighted="tooltip.isActive && tooltip.idx === idx"
             :normalizeLocally="props.normalizeLocally"
             :dataValue="dataValue"
             :min-value="dataValuesExtent.min"
@@ -346,6 +335,9 @@ const currentDateRef = ref<{
   year: 0
 })
 const tickHeight = 15
+/* extra pixels on both sides of a bar, because bars of a single year are narrow */
+const barTolerance = 3
+const isMouseInside = ref(false)
 
 const years = computed(() => {
   const yearsArray = []
@@ -412,24 +404,12 @@ const dataValuesExtent = computed<{ min: number; max: number }>(() => {
 })
 // Y scale for positioning data values based on their index
 
-interface ScalePointWithInvert extends d3.ScalePoint<number> {
-  invertIndex: (y: number) => number
-}
-
-const yScale = computed<ScalePointWithInvert>(() => {
-  const scale = d3
+const yScale = computed(() =>
+  d3
     .scalePoint<number>()
     .domain(d3.range(props.dataValues.length))
     .range([margin.top, margin.top + (props.dataValues.length - 1) * props.minimumVerticalGap])
-
-  ;(scale as ScalePointWithInvert).invertIndex = (y: number) => {
-    const step = scale.step()
-    const idx = Math.round((y - margin.top) / step)
-    return Math.max(0, Math.min(props.dataValues.length - 1, idx))
-  }
-
-  return scale as ScalePointWithInvert
-})
+)
 
 // Determine which years should show labels
 const shouldShowLabel = (year: number): boolean => {
@@ -457,6 +437,11 @@ const updateContainerWidth = () => {
   }
 }
 
+/* keep the content and position, so that the tooltip fades out in place */
+const hideTooltip = () => {
+  tooltip.value = { ...tooltip.value, isActive: false }
+}
+
 /**
  * Emit tooltip event with current date and position
  * calculate the current item based on mouse position and d3 scales.
@@ -468,50 +453,37 @@ const emitTooltipEvent = () => {
   const visY = containerClientY.value + containerScrollTop.value
   const isOutOfContainer = visX < margin.left || visX > svgWidth.value - margin.right
   const date = xScale.value.invert(visX)
-  const year = date.getFullYear()
   // Update mouse position for the follow line
   currentDateRef.value = {
     x: containerClientX.value,
     y: containerClientY.value,
-    show: !isOutOfContainer,
+    show: !isOutOfContainer && isMouseInside.value,
     year: date.getFullYear()
   }
   const tooltipY =
     containerClientY.value + margin.top > containerHeight.value - props.maxTooltipHeight
       ? containerHeight.value - props.maxTooltipHeight
       : containerClientY.value + margin.top
-  // get current date from visX position, limit to data range
   if (isOutOfContainer) {
     emit('tooltipOut')
-    tooltip.value = {
-      x: containerClientX.value,
-      y: tooltipY,
-      idx: -1,
-      isActive: false
-    }
+    hideTooltip()
     return
   }
 
-  const { dataValue, otherValuesOnDate, idx } = getDataValuesAtPosition(visX, visY)
-  if (dataValue) {
+  const { dataValue, otherValuesOnDate, idx, dateOnBar } = getDataValuesAtPosition(visX, visY)
+  // the timeline also scrolls without the mouse, for example with the navigator
+  if (dataValue && isMouseInside.value) {
     tooltip.value = {
       x: containerClientX.value,
       y: tooltipY,
-      idx: idx,
-
+      idx,
       isActive: true,
       dataValue,
       exactDataValue: otherValuesOnDate[0],
-      currentDate: date
+      currentDate: dateOnBar
     }
   } else {
-    tooltip.value = {
-      x: containerClientX.value,
-      y: tooltipY,
-      idx: idx,
-      isActive: true,
-      currentDate: date
-    }
+    hideTooltip()
   }
   emit('tooltipMove', {
     date,
@@ -529,17 +501,21 @@ const emitTooltipEvent = () => {
   })
 }
 
-const emitClickEvent = () => {
+/**
+ * @param onItem - true if the click is on the title or dates of a row, next to its bar
+ */
+const emitClickEvent = (onItem = false) => {
   // Reuse the same interaction payload shape as tooltipMove.
   const visX = containerClientX.value + containerScrollLeft.value
   const visY = containerClientY.value + containerScrollTop.value
   const isOutOfContainer = visX < margin.left || visX > svgWidth.value - margin.right
-  if (isOutOfContainer || !containerRef.value) {
+  if ((isOutOfContainer && !onItem) || !containerRef.value) {
     return
   }
 
   const date = xScale.value.invert(visX)
-  const { dataValue, otherValuesOnDate, idx } = getDataValuesAtPosition(visX, visY)
+  const { dataValue, otherValuesOnDate, idx } = getDataValuesAtPosition(visX, visY, onItem)
+  if (!dataValue) return
   emit('tooltipClick', {
     date,
     x: visX,
@@ -556,53 +532,49 @@ const emitClickEvent = () => {
   })
 }
 /**
- * Finds the closest data value to the given position coordinates.
- * First finds the closest date match based on x coordinate,
- * then if multiple values exist on the same date, selects the one
- * closest to the y coordinate position.
+ * Finds the row at the given y coordinate.
+ * @returns the index of the row, or -1 on the year axis and below the last row
+ */
+const getRowIndexAt = (y: number): number => {
+  // the axis stays at the top when the rows are scrolled
+  if (y - containerScrollTop.value < svgHeight.value) return -1
+  const idx = Math.floor((y - svgHeight.value) / props.minimumVerticalGap)
+  return idx < props.dataValues.length ? idx : -1
+}
+
+/**
+ * Finds the data value whose bar is at the given position.
  *
  * @param x - The x coordinate position
  * @param y - The y coordinate position
- * @returns The closest data value and other values on the same date
+ * @param anywhereInRow - Also accept positions in the row that are not on the bar
+ * @returns The data value, if any, its nested values on that date, and the index of the row
  */
 const getDataValuesAtPosition = (
   x: number,
-  y: number
+  y: number,
+  anywhereInRow = false
 ): {
   dataValue: DataValue<any> | undefined
   otherValuesOnDate: DataValue<any>[]
   idx: number
+  /* date on the bar: next to its ends, the start or end date */
+  dateOnBar?: Date
 } => {
-  // Find the closest data value to the given date
-  const date = xScale.value.invert(x)
-  const dataValuesIndex = yScale.value.invertIndex(y - svgHeight.value)
-  let dataValue: DataValue<any> | undefined = undefined
-  let otherValuesOnDate: DataValue<any>[] = []
+  const idx = getRowIndexAt(y)
+  const dataValue = props.dataValues[idx]
+  if (!dataValue) return { dataValue: undefined, otherValuesOnDate: [], idx }
 
-  // check if the props.datavalues at index has a date range that includes the date
-  const currentDataValue = props.dataValues[dataValuesIndex]
-  if (currentDataValue.dateRange) {
-    if (date >= currentDataValue.dateRange[0] && date <= currentDataValue.dateRange[1]) {
-      dataValue = currentDataValue
-    }
-  }
-  if (!dataValue) {
-    return { dataValue: undefined, otherValuesOnDate: [], idx: dataValuesIndex }
-  }
-  if (dataValue && !Array.isArray(dataValue.dataValues)) {
-    return { dataValue, otherValuesOnDate: [], idx: dataValuesIndex }
-  }
-  // check current overlap
-  if (dataValue && Array.isArray(dataValue.dataValues)) {
-    otherValuesOnDate = dataValue.dataValues.filter(value => {
-      if (value.dateRange) {
-        return date >= value.dateRange[0] && date <= value.dateRange[1]
-      }
-      return false
-    })
-  }
+  const [start, end] = dataValue.dateRange
+  const [startX, endX] = [xScale.value(start), xScale.value(end)]
+  const isOnBar = x >= startX - barTolerance && x <= endX + barTolerance
+  if (!isOnBar && !anywhereInRow) return { dataValue: undefined, otherValuesOnDate: [], idx }
 
-  return { dataValue, otherValuesOnDate, idx: dataValuesIndex }
+  const date = xScale.value.invert(Math.max(startX, Math.min(endX, x)))
+  const otherValuesOnDate = (dataValue.dataValues ?? []).filter(
+    value => value.dateRange && date >= value.dateRange[0] && date <= value.dateRange[1]
+  )
+  return { dataValue, otherValuesOnDate, idx, dateOnBar: date }
 }
 
 const containerOnScrollHandler = (event: Event) => {
@@ -618,6 +590,7 @@ const containerOnMousemove = ({ clientX, clientY }: MouseEvent) => {
   const y = clientY - containerRef.value!.getBoundingClientRect().top
   containerClientX.value = x
   containerClientY.value = y
+  isMouseInside.value = true
   emitTooltipEvent()
 }
 
@@ -626,6 +599,7 @@ const containerOnClick = ({ clientX, clientY }: MouseEvent) => {
   const y = clientY - containerRef.value!.getBoundingClientRect().top
   containerClientX.value = x
   containerClientY.value = y
+  isMouseInside.value = true
   emitTooltipEvent()
   emitClickEvent()
   emit('tooltipOut')
@@ -636,12 +610,15 @@ const onDataValueItemClick = ({ event }: { event: MouseEvent; dataValue: DataVal
   const y = event.clientY - containerRef.value!.getBoundingClientRect().top
   containerClientX.value = x
   containerClientY.value = y
+  isMouseInside.value = true
   emitTooltipEvent()
-  emitClickEvent()
+  emitClickEvent(true)
 }
 
-const containerOnMouseout = () => {
-  // currentDateRef.value.show = false
+const containerOnMouseleave = () => {
+  isMouseInside.value = false
+  currentDateRef.value = { ...currentDateRef.value, show: false }
+  hideTooltip()
   emit('tooltipOut')
 }
 
