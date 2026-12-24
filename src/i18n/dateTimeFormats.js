@@ -41,6 +41,13 @@ export default {
       month: 'short',
       year: 'numeric'
     },
+    shortUtc: {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC'
+    },
     month: {
       month: 'short',
       year: 'numeric'
