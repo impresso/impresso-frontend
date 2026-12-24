@@ -93,3 +93,8 @@ export const withZeroes: Story = {
     width: 200
   }
 }
+
+/** The frame while the tooltip of the bar is shown. */
+export const Highlighted: Story = {
+  args: { ...Default.args, highlighted: true }
+}

@@ -3,6 +3,7 @@ import SourcesOverviewTimeline, { TooltipPosition } from './SourcesOverviewTimel
 import { DataValue } from './SourcesOverviewDateValueItem.vue'
 import SourceOverviewNavigator from './SourceOverviewNavigator.vue'
 import { ref } from 'vue'
+import { expect, fireEvent, waitFor } from 'storybook/test'
 
 const MockDataValues: DataValue[] = Array.from({ length: 100 }, (_, i) => ({
   id: (i + 1).toString(),
@@ -125,6 +126,37 @@ export const Default: Story = {
       }
     ],
     minimumGap: 8
+  }
+}
+
+const moveMouseTo = async (canvasElement: HTMLElement, clientX: number, clientY: number) => {
+  const container = canvasElement.querySelector('.timeline-container') as HTMLElement
+  await fireEvent.mouseMove(container, { clientX, clientY })
+}
+const getBar = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector('.SourcesOverviewDateValueItem .bar') as HTMLElement
+
+/** The tooltip and the frame show that the mouse is on a media source. */
+export const MouseOnBar: Story = {
+  args: Default.args,
+  play: async ({ canvasElement }) => {
+    const { left, top, height } = getBar(canvasElement).getBoundingClientRect()
+    await moveMouseTo(canvasElement, left + 2, top + height / 2)
+    const tooltip = canvasElement.querySelector('.Tooltip')
+    await waitFor(() => expect(tooltip).toHaveClass('active'))
+    await expect(tooltip).toHaveTextContent('Example from 1850')
+    await expect(canvasElement.querySelectorAll('.highlighted')).toHaveLength(1)
+  }
+}
+
+/** Next to a bar, only the year is shown. */
+export const MouseNextToBar: Story = {
+  args: Default.args,
+  play: async ({ canvasElement }) => {
+    const { right, top, height } = getBar(canvasElement).getBoundingClientRect()
+    await moveMouseTo(canvasElement, right + 150, top + height / 2)
+    await expect(canvasElement.querySelector('.Tooltip')).not.toHaveClass('active')
+    await expect(canvasElement.querySelector('.highlighted')).toBeNull()
   }
 }
 
