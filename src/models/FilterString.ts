@@ -27,7 +27,8 @@ export default class FilterString extends FilterItems<StringItem> {
   distance: number
 
   constructor(args: FilterWithItemsInterface<StringItem> & { distance?: number }) {
-    super({ ...args, items: [] })
+    // A single value may contain commas, which are ordinary text.
+    super({ ...args, q: Array.isArray(args.q) ? args.q : [String(args.q ?? '')], items: [] })
     const precision = args.precision ?? precisions.EXACT
     this.precision = precision
     this.distance = Math.max(0, Math.min(parseInt(String(args.distance ?? 0), 10), 10))

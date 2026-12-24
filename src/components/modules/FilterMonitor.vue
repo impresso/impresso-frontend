@@ -373,7 +373,8 @@ const getInitialEditedFilter = (filter?: FilterMonitorFilter): FilterMonitorFilt
 const getFilterQueryAsArray = (filter: FilterMonitorFilter): string[] => {
   const { q } = filter
   if (Array.isArray(q)) return q
-  if (typeof q === 'string') return q.split(',').filter(Boolean)
+  // Commas are ordinary text in keywords and titles.
+  if (typeof q === 'string') return (isStringType(filter.type) ? [q] : q.split(',')).filter(Boolean)
   return []
 }
 

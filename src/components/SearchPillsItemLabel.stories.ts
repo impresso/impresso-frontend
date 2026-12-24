@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
 import SearchPillsItemLabel from './SearchPillsItemLabel.vue'
 import type { SearchPillsItemLabelProps } from './SearchPillsItemLabel.vue'
 
@@ -35,4 +36,41 @@ export const Default: Story = {
     },
     contextClass: 'include'
   } as SearchPillsItemLabelProps
+}
+
+const stringLabel = (operatorKey: string, ...values: string[]) => ({
+  tokens: values.map(value => ({ type: 'text' as const, value })),
+  operatorKey,
+  hiddenCount: 0,
+  classNames: ['sp-string'],
+  includePrecision: true
+})
+
+export const ExactAlternatives: Story = {
+  args: { label: stringLabel('op.or', 'vente', 'vins'), precision: 'exact' },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement).toHaveTextContent(/"vente"\s*or\s*"vins"/i)
+  }
+}
+
+export const ExactPhrase: Story = {
+  args: { label: stringLabel('op.or', 'vente or vins'), precision: 'exact' },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement).toHaveTextContent('"vente or vins"')
+  }
+}
+
+export const WordsCloseTogether: Story = {
+  args: { label: stringLabel('op.or', '"vente vins"~5'), precision: 'exact' },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement).toHaveTextContent('"vente vins"~5')
+  }
+}
+
+export const Fuzzy: Story = {
+  args: { label: stringLabel('op.and', 'vente', 'vins'), precision: 'fuzzy' }
+}
+
+export const AnyWord: Story = {
+  args: { label: stringLabel('op.or', 'vente vins'), precision: 'soft' }
 }

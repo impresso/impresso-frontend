@@ -208,7 +208,7 @@ const handleFiltersChanged = (filters: Filter[]) => {
   })
 }
 
-const onSuggestion = (filter: Filter) => {
+const onSuggestion = (filter: Filter | Filter[]) => {
   handleFiltersChanged(queryFilters.value.concat(filter))
 }
 </script>

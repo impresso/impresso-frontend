@@ -302,7 +302,7 @@ export default {
     },
     onSuggestion(filter) {
       console.info('on suggestion')
-      this.handleFiltersChanged(this.filters.concat([filter]))
+      this.handleFiltersChanged(this.filters.concat(filter))
     },
     onSubmitEmpty() {
       this.handleFiltersChanged(this.filters)

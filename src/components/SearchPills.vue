@@ -580,32 +580,6 @@ const handleExplorerHide = (): void => {
       & > .sp-string {
         background-color: #ffeb78;
       }
-
-      &.sp-string.exact::before,
-      &.sp-string.exact::after,
-      & > .sp-string.exact::before,
-      & > .sp-string.exact::after {
-        content: '"';
-        font-weight: bold;
-      }
-
-      &.sp-string.fuzzy::after,
-      & > .sp-string.fuzzy::after {
-        content: '~';
-        font-weight: bold;
-      }
-
-      &.sp-string.soft::before,
-      & > .sp-string.soft::before {
-        content: '[';
-        font-weight: bold;
-      }
-
-      &.sp-string.soft::after,
-      & > .sp-string.soft::after {
-        content: ']';
-        font-weight: bold;
-      }
     }
 
     span.label.exclude {

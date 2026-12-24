@@ -45,6 +45,18 @@ export const Default: Story = {
   } as StoryProps
 }
 
+export const KeywordFilters: Story = {
+  args: {
+    filters: [
+      { type: 'string', op: 'OR', q: ['vente', 'vins'] },
+      { type: 'string', op: 'AND', q: ['prix', 'consommateur'] },
+      { type: 'string', q: ['vente or vins'] },
+      { type: 'string', q: 'Bern, Schweiz' },
+      { type: 'string', context: 'exclude', q: ['annonce'] }
+    ]
+  } as StoryProps
+}
+
 export const PageFilter: Story = {
   args: {
     filters: [
