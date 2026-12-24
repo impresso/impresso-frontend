@@ -27,8 +27,8 @@
         v-else-if="filter.type === 'daterange' && isEntityWithDateRange(item)"
         v-html="
           $t('dates.fromTo', {
-            from: $d(toDate(item.start), 'short'),
-            to: $d(toDate(item.end), 'short')
+            from: $d(toDate(item.start), 'shortUtc'),
+            to: $d(toDate(item.end), 'shortUtc')
           })
         "
       />
