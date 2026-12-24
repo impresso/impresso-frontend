@@ -35,9 +35,6 @@
           data-testid="semantic-search-input"
           :placeholder="$t('placeholder')"
         />
-        <pre v-if="embeddingResult" class="mt-3 p-2 bg-light rounded small">
-          {{ embeddingResult }}
-        </pre>
         <div v-if="v$.text.$error" class="invalid-feedback d-block">
           {{ $t('textTooShort', { min: minimumTextLength }) }}
         </div>
@@ -76,7 +73,6 @@ const isModalOpen = ref(false)
 const inputId = `semantic-search-${useId()}`
 const isLoading = ref(false)
 const errorMessage = ref<string | null>(null)
-const embeddingResult = ref<string | null>(null)
 
 const emit = defineEmits<{
   (e: 'search', { text, embedding }: { text: string; embedding: string }): void
@@ -111,8 +107,7 @@ async function submit() {
 
   try {
     const result = await embedderTextTool.create(payload)
-    embeddingResult.value = result.embedding
-    emit('search', { text: text.value, embedding: embeddingResult.value })
+    emit('search', { text: text.value, embedding: result.embedding })
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
   } finally {

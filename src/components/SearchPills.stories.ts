@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { http, HttpResponse } from 'msw'
+import { expect } from 'storybook/test'
 import type { FilterWithItems } from '@/models'
 import SearchPills from './SearchPills.vue'
 import type { PillItem, SearchPillsProps } from './SearchPills.vue'
@@ -83,4 +85,43 @@ export const ManyPagesFilter: Story = {
       }
     ]
   } as StoryProps
+}
+
+/** Semantic searches: from a content item, from a text, and an older link without a label. */
+export const SemanticSimilarityFilters: Story = {
+  args: {
+    filters: [
+      {
+        type: 'embedding',
+        label: 'content-item/JDG-1947-11-25-a-i0001',
+        q: ['gte-768:DHiRveAPTD1nsQW75pszPR2Mc70k3eq9']
+      },
+      {
+        type: 'embedding',
+        label: 'strikes of railway workers',
+        q: ['gte-768:RsewvaylsD0Jj3k8TT42PWdVfbyn7tu9']
+      },
+      { type: 'embedding', q: ['gte-768:RsewvaylsD0Jj3k8TT42PWdVfbyn7tu9'] }
+    ]
+  } as StoryProps,
+  parameters: {
+    msw: {
+      handlers: {
+        contentItem: http.get('/api/content-items/:id', ({ params }) =>
+          HttpResponse.json({
+            id: params.id,
+            meta: { sourceType: 'newspaper', date: '1947-11-25T00:00:00Z', mediaId: 'JDG' },
+            text: { title: 'Le rôle de M. Schuman', itemType: 'ar' }
+          })
+        )
+      }
+    }
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole('button', { name: 'JDG-1947-11-25-a-i0001', expanded: false })
+    ).toBeVisible()
+    await expect(canvas.getByRole('button', { name: '“strikes of railway workers”' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Unnamed vector' })).toBeVisible()
+  }
 }

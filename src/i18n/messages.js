@@ -430,8 +430,9 @@ export default {
       },
 
       embedding: {
-        title: 'Embedding | Embedding | Embeddings',
-        filterTitle: 'embedding',
+        title: 'Semantic similarity',
+        filterTitle: 'semantic similarity',
+        unnamed: 'Unnamed vector',
         filtered: 'Results are filtered when:',
         selected: 'Filter results if <b>one of {count} selected</b> embeddings applies',
         description: 'Check one or more embeddings to filter results',

@@ -104,6 +104,7 @@ import { contentItems } from '@/services'
 import FilterFactory from '@/models/FilterFactory'
 import type { Filter } from '@/models'
 import { deserializeFilters, optimizeFilters, serializeFilters } from '@/logic/filters'
+import { toContentItemLabel } from '@/logic/embeddingFilter'
 import { CommonQueryParameters } from '@/router/util'
 import { useSearchQueriesStore } from '@/stores/searchQueries'
 
@@ -250,7 +251,7 @@ async function addContentItemToSearch() {
       ...(props.additionalFilters ?? []),
       FilterFactory.create({
         type: 'embedding',
-        label: `content-item/${props.contentItemId}`,
+        label: toContentItemLabel(props.contentItemId),
         q: [embedding.value]
       })
     ])

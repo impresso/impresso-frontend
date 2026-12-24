@@ -12,7 +12,9 @@
       >{{ contentItemId }}</RouterLink
     >
   </template>
-  <template v-else-if="embeddingLabel">{{ ' ' }}{{ embeddingLabel }}</template>
+  <template v-else-if="embedding"
+    >{{ ' ' }}{{ embedding.text ?? $t('label.embedding.unnamed') }}</template
+  >
   <template v-if="filter.type !== 'embedding' && visibleItems.length"
     >{{ ' ' }}
     <template v-for="(item, index) in visibleItems" :key="item.id ?? index">
@@ -115,6 +117,7 @@ import { RouterLink } from 'vue-router'
 import { Routes } from '@/router/routes'
 import { NumericRangeFacets } from '@/logic/facets'
 import { includes } from '@/util/fn.js'
+import { describeEmbeddingFilter } from '@/logic/embeddingFilter'
 
 type FilterLabelItem = Entity & {
   name?: string
@@ -143,18 +146,10 @@ const props = withDefaults(defineProps<FilterAsLabelProps>(), {
   limitNumberOfFilterItems: 5
 })
 
-const contentItemLabelPrefix = 'content-item/'
-const contentItemId = computed(() => {
-  const label = props.filter.label
-  if (props.filter.type !== 'embedding' || !label?.startsWith(contentItemLabelPrefix)) return null
-  return label.slice(contentItemLabelPrefix.length)
-})
-const embeddingLabel = computed(() => {
-  const label = props.filter.label
-  if (props.filter.type !== 'embedding' || !label || label.startsWith(contentItemLabelPrefix))
-    return null
-  return label
-})
+const embedding = computed(() =>
+  props.filter.type === 'embedding' ? describeEmbeddingFilter(props.filter) : null
+)
+const contentItemId = computed(() => embedding.value?.contentItemId)
 
 const contextTranslationKey = computed(
   () => `${props.filter.context ?? 'include'}.${props.filter.type}`
