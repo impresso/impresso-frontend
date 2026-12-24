@@ -32,11 +32,7 @@
           })
         "
       />
-      <RouterLink
-        class="collection"
-        v-else-if="filter.type === 'collection'"
-        :to="`/collections/${item.id}`"
-      >
+      <RouterLink v-else-if="filter.type === 'collection'" :to="`/collections/${item.id}`">
         {{ item.name }}
       </RouterLink>
       <ItemSelector
@@ -111,7 +107,6 @@ import { computed } from 'vue'
 import ItemSelector from '../ItemSelector.vue'
 import type { Entity, FilterWithItems } from '@/models'
 import { isEntityWithDateRange } from '@/models/typeGuards'
-import { RouterLink } from 'vue-router'
 import { Routes } from '@/router/routes'
 import { NumericRangeFacets } from '@/logic/facets'
 import { includes } from '@/util/fn.js'
@@ -282,15 +277,3 @@ const hiddenCount = computed(() => filterItems.value.length - visibleItems.value
   }
 }
 </i18n>
-<style scoped>
-a.collection {
-  --impresso-text-decoration-color: currentColor;
-  font-family: var(--bs-font-sans-serif);
-
-  background-color: var(--impresso-color-pastel-blue-alpha-50);
-
-  padding: 2px 7px 4px;
-  border-radius: 3px;
-  white-space: nowrap;
-}
-</style>
