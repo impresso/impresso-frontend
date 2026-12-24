@@ -7,8 +7,11 @@
             {{ props.dataValues[tooltip.idx]?.label }}
           </h4>
           <div class="small-caps my-1" v-if="props.dataValues[tooltip.idx]">
-            {{ props.dataValues[tooltip.idx].item?.medium }} &middot;
-            {{ props.dataValues[tooltip.idx].item?.type }}
+            {{
+              getMediaTypeKeys(props.dataValues[tooltip.idx].item)
+                .map(key => $t(key))
+                .join(' · ')
+            }}
           </div>
           <div class="mb-0">
             {{ $d(tooltip.currentDate, 'year') }} &mdash;
@@ -20,7 +23,11 @@
             {{ tooltip.dataValue.label }}
           </h4>
           <div class="small-caps my-1" v-if="tooltip.dataValue.item">
-            {{ tooltip.dataValue.item.medium }} &middot; {{ tooltip.dataValue.item.type }}
+            {{
+              getMediaTypeKeys(tooltip.dataValue.item)
+                .map(key => $t(key))
+                .join(' · ')
+            }}
           </div>
           <div v-if="tooltip.currentDate">
             <div class="mb-2">
@@ -204,18 +211,6 @@
               'px)'
           }"
         >
-          <div
-            class="position-absolute very-small rounded-sm px-2 text-muted"
-            v-if="props.minimumVerticalGap >= 40"
-            style="
-              white-space: nowrap;
-              right: 8px;
-              top: 4px;
-              background-color: var(--clr-grey-100-rgba-10);
-            "
-          >
-            {{ idx }} of {{ dataValues.length }}
-          </div>
           <SourcesOverviewDateValueItem
             :normalizeLocally="props.normalizeLocally"
             :dataValue="dataValue"
@@ -223,7 +218,10 @@
             :max-value="dataValuesExtent.max"
             :minBarHeight="props.minimumVerticalHeight"
             :height="props.minimumVerticalGap"
-            :reducedLabel="xScale(dataValue.dateRange[0]) < 200"
+            :maxLabelWidth="getMaxLabelWidth(dataValue)"
+            :counter="
+              props.minimumVerticalGap >= 40 ? `${idx + 1} of ${dataValues.length}` : undefined
+            "
             :width="xScale(dataValue.dateRange[1]) - xScale(dataValue.dateRange[0])"
             :exponent="props.scaleExponent"
             @item-click="onDataValueItemClick"
@@ -241,6 +239,7 @@ import * as d3 from 'd3'
 import SourcesOverviewDateValueItem, { DataValue } from './SourcesOverviewDateValueItem.vue'
 import Tooltip from '../modules/tooltips/Tooltip.vue'
 import { getColorScaleFnBySourceType } from './colors'
+import type { MediaSource } from '@/models/generated/canonical'
 
 const singleYearStrokeWidth = 0.25
 const decadeStrokeWidth = 1
@@ -276,6 +275,12 @@ const props = withDefaults(defineProps<Props>(), {
   scaleExponent: 2,
   selectedIdx: null
 })
+
+/* translation keys of the medium and type of a media source, e.g. for "audio · radio broadcast" */
+const getMediaTypeKeys = (item?: Partial<MediaSource>): string[] => [
+  ...(item?.medium ? [`buckets.sourceMedium.${item.medium}`] : []),
+  ...(item?.type ? [`buckets.sourceType.${item.type}`] : [])
+]
 
 const selectedRowColor = computed(() => {
   const selectedDataValue =
@@ -333,6 +338,28 @@ const margin = {
   bottom: 10,
   left: 40
 }
+/* room for the counter and start date between a title and its bar, paddings included */
+const startDateWidth = 96
+/* title width that also fits next to bars starting at the left edge */
+const minimumLabelWidth = 200
+
+/* x position of the start date: leaves room for the titles, but at most 40% of a narrow container */
+const plotLeft = computed(() => {
+  if (!props.addExtraHorizontalSpace) return margin.left
+  return Math.max(
+    margin.left * 3,
+    Math.min(minimumLabelWidth + startDateWidth, containerWidth.value * 0.4)
+  )
+})
+/* space added for the titles, so that the years keep their minimum gap */
+const extraLabelSpace = computed(() =>
+  props.addExtraHorizontalSpace ? plotLeft.value - margin.left * 3 : 0
+)
+
+/* a title can use all the space on the left of its bar */
+const getMaxLabelWidth = (dataValue: DataValue<any>) =>
+  Math.max(0, xScale.value(dataValue.dateRange[0]) - startDateWidth)
+
 // Mouse position tracking for the follow line
 const currentDateRef = ref<{
   x: number
@@ -359,18 +386,16 @@ const svgWidth = computed(() => {
   if (props.fitToContainerWidth) {
     return containerWidth.value
   }
-  // check if gap should increase based on width minum margindivided by years length
-  const gap = (containerWidth.value - margin.left - margin.right) / years.value.length
-  if (gap < props.minimumGap!) {
-    return years.value.length * props.minimumGap! + margin.left + margin.right
-  }
-
-  return years.value.length * gap + margin.left + margin.right
+  // fill the container, or grow beyond it to keep the minimum gap between years
+  return Math.max(
+    containerWidth.value,
+    years.value.length * props.minimumGap + margin.left + margin.right + extraLabelSpace.value
+  )
 })
 // D3 scale for positioning
 const xScale = computed(() => {
   const range = props.addExtraHorizontalSpace
-    ? [margin.left * 3, svgWidth.value - margin.right * 3]
+    ? [plotLeft.value, svgWidth.value - margin.right * 3]
     : [margin.left, svgWidth.value - margin.right]
 
   return d3.scaleTime().domain([props.startDate, props.endDate]).range(range).clamp(true)
@@ -435,7 +460,8 @@ const yScale = computed<ScalePointWithInvert>(() => {
 const shouldShowLabel = (year: number): boolean => {
   // Always show decades (bold)
   // get available width in pixel per year
-  const yearWidth = (svgWidth.value - margin.left - margin.right) / years.value.length
+  const yearWidth =
+    (svgWidth.value - margin.left - margin.right - extraLabelSpace.value) / years.value.length
   if (yearWidth < 5) {
     return year % 20 === 0
   }

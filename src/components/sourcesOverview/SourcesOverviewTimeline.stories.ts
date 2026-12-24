@@ -3,6 +3,7 @@ import SourcesOverviewTimeline, { TooltipPosition } from './SourcesOverviewTimel
 import { DataValue } from './SourcesOverviewDateValueItem.vue'
 import SourceOverviewNavigator from './SourceOverviewNavigator.vue'
 import { ref } from 'vue'
+import { expect, fireEvent, waitFor } from 'storybook/test'
 
 const MockDataValues: DataValue[] = Array.from({ length: 100 }, (_, i) => ({
   id: (i + 1).toString(),
@@ -195,4 +196,78 @@ export const ManyItemsWithNavigator: Story = {
       </div>
       `
   })
+}
+
+const toRadioDataValue = (id: string, label: string, from: number, to: number): DataValue => ({
+  id,
+  label,
+  date: new Date(from, 0, 1),
+  dateRange: [new Date(from, 0, 1), new Date(to, 11, 31)],
+  value: 100,
+  item: { id, name: label, type: 'radio_broadcast', medium: 'audio' },
+  dataValues: [
+    {
+      id: `${id}-${from}`,
+      date: new Date(from, 0, 1),
+      dateRange: [new Date(from, 0, 1), new Date(from, 11, 31)],
+      value: 100
+    }
+  ]
+})
+
+/** Titles stay readable when their bars start at the left edge (issue 1964). */
+export const TitlesAtTheLeftEdge: Story = {
+  args: {
+    startDate: new Date(1940, 0, 1),
+    endDate: new Date(1945, 11, 31),
+    minimumGap: 10,
+    minimumVerticalGap: 50,
+    fitToContainerWidth: false,
+    dataValues: [
+      toRadioDataValue('1', 'Chronique du jour', 1940, 1945),
+      toRadioDataValue('2', 'Swiss Observer', 1940, 1945),
+      toRadioDataValue(
+        '3',
+        "Tribune de Paris : Les hommes, les événements, les idées à l'ordre du jour",
+        1940,
+        1945
+      ),
+      toRadioDataValue('4', 'La légion des volontaires français', 1944, 1945)
+    ]
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const isCut = (title: string) => {
+      const label = canvas.getByTitle(title)
+      return label.scrollWidth > label.clientWidth
+    }
+    await waitFor(() => expect(isCut('Chronique du jour')).toBe(false))
+    await expect(isCut('Swiss Observer')).toBe(false)
+    await expect(isCut('La légion des volontaires français')).toBe(false)
+
+    // no title starts outside the timeline, even when it is shortened
+    const left = canvasElement.querySelector('.timeline-container')!.getBoundingClientRect().left
+    for (const label of canvasElement.querySelectorAll('.label')) {
+      await expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(left)
+    }
+
+    await expect(canvas.getByText('1 of 4')).toBeVisible()
+    await expect(canvas.getByText('4 of 4')).toBeVisible()
+  }
+}
+
+/** The tooltip shows the medium and type as readable text (issue 1980). */
+export const TooltipWithMediaType: Story = {
+  args: TitlesAtTheLeftEdge.args,
+  play: async ({ canvas, canvasElement }) => {
+    const container = canvasElement.querySelector('.timeline-container')!
+    const { left, top, width } = container.getBoundingClientRect()
+    await fireEvent.mouseMove(container, { clientX: left + width / 2, clientY: top + 90 })
+    await expect(await canvas.findByText('audio · radio broadcast')).toBeVisible()
+  }
+}
+
+/** The titles take at most 40% of a narrow timeline, so that the bars stay visible. */
+export const NarrowContainer: Story = {
+  args: { ...TitlesAtTheLeftEdge.args, fitToContainerWidth: true },
+  decorators: [() => ({ template: '<div style="width: 420px"><story /></div>' })]
 }
