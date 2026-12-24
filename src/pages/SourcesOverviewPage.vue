@@ -185,7 +185,12 @@ const initializeMediaTypeFromFilters = () => {
 
 watch(
   [allowedFilters, shouldLoadCollections],
-  async ([newVal]) => {
+  async ([newVal], _, onCleanup) => {
+    // a slow response must not replace the results of newer filters
+    let isStale = false
+    onCleanup(() => {
+      isStale = true
+    })
     selectedIdx.value = null
     selectionMonitorStore.hide()
     isLoading.value = true
@@ -223,6 +228,7 @@ watch(
             .then(response => response.data.map(f => new FacetModel(f as any)))
         : Promise.resolve([])
     ])
+    if (isStale) return
     facets.value = [
       ...timelineFacets,
       ...dynamicFacets,
@@ -238,6 +244,7 @@ watch(
         filters: serializeFilters(newVal)
       }
     })
+    if (isStale) return
     // for each Media Source, get the item fom filter itm service to be used in the timeline
     const mediaSourceIds = Object.keys(statsItems.itemsDictionary)
     const mediaSources = await filterItemsService
@@ -250,6 +257,7 @@ watch(
         }
         return []
       })
+    if (isStale) return
 
     const mediaSourcesById = mediaSources.reduce(
       (acc: Record<string, MediaSource>, item: MediaSource) => {
