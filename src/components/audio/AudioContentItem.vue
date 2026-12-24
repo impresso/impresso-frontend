@@ -20,6 +20,7 @@
       :showSpecs="props.showSpecs"
       :showContentItemAccess="props.showContentItemAccess"
       :showSemanticEnrichments="props.showSemanticEnrichments"
+      :showSimilarityScore="props.showSimilarityScore"
       :access-dimensions="['explore', 'transcript', 'facsimile']"
     ></ContentItemCommon>
   </div>
