@@ -21,7 +21,10 @@ function deferred() {
 
 function setup() {
   const wrapper = shallowMount(Autocomplete, {
-    global: { plugins: [createPinia()], mocks: { $t: (key: string) => key } }
+    global: {
+      plugins: [createPinia()],
+      mocks: { $t: (key: string) => key, $d: (date: Date) => date.toISOString().slice(0, 10) }
+    }
   })
   const input = wrapper.findComponent({ name: 'SearchInput' })
   const type = (value: string) => {
@@ -116,6 +119,24 @@ describe('month suggestions', () => {
     type('March 1910')
     await flushPromises()
     expect(wrapper.text()).not.toContain('buckets.month')
+    wrapper.unmount()
+  })
+})
+
+describe('date suggestions', () => {
+  it('submits the suggested period as a date filter', async () => {
+    const { wrapper } = setup()
+    const daterange = '1910-03-01T00:00:00Z TO 1910-03-31T23:59:59Z'
+    suggestions.find.mockResolvedValueOnce({ data: [{ type: 'daterange', daterange }] })
+    collections.find.mockResolvedValueOnce({ data: [] })
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', 'March 1910')
+    await flushPromises()
+    const suggestion = wrapper.findAll('.suggestion').at(-1)
+    expect(suggestion?.text()).toMatch(/^1910-03-01\s+– 1910-03-31$/)
+    await suggestion?.trigger('click')
+    expect(wrapper.emitted('submit')).toEqual([
+      [expect.objectContaining({ type: 'daterange', q: [daterange] })]
+    ])
     wrapper.unmount()
   })
 })
