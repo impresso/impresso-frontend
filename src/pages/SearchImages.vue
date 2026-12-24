@@ -214,11 +214,11 @@ import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
 import Ellipsis from '@/components/modules/Ellipsis.vue'
 import SearchInput from '@/components/modules/SearchInput.vue'
 
+import { useSimilarImagesFilter } from '@/composables/useSimilarImagesFilter'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
 import { FacetsByContext, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import { buildEmptyFacets } from '@/logic/facets'
 import {
-  buildSimilarImagesFilter,
   DefaultImageSimilarityModel,
   ImageSimilarityModels,
   toImageSimilarityModel
@@ -263,6 +263,7 @@ const props = withDefaults(defineProps<SearchImagesProps>(), {
 const proxy = getCurrentInstance()!.proxy as ComponentCustomProperties
 const route = useRoute()
 const userStore = useUserStore()
+const { fetchSimilarImagesFilter } = useSimilarImagesFilter()
 const emit = defineEmits<{
   (e: 'filters-changed', newFilters: Filter[]): void
 }>()
@@ -493,9 +494,12 @@ async function fetchSearchResults(page = paginationCurrentPage.value) {
     else if (q.similarityModel === DefaultImageSimilarityModel)
       query.similar_to_image_id = q.similarTo
     else {
-      const image = await imagesService.get(q.similarTo, { query: { include_embeddings: true } })
+      const filter = await fetchSimilarImagesFilter({
+        imageId: q.similarTo,
+        model: q.similarityModel,
+        limit: q.limit
+      })
       if (requestId !== latestRequestId) return
-      const filter = buildSimilarImagesFilter(image, q.similarityModel, q.limit)
       if (filter == null) {
         paginationTotalRows.value = 0
         searchResults.value = []
