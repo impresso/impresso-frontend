@@ -24,7 +24,8 @@ export interface ContentItemSimilarityScoreProps {
   /**
    * `relevanceScore` of a content item found with an `embedding` filter.
    * Solr scales the dot product of the two embeddings to (1 + similarity) / 2,
-   * so unrelated texts score around 0.5. Shown as is, to match the Datalab.
+   * and even unrelated texts score around 0.7, so it must not be read as a
+   * percentage. Shown as is, to match the Datalab.
    */
   score?: number
 }
@@ -38,7 +39,7 @@ const hasScore = computed(() => Number.isFinite(props.score))
 {
   "en": {
     "similarity": "Similarity",
-    "explanation": "How close this content item is in meaning to the text or content item you are looking for. 1 is the closest match; unrelated texts score around 0.5."
+    "explanation": "How close this content item is in meaning to the text or content item you are looking for. 1 is the closest match. Even unrelated texts often score around 0.7, so compare the scores within one search."
   }
 }
 </i18n>

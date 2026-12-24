@@ -27,7 +27,7 @@ export const WithExplanation: Story = {
   args: { score: 0.87251 },
   play: async ({ canvas, userEvent }) => {
     await userEvent.hover(canvas.getByText('0.873'))
-    await expect(await canvas.findByRole('tooltip')).toHaveTextContent('around 0.5')
+    await expect(await canvas.findByRole('tooltip')).toHaveTextContent('around 0.7')
   }
 }
 
