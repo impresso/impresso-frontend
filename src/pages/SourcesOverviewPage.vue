@@ -57,6 +57,10 @@ const onSuggestion = (suggestion: Filter) => {
 const allowedFilters = computed(() => {
   return props.filters.filter(({ type }) => SupportedFiltersByContext.search.includes(type))
 })
+const pageTitleKey = computed(() => {
+  if (isLoading.value) return 'pageTitle-loading'
+  return allowedFilters.value.length ? 'pageTitle-filtered' : 'pageTitle'
+})
 const allowedFiltersWithItems = computed(() => {
   return props.filtersWithItems.filter(({ type }) =>
     SupportedFiltersByContext.search.includes(type)
@@ -380,10 +384,7 @@ onMounted(() => {
     </SearchSidebar>
     <i-layout-section main>
       <template v-slot:header>
-        <PageNavbarHeading
-          :label="$t('pageLabel' + (isLoading ? '-loading' : ''))"
-          :title="$t('pageTitle' + (isLoading ? '-loading' : ''))"
-        >
+        <PageNavbarHeading :label="$t('sectionLabel')" :title="$t(pageTitleKey)">
           <template #actions>
             <li>
               <div
@@ -588,7 +589,9 @@ onMounted(() => {
 {
   "en": {
     "pageLabel": "Corpus overview",
-    "pageTitle": "Explore Impresso's newspaper and radio collection",
+    "sectionLabel": "Explore",
+    "pageTitle": "Corpus overview",
+    "pageTitle-filtered": "Corpus overview of your search",
     "pageLabel-loading": "Loading...",
     "pageTitle-loading": "Loading...",
     "sources_overview_page_summary": "0 media sources | in 1 media source | in {total} media sources",
