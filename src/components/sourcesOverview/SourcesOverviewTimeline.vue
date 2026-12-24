@@ -7,7 +7,11 @@
             {{ props.dataValues[tooltip.idx]?.label }}
           </h4>
           <div class="small-caps my-1" v-if="props.dataValues[tooltip.idx]">
-            {{ getMediaTypeLabel(props.dataValues[tooltip.idx].item) }}
+            {{
+              getMediaTypeKeys(props.dataValues[tooltip.idx].item)
+                .map(key => $t(key))
+                .join(' · ')
+            }}
           </div>
           <div class="mb-0">
             {{ $d(tooltip.currentDate, 'year') }} &mdash;
@@ -19,7 +23,11 @@
             {{ tooltip.dataValue.label }}
           </h4>
           <div class="small-caps my-1" v-if="tooltip.dataValue.item">
-            {{ getMediaTypeLabel(tooltip.dataValue.item) }}
+            {{
+              getMediaTypeKeys(tooltip.dataValue.item)
+                .map(key => $t(key))
+                .join(' · ')
+            }}
           </div>
           <div v-if="tooltip.currentDate">
             <div class="mb-2">
@@ -228,7 +236,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import * as d3 from 'd3'
-import { useI18n } from 'vue-i18n'
 import SourcesOverviewDateValueItem, { DataValue } from './SourcesOverviewDateValueItem.vue'
 import Tooltip from '../modules/tooltips/Tooltip.vue'
 import { getColorScaleFnBySourceType } from './colors'
@@ -269,16 +276,11 @@ const props = withDefaults(defineProps<Props>(), {
   selectedIdx: null
 })
 
-const { t } = useI18n()
-
-/* readable medium and type of a media source, e.g. "audio · radio broadcast" */
-const getMediaTypeLabel = (item?: Partial<MediaSource>) =>
-  [
-    item?.medium && t(`buckets.sourceMedium.${item.medium}`),
-    item?.type && t(`buckets.sourceType.${item.type}`)
-  ]
-    .filter(Boolean)
-    .join(' · ')
+/* translation keys of the medium and type of a media source, e.g. for "audio · radio broadcast" */
+const getMediaTypeKeys = (item?: Partial<MediaSource>): string[] => [
+  ...(item?.medium ? [`buckets.sourceMedium.${item.medium}`] : []),
+  ...(item?.type ? [`buckets.sourceType.${item.type}`] : [])
+]
 
 const selectedRowColor = computed(() => {
   const selectedDataValue =
