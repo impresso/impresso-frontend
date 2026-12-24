@@ -32,7 +32,10 @@ const baseStringFilter: FilterMonitorFilter = {
   op: 'OR',
   context: 'include',
   q: ['railway', 'industry'],
-  items: [{ id: 'railway', label: 'railway' }, { id: 'industry', label: 'industry' }]
+  items: [
+    { id: 'railway', label: 'railway' },
+    { id: 'industry', label: 'industry' }
+  ]
 }
 
 const baseDateRangeFilter: FilterMonitorFilter = {
@@ -55,11 +58,12 @@ const baseEmbeddingFilter: FilterMonitorFilter = {
   type: 'embedding',
   op: 'OR',
   context: 'include',
-  q: ['industrial revolution'],
+  label: 'industrial revolution',
+  q: ['gte-768:DHiRveAPTD1nsQW75pszPR2Mc70k3eq9'],
   items: [
     {
-      id: 'Embedding vector: industrial revolution context sentence...',
-      label: 'Embedding vector: industrial revolution context sentence...'
+      id: 'gte-768:DHiRveAPTD1nsQW75pszPR2Mc70k3eq9',
+      label: 'gte-768:DHiRveAPTD1nsQW75pszPR2Mc70k3eq9'
     }
   ]
 }

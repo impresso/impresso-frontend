@@ -45,10 +45,11 @@ describe('FilterLabel', () => {
             ...FilterFactory.create({ type: 'embedding', label, q: ['private-embedding-value'] }),
             items: []
           }
-        }
+        },
+        global: { mocks: { $t: (key: string) => key } }
       })
 
-      expect(wrapper.text().trim()).toBe(label ?? '')
+      expect(wrapper.text().trim()).toBe(label ?? 'label.embedding.unnamed')
       expect(wrapper.find('[data-testid="content-item-id-link"]').exists()).toBe(false)
       expect(wrapper.text()).not.toContain('private-embedding-value')
     }

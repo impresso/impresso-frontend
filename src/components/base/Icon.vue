@@ -1024,7 +1024,7 @@ const IconAliases: Record<string, string> = {
   sourceType: 'label',
   sourceMedium: 'sourceMedium',
   collection: 'boxIso',
-  embedding: 'codeBracketSquare',
+  embedding: 'brainElectricity',
   mention: 'mention',
   ocrQuality: 'flower',
   contentLength: 'rulerArrow',
