@@ -474,3 +474,21 @@ export const FacsimileSelection: Story = {
   args: { facet: availabilityFacet('permissionGetImage'), collapsible: true },
   play: checkAvailability
 }
+
+/**
+ * The filter is removed before new buckets arrive: its row comes back without the old tick.
+ */
+export const FilterRemovedWhileLoading: Story = {
+  render: Default.render,
+  args: { ...LanguageFacet.args, collapsible: false },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getAllByRole('checkbox')[0])
+    await expect(canvas.getAllByRole('checkbox')[0]).toBeChecked()
+    await userEvent.click(canvas.getByRole('button', { name: /apply/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /reset/i }))
+    await expect(canvas.queryByRole('button', { name: /apply/i })).not.toBeInTheDocument()
+    for (const checkbox of canvas.getAllByRole('checkbox')) {
+      await expect(checkbox).not.toBeChecked()
+    }
+  }
+}
