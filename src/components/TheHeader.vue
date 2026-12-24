@@ -54,10 +54,10 @@
             <RouterLink
               :to="getRouteWithSearchQuery({ name: 'sources' })"
               active-class="active"
-              title="Sources"
+              :title="$t('label_corpus_overview')"
               class="nav-link"
             >
-              <span>{{ $t('label_media_sources') }}</span>
+              <span>{{ $t('label_corpus_overview') }}</span>
             </RouterLink>
           </li>
           <li class="px-2">
@@ -319,6 +319,11 @@ watch(
   overflow: hidden;
   max-width: 100px;
   min-width: 50px;
+}
+
+/* Only the menu bar is short of space: show the full names in the menus. */
+#app-header .navbar-nav .dropdown-menu .nav-link {
+  max-width: none;
 }
 
 #app-header .Cookie--blood-orange {
@@ -627,7 +632,7 @@ watch(
     "label_data_access": "Data Access",
     "label_plans": "User Plans",
     "label_search": "Search",
-    "label_media_sources": "Sources",
+    "label_corpus_overview": "Corpus overview",
     "label_explore": "Explore",
     "label_topics": "Topics",
     "label_entities": "Entities",
