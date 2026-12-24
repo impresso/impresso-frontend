@@ -92,13 +92,10 @@ import { ref, computed, watch } from 'vue'
 import { diffChars } from 'diff'
 import type { Change } from 'diff'
 import type { Filter } from '@/models'
-import TextReusePassage from '@/models/TextReusePassage'
+import { useComparisonPassage } from '@/composables/useComparisonPassage'
 import TextReusePassageItemLabel from './modules/lists/TextReusePassageItemLabel.vue'
 import Pagination from './modules/Pagination.vue'
-import {
-  textReusePassages as textReusePassagesService,
-  textReuseClusters as textReuseClustersService
-} from '@/services'
+import { textReuseClusters as textReuseClustersService } from '@/services'
 import ItemLabel from './modules/lists/ItemLabel.vue'
 import TextReuseCluster from '@/models/TextReuseCluster'
 
@@ -124,11 +121,14 @@ const OrderByOptions = ['date', '-date', 'size', '-size'] as const
 type OrderByOption = (typeof OrderByOptions)[number]
 
 // Reactive data
-const totalPassages = ref<number>(-1)
+const {
+  passage: endPassage,
+  passageOffset: endPassageOffset,
+  totalPassages,
+  fetchComparisonPassage
+} = useComparisonPassage()
 const textReuseCluster = ref<TextReuseCluster | null>(null)
-const endPassage = ref<TextReusePassage | null>(null)
 const endPassageOrderBy = ref<OrderByOption>('-date')
-const endPassageOffset = ref<number>(0)
 const requestedOffset = ref<number | null>(null)
 const orderByOptions = ref<readonly OrderByOption[]>(OrderByOptions)
 
@@ -194,45 +194,16 @@ watch(
 const sourceId = computed(() => props.item.id)
 watch([textReuseClusterId, sourceId, endPassageOrderBy], () => {
   requestedOffset.value = null
-  totalPassages.value = -1
 })
 
 watch(
   [textReuseClusterId, sourceId, endPassageOrderBy, requestedOffset],
-  async ([clusterId, id, order, offset], _, onCleanup) => {
-    let stale = false
-    onCleanup(() => {
-      stale = true
-    })
-    endPassage.value = null
-    // Fetch both candidates together on opening. Explicit page choices are always honoured.
-    try {
-      const { data, total } = await textReusePassagesService.find({
-        query: {
-          offset: offset ?? 0,
-          limit: offset === null ? 2 : 1,
-          order_by: order,
-          filters: [{ type: 'textReuseCluster', q: clusterId }],
-          addons: { newspaper: 'text' }
-        }
-      })
-      if (stale) return
-      totalPassages.value = total
-      const first = data[0]
-      // ClusterItem uses the sample article ID in place of a passage ID.
-      const isSource =
-        first &&
-        (String(first.id) === id ||
-          (id === props.item.article?.id &&
-            first.article?.id === id &&
-            first.content === props.item.content))
-      const index = offset === null && isSource ? 1 : 0
-      endPassageOffset.value = offset ?? index
-      if (data[index]) endPassage.value = new TextReusePassage(data[index])
-    } catch (error) {
-      if (!stale) console.error('[TextReusePassageMonitor] loadPassages', error)
-    }
-  },
+  () =>
+    fetchComparisonPassage({
+      source: props.item,
+      orderBy: endPassageOrderBy.value,
+      offset: requestedOffset.value
+    }),
   { immediate: true }
 )
 </script>
