@@ -185,9 +185,39 @@ onBeforeUnmount(() => {
   font-size: 15px;
   color: var(--clr-grey-300);
   cursor: pointer;
+  transition: color 0.15s ease-in-out;
 }
 .info-button-trigger:hover {
   color: var(--clr-grey-100);
+}
+
+/* The (i) icons use the colours of the (+) buttons (.btn-outline-icon):
+   light grey, and dark on hover, on keyboard focus and while the help is open. */
+.info-button-trigger:has(.Icon_info, .dripicons-information) {
+  color: var(--clr-grey-600);
+}
+.info-button-trigger:has(.Icon_info, .dripicons-information):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded='true']
+  ) {
+  color: var(--impresso-color-black-deeper);
+}
+.info-button-trigger .dripicons-information:hover {
+  color: inherit;
+}
+
+/* On dark backgrounds, such as the header, the icon gets lighter instead. */
+.bg-dark .info-button-trigger:has(.Icon_info, .dripicons-information) {
+  color: var(--clr-grey-300);
+}
+.bg-dark
+  .info-button-trigger:has(.Icon_info, .dripicons-information):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded='true']
+  ) {
+  color: var(--clr-white);
 }
 
 .InfoButton .popover,
