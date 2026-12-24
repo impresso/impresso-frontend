@@ -25,6 +25,7 @@ import SourceOverviewMiniTimeline from '@/components/sourcesOverview/SourceOverv
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
 import Autocomplete from '@/components/Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import { Filter } from '@/models'
 import type { FacetType } from '@/models'
 import { useSettingsStore } from '@/stores/settings'
@@ -48,6 +49,8 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'filtersChanged', newFilters: Array<Filter>): void
 }>()
+
+const refineFiltersButtonRef = ref<InstanceType<typeof RefineFiltersButton> | null>(null)
 
 const onSuggestion = (suggestion: Filter) => {
   console.log('Suggestion submitted:', suggestion)
@@ -365,10 +368,18 @@ onMounted(() => {
       <template v-slot:header="{ focusHandler }">
         <Autocomplete
           @submit="onSuggestion"
-          @filters-changed="emit('filtersChanged', $event)"
+          @open-explorer="refineFiltersButtonRef?.openExplorer($event)"
           @input-focus="focusHandler"
           :filters="filters"
-        />
+        >
+          <template #extra-actions>
+            <RefineFiltersButton
+              ref="refineFiltersButtonRef"
+              :filters="filters"
+              @filters-changed="emit('filtersChanged', $event)"
+            />
+          </template>
+        </Autocomplete>
       </template>
       <template v-slot:after-facets>
         <div class="p-3">
