@@ -19,6 +19,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { DataValue } from '@/components/sourcesOverview/SourcesOverviewDateValueItem.vue'
 import type { MediaSource } from '@/models/generated/canonical'
 import InfoButton from '@/components/base/InfoButton.vue'
+import SourceOverviewLegend from '@/components/sourcesOverview/SourceOverviewLegend.vue'
 import SourceOverviewNavigator from '@/components/sourcesOverview/SourceOverviewNavigator.vue'
 import SourcesOverviewModal from '@/components/sourcesOverview/SourcesOverviewModal.vue'
 import SourceOverviewMiniTimeline from '@/components/sourcesOverview/SourceOverviewMiniTimeline.vue'
@@ -403,6 +404,11 @@ onMounted(() => {
             </li>
           </template>
           <template #summaryActions>
+            <SourceOverviewLegend
+              class="align-self-center mr-2"
+              :normalize-locally="normalize"
+              :with-power-scale="withPowerScale"
+            />
             <b-dropdown
               size="sm"
               variant="outline-secondary"
@@ -604,7 +610,7 @@ onMounted(() => {
     "minimumVerticalHeight": "Minimum height for lower values (px)",
     "withPowerScale": "Apply Power Scale",
     "withPowerScaleInfoTitle": "Apply Power Scale",
-    "withPowerScaleInfoDescription": "When enabled, the vertical scaling of the bars will use a power scale, enhancing the visibility of sources with lower content volumes.",
+    "withPowerScaleInfoDescription": "When enabled, bar heights use a power scale: peaks stand out, and low values look almost flat. Disable it to compare lower values.",
     "resetVisualisationSettings": "Reset visualisation settings",
     "gettingStarted": "Open Getting Started Guide",
     "label_loadCollection": "Enable Collections",
