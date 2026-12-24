@@ -176,7 +176,7 @@ export default {
       select_collection: 'Select a collection',
       login: 'log in',
       generatePattern: 'Generate Pattern',
-      getSimilarImages: 'view similar images ...',
+      getSimilarImages: 'retrieve similar images ...',
       previewFilter: 'Preview filter',
       requestNewPassword: 'Apply changes',
       requestAccount: 'Request User Account',

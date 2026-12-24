@@ -336,3 +336,42 @@ describe('SearchImages similarity model', () => {
     expect(wrapper.text()).not.toContain('no_similar_images')
   })
 })
+
+describe('SearchImages similar images button', () => {
+  const title = FilterFactory.create({ type: 'title', q: 'Jeep' })
+  const mediaSource = FilterFactory.create({ type: 'mediaSource', q: ['luxwort'] })
+  const topic = FilterFactory.create({ type: 'topic', q: ['topic-1'] })
+
+  async function clickSimilar(filters: ReturnType<typeof FilterFactory.create>[]) {
+    findImages.mockResolvedValue({ ...response(1), data: [{ id: 'image-2' }] })
+    const sq = serializeFilters(filters)
+    const { wrapper, router } = await setup({ sq })
+    await wrapper.setProps({ filters, filtersWithItems: filters })
+    await flushPromises()
+    const push = vi.spyOn(router, 'push')
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'actions.getSimilarImages')!
+      .trigger('click')
+    await flushPromises()
+    return { query: () => router.currentRoute.value.query, router, push, sq }
+  }
+
+  it('removes the caption query and keeps the other filters', async () => {
+    // topics are not supported here, but still apply to the other search pages
+    const { query, push } = await clickSimilar([mediaSource, title, topic])
+    expect(query()).toMatchObject({
+      similarTo: 'image-2',
+      p: '1',
+      sq: serializeFilters([mediaSource, topic])
+    })
+    expect(push.mock.calls[0][0]).toMatchObject({
+      query: { similarTo: 'image-2', sq: serializeFilters([mediaSource, topic]) }
+    })
+  })
+
+  it('does not change the filters without a caption query', async () => {
+    const { query, sq } = await clickSimilar([mediaSource])
+    expect(query()).toMatchObject({ similarTo: 'image-2', sq })
+  })
+})
