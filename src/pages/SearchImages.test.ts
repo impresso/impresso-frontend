@@ -149,7 +149,6 @@ describe('SearchImages pagination', () => {
     expect(findImages).toHaveBeenCalledExactlyOnceWith({
       query: {
         filters: serializeFilters(filters),
-        order_by: 'date',
         limit: 12,
         offset: 24,
         similar_to_image_id: 'image-1'
@@ -275,5 +274,65 @@ describe('SearchImages pagination', () => {
     pendingSearch.resolve(response(100, 12))
     await flushPromises()
     expect(button().attributes('disabled')).toBeUndefined()
+  })
+})
+
+describe('SearchImages similarity model', () => {
+  const embeddings = ['openclip-768:b3BlbmNsaXA=', 'dinov2-1024:ZGlubw==', 'siglip2-768:c2lnbGlw']
+
+  it.each([undefined, 'dinov2-1024', 'unknown'])(
+    'lets the API compare the images for similarityModel=%s',
+    async similarityModel => {
+      await setup({ similarTo: 'image-1', similarityModel })
+      await flushPromises()
+      expect(findImages).toHaveBeenCalledExactlyOnceWith({
+        query: {
+          filters: serializeFilters([]),
+          limit: 12,
+          offset: 0,
+          similar_to_image_id: 'image-1'
+        }
+      })
+    }
+  )
+
+  it.each([
+    ['openclip-768', embeddings[0]],
+    ['siglip2-768', embeddings[2]]
+  ])('searches with the %s embedding of the image', async (similarityModel, embedding) => {
+    getImage.mockResolvedValue({ id: 'image-1', embeddings })
+    const { wrapper } = await setup({ similarTo: 'image-1', similarityModel })
+    const isFront = FilterFactory.create({ type: 'isFront' })
+    await wrapper.setProps({ filtersWithItems: [isFront] })
+    await flushPromises()
+    expect(getImage).toHaveBeenCalledWith('image-1', { query: { include_embeddings: true } })
+    expect(findImages).toHaveBeenLastCalledWith({
+      query: {
+        filters: serializeFilters([
+          isFront,
+          FilterFactory.create({ type: 'embedding', q: `${embedding}:12` })
+        ]),
+        limit: 12,
+        offset: 0
+      }
+    })
+    // The facets describe the search filters only.
+    expect(findFacets.mock.calls.at(-1)![0].query.filters).toBe(serializeFilters([isFront]))
+  })
+
+  it('explains that nothing was found if the image has no embedding for the model', async () => {
+    getImage.mockResolvedValue({ id: 'image-1', embeddings: [embeddings[1]] })
+    const { wrapper, router } = await setup({
+      similarTo: 'image-1',
+      similarityModel: 'siglip2-768'
+    })
+    await flushPromises()
+    expect(findImages).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('no_similar_images')
+
+    await router.push({ query: { similarTo: 'image-1' } })
+    await flushPromises()
+    expect(findImages).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).not.toContain('no_similar_images')
   })
 })

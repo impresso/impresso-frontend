@@ -189,6 +189,8 @@ export interface IImage {
   imageTypes?: {
     [key: string]: string
   }
+  /** Embeddings in the format `<model>:<base64 vector>`, only included on request. */
+  embeddings?: string[]
   access: {
     copyright?: string
     accessBitmaps?: ContentItemAccessBitmaps
