@@ -205,7 +205,7 @@ export default {
     },
     /** @param {Filter} filter */
     handleAutocompleteSubmit(filter) {
-      this.handleFiltersChanged(this.filters.concat([filter]))
+      this.handleFiltersChanged(this.filters.concat(filter))
     },
     /** @param {Filter[]} filters */
     handleFiltersChanged(filters) {

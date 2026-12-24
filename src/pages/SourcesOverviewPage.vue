@@ -49,9 +49,9 @@ const emit = defineEmits<{
   (e: 'filtersChanged', newFilters: Array<Filter>): void
 }>()
 
-const onSuggestion = (suggestion: Filter) => {
+const onSuggestion = (suggestion: Filter | Filter[]) => {
   console.log('Suggestion submitted:', suggestion)
-  emit('filtersChanged', [...props.filters, suggestion])
+  emit('filtersChanged', props.filters.concat(suggestion))
 }
 
 const allowedFilters = computed(() => {

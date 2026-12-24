@@ -6,12 +6,13 @@ import { installHelpRouter, textAnalysisHelp } from '.storybook/mockData/textAna
 import Autocomplete from '@/components/Autocomplete.vue'
 import type { AutocompleteProps } from '@/components/Autocomplete.vue'
 import { useAutocompleteStore } from '@/stores/autocomplete'
+import type { Filter } from '@/models'
 import User from '@/models/User'
 import { useUserStore } from '@/stores/user'
 import { MockAutocompleteSuggestions } from '.storybook/mockData/suggestions'
 
 type StoryArgs = AutocompleteProps & {
-  onSubmit: (filter: unknown) => void
+  onSubmit: (filter: Filter | Filter[]) => void
   onSubmitEmpty: () => void
   onInputFocus: (focused: boolean) => void
 }
@@ -73,7 +74,7 @@ const meta: Meta<typeof Autocomplete> = {
 
         const submittedPayload = ref<unknown | null>(null)
 
-        const handleSubmit = (payload: unknown) => {
+        const handleSubmit = (payload: Filter | Filter[]) => {
           submittedPayload.value = payload
           args.onSubmit(payload)
         }
@@ -185,6 +186,42 @@ export const MentionHelp: Story = {
     )
     await expect(input).toHaveValue('Marie Curie')
     await expect(canvas.getByText('Suggested People')).toBeVisible()
+    await expect(args.onSubmit).not.toHaveBeenCalled()
+  }
+}
+
+export const TypedOperators: Story = {
+  args: defaultArgs,
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByTestId('autocomplete-input')
+    await userEvent.type(input, '(vente OR vins) AND prix{Enter}')
+    await expect(args.onSubmit).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'string', op: 'AND', q: ['prix'] }),
+      expect.objectContaining({ type: 'string', op: 'OR', q: ['vente', 'vins'] })
+    ])
+    await expect(input).toHaveValue('')
+  }
+}
+
+export const UnsupportedOperators: Story = {
+  args: defaultArgs,
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByTestId('autocomplete-input')
+    await userEvent.type(input, 'vente AND vins OR prix{Enter}')
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Use parentheses')
+    await expect(input).toHaveValue('vente AND vins OR prix')
+    await expect(args.onSubmit).not.toHaveBeenCalled()
+  }
+}
+
+export const IncompleteOperators: Story = {
+  args: defaultArgs,
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByTestId('autocomplete-input')
+    await userEvent.type(input, 'vente OR{Enter}')
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('is missing')
+    await userEvent.type(input, 'vente OR vins')
+    await expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
     await expect(args.onSubmit).not.toHaveBeenCalled()
   }
 }
