@@ -17,6 +17,7 @@
       :showProvider="props.showProvider"
       :showType="props.showType"
       :showTopics="props.showTopics"
+      :compactTopics="props.compactTopics"
       :showSpecs="props.showSpecs"
       :showContentItemAccess="props.showContentItemAccess"
       :showSemanticEnrichments="props.showSemanticEnrichments"
