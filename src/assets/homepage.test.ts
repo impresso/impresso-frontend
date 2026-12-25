@@ -24,4 +24,26 @@ describe('example searches on the home page', () => {
       ['topic', 'tm-fr-all-v3.0_tp14_fr'] // General sports results
     ])
   })
+
+  it('combines zodiac signs with a topic to find horoscopes', () => {
+    const { filters } = examples.find(({ caption }) => caption === 'Search for horoscopes')!
+    expect(filters.map(({ type, q }) => [type, q])).toEqual([
+      ['hasTextContents', undefined],
+      ['string', 'sagittaire'],
+      ['string', 'capricorne'],
+      ['string', 'verseau'],
+      ['topic', 'tm-fr-all-v3.0_tp29_fr'] // Domestic romance fiction
+    ])
+  })
+
+  it('describes horoscopes for a semantic search', () => {
+    const { filters } = examples.find(({ caption }) => caption.startsWith('Describe'))!
+    expect(filters.map(({ type }) => type)).toEqual(['hasTextContents', 'embedding'])
+    // Made with "daily horoscope with advice on love, health and work for each zodiac sign".
+    // Create it again when the embedding model changes: 768 numbers of 4 bytes each.
+    const [model, vector] = [filters[1].q].flat()[0]!.split(':')
+    expect(model).toBe('gte-768')
+    expect(atob(vector)).toHaveLength(768 * 4)
+    expect(JSON.stringify(filters[1])).toContain('daily horoscope') // shown in the filter
+  })
 })
