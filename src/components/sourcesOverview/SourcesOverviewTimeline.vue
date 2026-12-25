@@ -1,6 +1,6 @@
 <template>
   <div class="SourcesOverviewTimeline position-relative">
-    <slot name="tooltip">
+    <slot v-if="hasDataValues" name="tooltip">
       <Tooltip :tooltip="tooltip" :style="{ zIndex: 10 }">
         <div v-if="!tooltip.dataValue && tooltip.currentDate">
           <h4 class="text-white font-weight-bold font-size-inherit mb-0">
@@ -78,6 +78,7 @@
       </Tooltip>
     </slot>
     <div
+      v-if="hasDataValues"
       class="SourcesOverviewTimeline__pointer"
       :style="{
         opacity: currentDateRef.show ? 1 : 0,
@@ -96,7 +97,7 @@
       ref="containerRef"
       :style="{ height: '100%', overflow: 'auto' }"
     >
-      <div class="SourcesOverviewTimeline__xAxis">
+      <div v-if="hasDataValues" class="SourcesOverviewTimeline__xAxis">
         <svg :width="svgWidth" :height="svgHeight">
           <line
             :x1="margin.left"
@@ -135,6 +136,7 @@
         </svg>
       </div>
       <div
+        v-if="hasDataValues"
         class="SourcesOverviewTimeline__grid position-absolute"
         :style="{ top: svgHeight + 'px' }"
       >
@@ -276,6 +278,9 @@ const props = withDefaults(defineProps<Props>(), {
   scaleExponent: 2,
   selectedIdx: null
 })
+
+/* without data, for example while loading, there are no dates to draw an axis or a pointer for */
+const hasDataValues = computed(() => props.dataValues.length > 0)
 
 const selectedRowColor = computed(() => {
   const selectedDataValue =
@@ -463,6 +468,7 @@ const updateContainerWidth = () => {
  * Called by mousemove event listener and scrollEvent listener
  */
 const emitTooltipEvent = () => {
+  if (!hasDataValues.value) return
   // get current scrollLeft too to calculate actual position on the graphics
   const visX = containerClientX.value + containerScrollLeft.value
   const visY = containerClientY.value + containerScrollTop.value
@@ -530,6 +536,7 @@ const emitTooltipEvent = () => {
 }
 
 const emitClickEvent = () => {
+  if (!hasDataValues.value) return
   // Reuse the same interaction payload shape as tooltipMove.
   const visX = containerClientX.value + containerScrollLeft.value
   const visY = containerClientY.value + containerScrollTop.value
