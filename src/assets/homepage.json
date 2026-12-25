@@ -26,11 +26,9 @@
       "video": "https://vimeo.com/347022422/"
     },
     {
-      "caption": "Search for horoscopes",
-      "text": "Distinguish between horoscopes and articles which mention the term",
-      "img_src": "https://media.giphy.com/media/RlHsYmDdVTs9NJ8Ddz/giphy.gif",
-      "query": "/app/search?sq=CgIYAgoeCAEQAhgSKhZ0bS1mci1hbGwtdjIuMF90cDQ0X2Zy&p=1",
-      "video": "https://vimeo.com/347022471/"
+      "caption": "Golf, the sport, or Golf, the car?",
+      "text": "Use a topic to find articles about the sport instead of car advertisements",
+      "query": "/app/search?sq=CgIYAgoOCAEQAhgHIAEqBGdvbGYKHggBEAIYEioWdG0tZnItYWxsLXYzLjBfdHAxNF9mcg%3D%3D&p=1"
     },
     {
       "caption": "How to limit the date range of your query?",
