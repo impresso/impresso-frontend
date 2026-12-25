@@ -108,6 +108,7 @@ async function submit() {
   try {
     const result = await embedderTextTool.create(payload)
     emit('search', { text: text.value, embedding: result.embedding })
+    closeModal()
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
   } finally {
