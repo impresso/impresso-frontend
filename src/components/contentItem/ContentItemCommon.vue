@@ -37,7 +37,11 @@
     </div>
 
     <!-- date and type -->
-    <div v-if="shouldShowType || showProvider || props.showSpecs || props.showId">
+    <div
+      v-if="
+        shouldShowType || showProvider || props.showSpecs || props.showOcrQuality || props.showId
+      "
+    >
       <span v-if="shouldShowType" class="small-caps">
         {{ $t(`buckets.type.${contentItem.text.itemType}`) }}
 
@@ -56,6 +60,13 @@
           <InfoButton name="what-is-reading-time"></InfoButton>
         </div>
       </span>
+
+      <!-- OCR or ASR quality: describes the text, like the reading time -->
+      <template v-if="props.showOcrQuality">
+        {{ ' ' }}
+        {{ shouldShowType || props.showSpecs ? '&mdash;' : '' }}
+        <ContentItemOcrQuality :contentItem="props.contentItem" />
+      </template>
 
       <!-- copyright and provider -->
       <template v-if="props.showProvider">
@@ -179,9 +190,6 @@
           :accessDimensions="props.accessDimensions"
         >
         </ContentItemAccess>
-        <div v-if="props.showOcrQuality">
-          <ContentItemOcrQuality :contentItem="props.contentItem" />
-        </div>
       </div>
       <div
         v-if="props.enableAddToCollection || props.enableShare"

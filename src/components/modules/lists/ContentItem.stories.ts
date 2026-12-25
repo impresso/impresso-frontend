@@ -261,9 +261,8 @@ const meta: Meta<typeof ContentItem> = {
       },
       {
         name: Routes.collections.children.collection.name,
-        path: Routes.collections.children.collection.path,
-        redirect: '/collections/mock',
-        beforeEnter: () => true
+        path: `${Routes.collections.path}/${Routes.collections.children.collection.path}`,
+        component: { template: '<div />' }
       }
     ])
   ],
@@ -378,5 +377,23 @@ export const WithManyPagesAndCompleteWithCollections: Story = {
     showType: true,
     showTopics: true,
     showSemanticEnrichments: true
+  }
+}
+
+/** The OCR quality stands with type and reading time, apart from the access icons. */
+export const WithOcrQuality: Story = {
+  args: {
+    contentItem: MockContentItem,
+    enableAddToCollection: true,
+    enableShare: true,
+    showContentItemAccess: true,
+    showDate: true,
+    showIcon: true,
+    showLink: true,
+    showMediaSource: true,
+    showOcrQuality: true,
+    showProvider: true,
+    showSnippet: true,
+    showSpecs: true
   }
 }
