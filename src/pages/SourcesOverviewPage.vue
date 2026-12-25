@@ -518,6 +518,7 @@ onMounted(() => {
                     ></span>
                     {{ $t('sources_overview_page_summary', { total: totalResults }, totalResults) }}
                     <span
+                      v-if="dataValues.length"
                       v-html="
                         $t('dates.fromTo', {
                           from: $d(minStartDate, 'short'),
