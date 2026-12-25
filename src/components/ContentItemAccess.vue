@@ -4,14 +4,14 @@
       :explore-granted="hasExploreAccess"
       :transcript-granted="hasTranscriptAccess"
       :facsimile-granted="hasFacsimileAccess"
-      :accessDimensions="props.accessDimensions"
+      :accessDimensions="shownDimensions"
       compact
     >
     </ContentItemAccessDimensions>
 
     <template v-if="isSpecialMembershipsEnabled && contentItemRequiresSpecialMembershipAccess">
       <ContentItemAccessButton
-        :currentAccessLevel="accessLevel"
+        :access="shownAccess"
         :specialMembershipAccessBitPositions="
           normalizedContentItemSpecialMembershipBitmapBitsPositions
         "
@@ -57,6 +57,11 @@ import {
 import { bitmapToBitPositions } from '@/util/bigint'
 
 const FullAccessLevel = 3
+/** Icons shown when the parent does not choose them: the facsimile is left out. */
+const DefaultAccessDimensions: Array<'explore' | 'transcript' | 'facsimile'> = [
+  'explore',
+  'transcript'
+]
 
 export interface ContentItemAccessProps {
   item: ContentItemAccessSource
@@ -73,6 +78,19 @@ const {
   hasTranscriptAccess,
   hasFacsimileAccess
 } = useContentItemAccess(() => props.item)
+
+const shownDimensions = computed(() => props.accessDimensions ?? DefaultAccessDimensions)
+/** Summarises the access icons, so that the text of the button always agrees with them. */
+const shownAccess = computed(() => {
+  const granted = {
+    explore: hasExploreAccess.value,
+    transcript: hasTranscriptAccess.value,
+    facsimile: hasFacsimileAccess.value
+  }
+  const count = shownDimensions.value.filter(dimension => granted[dimension]).length
+  if (count === 0) return 'none'
+  return count === shownDimensions.value.length ? 'full' : 'partial'
+})
 
 const isLoggedIn = computed(() => !!userStore.userData)
 const isSpecialMembershipsEnabled = computed(() => {
