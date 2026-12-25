@@ -212,6 +212,14 @@ watch(
   { immediate: true }
 )
 
+// A link can name a content item without its page: show the page the item starts on.
+watch([contentItem, pages], async ([item]) => {
+  if (!item || !pages.value.length || route.query[CommonQueryParameters.PageNumber] != null) return
+  const itemPages = item.facsimile?.pages?.map(page => page.number) ?? []
+  if (!itemPages.length || itemPages.includes(currentPage.value?.num)) return
+  await changePage(pages.value.findIndex(page => page.num === itemPages[0]))
+})
+
 async function changePage(index: number) {
   const page = pages.value[index]
   if (!page || index === pageIndex.value) return

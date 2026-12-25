@@ -45,6 +45,7 @@
 import ItemSelector from '../ItemSelector.vue'
 import { getShortArticleId } from '@/logic/ids'
 import { Routes } from '@/router/routes'
+import { CommonQueryParameters } from '@/router/util'
 import LazyOpenSeadragonArticlePageViewer from '../vis/LazyOpenSeadragonArticlePageViewer.vue'
 
 const RegionOverlayClass = 'overlay-region selected'
@@ -72,13 +73,13 @@ export default {
       const issueid = articleId.match(/(^.+)-i/)[1]
       const pageNum = pageNumbers[0]
       return {
-        name: 'issue-viewer',
+        name: Routes.issuePage.children.viewer.name,
         params: {
           issue_id: issueid
         },
         query: {
-          articleId: getShortArticleId(articleId),
-          p: pageNum
+          [CommonQueryParameters.ContentItemId]: getShortArticleId(articleId),
+          [CommonQueryParameters.PageNumber]: pageNum
         }
       }
     },
