@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import homepage from './homepage.json'
 
 const examples = homepage.recipes.flatMap(({ caption, query }) => {
-  if (!query) return []
-  const sq = new URL(query, 'https://example.org').searchParams.get('sq') ?? ''
+  const sq = query && new URL(query, 'https://example.org').searchParams.get('sq')
+  if (!sq) return []
   return [{ caption, filters: protobuf.searchQuery.deserialize(sq).filters ?? [] }]
 })
 
@@ -45,5 +45,12 @@ describe('example searches on the home page', () => {
     expect(model).toBe('gte-768')
     expect(atob(vector)).toHaveLength(768 * 4)
     expect(JSON.stringify(filters[1])).toContain('daily horoscope') // shown in the filter
+  })
+
+  it('starts an image search from a similar image', () => {
+    const { query } = homepage.recipes.find(({ caption }) => caption.includes('look alike'))!
+    const { pathname, searchParams } = new URL(query!, 'https://example.org')
+    expect(pathname).toBe('/app/search/images')
+    expect(searchParams.get('similarTo')).toBe('grandechonord-1897-01-25-a-i0079')
   })
 })
