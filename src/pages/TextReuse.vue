@@ -130,7 +130,7 @@ import FilterDynamicRange from '@/components/modules/FilterDynamicRange.vue'
 import Facet from '@/models/Facet'
 import { getSearchFacetsService } from '@/services'
 import FilterFactory from '@/models/FilterFactory'
-import { facetToTimelineValues } from '@/logic/facets'
+import { facetToTimelineValues, lexicalOverlapBarToRange } from '@/logic/facets'
 import { TextReuseFacets } from '@/logic/filters'
 import FilterTimeline from '@/components/modules/FilterTimeline.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
@@ -305,7 +305,7 @@ export default {
         this.selectionMonitorStore.show({
           item: {
             ...filter,
-            q: [String(filter.q[0]), String(parseInt(filter.q[0], 10) + 0.999)]
+            q: lexicalOverlapBarToRange(filter.q)
           },
           searchIndex: 'tr_passages',
           type: filter.type,

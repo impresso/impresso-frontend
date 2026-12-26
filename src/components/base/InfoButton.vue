@@ -2,15 +2,18 @@
   <div v-if="content" class="InfoButton d-inline">
     <div
       class="info-button-trigger d-inline-block"
-      :class="[triggerClass, { 'icon-link dripicons-information': !$slots.trigger }]"
+      :class="triggerClass"
       ref="reference"
-      :role="$slots.trigger ? 'button' : undefined"
-      :tabindex="$slots.trigger ? 0 : undefined"
-      :aria-expanded="$slots.trigger ? show : undefined"
+      role="button"
+      tabindex="0"
+      :aria-label="$slots.trigger ? undefined : content.title"
+      :aria-expanded="show"
+      @keydown.esc="onEscape"
       @click.prevent.stop="togglePopover"
       @keydown.enter.prevent.stop="togglePopover"
       @keydown.space.prevent.stop="togglePopover"
     >
+      <Icon v-if="!$slots.trigger" name="info" :width="16" :height="16" :stroke-width="2" />
       <slot name="trigger" :open="show"></slot>
     </div>
     <Teleport to="body" :disabled="!teleport">
@@ -33,6 +36,9 @@
           <router-link
             v-if="content.description"
             class="btn-rounded mt-2 btn btn-outline-secondary btn-sm"
+            :target="openInNewTab ? '_blank' : undefined"
+            :rel="openInNewTab ? 'noopener' : undefined"
+            @click.stop="closePopover"
             v-bind:to="{ name: `faq`, hash: `#${content.id}` }"
           >
             {{ $t('more_info') }} &rarr;
@@ -50,6 +56,7 @@ import { arrow, offset, useFloating, autoPlacement, type Side } from '@floating-
 import { useClickOutside } from '@/composables/useClickOutside'
 import { useSettingsStore } from '@/stores/settings'
 import { useFaqContent, type FAQItem } from '@/composables/useFaqContent'
+import Icon from './Icon.vue'
 
 type MiddlewareData = {
   arrow?: {
@@ -69,6 +76,10 @@ export interface InfoButtonProps {
   name: string
   triggerClass?: string
   defaultContent?: string
+  /** Link local, state-dependent help to a full FAQ answer without replacing its text. */
+  relatedFaqId?: string
+  /** Keep a modal and its form state open while reading the answer. */
+  openInNewTab?: boolean
   placement?: 'top' | 'right' | 'bottom' | 'left'
   offsetOptions?: Parameters<typeof offset>[0]
   teleport?: boolean
@@ -78,6 +89,8 @@ const props = withDefaults(defineProps<InfoButtonProps>(), {
   target: undefined,
   triggerClass: '',
   defaultContent: undefined,
+  relatedFaqId: undefined,
+  openInNewTab: false,
   placement: undefined,
   offsetOptions: () => ({}),
   teleport: false
@@ -112,6 +125,10 @@ const store = useSettingsStore()
 const activeLanguageCode = computed(() => store.language_code)
 const { faqContent, faqContentsMap, loadFaqContent } = useFaqContent()
 const content = computed(() => {
+  if (props.relatedFaqId && props.defaultContent) {
+    const related = faqContentsMap.value[activeLanguageCode.value]?.[props.relatedFaqId]
+    return { ...related, title: props.name, summary: props.defaultContent }
+  }
   let content: Partial<FAQItem> | undefined =
     faqContentsMap.value[activeLanguageCode.value]?.[props.name]
   if (!content && props.defaultContent) {
@@ -128,6 +145,13 @@ const content = computed(() => {
 
 const closePopover = () => {
   show.value = false
+}
+
+const onEscape = (event: KeyboardEvent) => {
+  if (show.value) {
+    event.stopPropagation()
+    closePopover()
+  }
 }
 
 const openPopover = () => {

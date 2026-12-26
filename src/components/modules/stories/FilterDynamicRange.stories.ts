@@ -4,7 +4,7 @@ import FilterDynamicRange, {
   type FacetSearchDataProvider
 } from '@/components/modules/FilterDynamicRange.vue'
 import type { Facet } from '@/models'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 
 const statsProvider: StatsDataProvider = async (type: string, { query }) => {
   return Promise.resolve({
@@ -44,7 +44,7 @@ const noUpperLowerFacetSearchProvider = (index: string): FacetSearchDataProvider
   }
 }
 
-const meta: Meta = {
+const meta = {
   title: 'Components/Modules/FilterDynamicRange',
   component: FilterDynamicRange,
   tags: ['autodocs'],
@@ -78,5 +78,33 @@ export const Loading: Story = {
       await new Promise(resolve => setTimeout(resolve, 2000))
       return result
     }
+  }
+}
+
+export const LexicalOverlapMaximum: Story = {
+  args: {
+    facetType: 'textReuseClusterLexicalOverlap',
+    isPercentage: true,
+    valueLabel: 'textReuseClusterLexicalOverlapValueLabel',
+    valuePercentageLabel: 'textReuseClusterLexicalOverlapValuePercentageLabel',
+    countLabel: 'numbers.passages',
+    facetSearchProvider: (): FacetSearchDataProvider => async () => ({
+      type: 'textReuseClusterLexicalOverlap',
+      numBuckets: 51,
+      buckets: Array.from({ length: 51 }, (_, i) => ({
+        value: String(i * 2),
+        count: i === 50 ? 2400 : 100 + i * 20
+      }))
+    })
+  },
+  play: async ({ canvas, canvasElement, userEvent, args }) => {
+    const maximum = await canvas.findByText(/max:/)
+    await expect(maximum).toHaveTextContent(/\[100\]/)
+    const lastBar = canvasElement.querySelector<SVGRectElement>('.hit-areas rect:last-child')!
+    await userEvent.hover(lastBar)
+    await expect(await canvas.findByText('100%')).toBeVisible()
+    await userEvent.click(lastBar)
+    await expect(args.onClicked).toHaveBeenCalledWith(expect.objectContaining({ q: [100, 100] }))
+    await userEvent.unhover(lastBar)
   }
 }

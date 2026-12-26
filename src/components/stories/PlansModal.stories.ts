@@ -1,3 +1,5 @@
+import { accessHelp } from '.storybook/mockData/accessHelp'
+import { installHelpRouter } from '.storybook/mockData/textAnalysisHelp'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import PlansModal from '@/components/PlansModal.vue'
 import { MockPlansModalContent } from '.storybook/mockData/plans'
@@ -10,6 +12,7 @@ const meta: Meta<typeof PlansModal> = {
   render: args => {
     return {
       setup() {
+        installHelpRouter()
         return { args }
       },
       components: { PlansModal },
@@ -20,6 +23,7 @@ const meta: Meta<typeof PlansModal> = {
   parameters: {
     msw: {
       handlers: [
+        accessHelp,
         http.get('/datalab/contents/plans.json', () => {
           return HttpResponse.json(MockPlansModalContent)
         })

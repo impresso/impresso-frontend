@@ -1,3 +1,5 @@
+import { http, HttpResponse } from 'msw'
+import { expect } from 'storybook/test'
 import type { Filter } from '@/models'
 import { vueRouter } from 'storybook-vue3-router'
 
@@ -93,5 +95,41 @@ export const Default: Story = {
     displayTimeline: true,
     displayActionButtons: true,
     displayCurrentSearchFilters: false
+  }
+}
+
+export const SameItemOpenedAgain: Story = {
+  args: {
+    type: 'country',
+    item: { id: 'CH', name: 'Switzerland' },
+    displayCurrentSearchFilters: true
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/search-facets/search', () =>
+          HttpResponse.json({
+            data: [
+              {
+                type: 'year',
+                numBuckets: 2,
+                buckets: [
+                  { value: '1910', count: 40, item: { y: 1910 } },
+                  { value: '1911', count: 2, item: { y: 1911 } }
+                ]
+              }
+            ]
+          })
+        ),
+        http.get('/api/filters-items', () => HttpResponse.json({ filtersWithItems: [] }))
+      ]
+    }
+  },
+  play: async ({ args, canvas }) => {
+    await expect(await canvas.findByText('42')).toBeVisible()
+    useSelectionMonitorStore().show({ ...args, item: { ...args.item } })
+    // Let the panel react before checking that the total is still there.
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await expect(canvas.getByText('42')).toBeVisible()
   }
 }

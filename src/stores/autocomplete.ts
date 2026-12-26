@@ -61,18 +61,20 @@ export const useAutocompleteStore = defineStore('autocomplete', {
         .find({
           query: {
             limit: 3,
-            q: query
+            term: query
           }
         })
         .then(co => {
-          return co.data.map(d => {
-            return createSuggestion({
-              item: { ...d, label: d.title, name: d.title },
-              h: d.title,
-              q: d.id,
-              type: 'collection'
+          return co.data
+            .filter((item, i, rows) => rows.findIndex(row => row.id === item.id) === i)
+            .map(d => {
+              return createSuggestion({
+                item: { ...d, label: d.title, name: d.title },
+                h: d.title,
+                q: d.id,
+                type: 'collection'
+              })
             })
-          })
         })
     }
   },

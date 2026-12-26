@@ -1,3 +1,10 @@
+const availabilityFilter = {
+  hint: 'Select each category you want to include, even if your plan covers several.',
+  selected:
+    'Only this category will be included. Select other categories separately. | Results can match any of the {count} selected categories.',
+  filtered: 'Selected access categories'
+}
+
 export default {
   en: {
     connectivityStatus: {
@@ -379,11 +386,9 @@ export default {
         }
       },
       permissionExplore: {
+        ...availabilityFilter,
         title: 'available in Web App | available in Web App | available in Web App',
         filterTitle: 'availability in Web App',
-        filtered: 'Results are filtered when:',
-        selected: 'Filter results if <b>one of {count} selected</b> explore availability applies',
-        description: 'Check one or more explore availability to filter results',
         empty: '(no results)',
         context: {
           include: 'explore is available',
@@ -391,12 +396,9 @@ export default {
         }
       },
       permissionGetTranscript: {
+        ...availabilityFilter,
         title: 'Transcript permission',
         filterTitle: 'transcript availability',
-        filtered: 'Results are filtered when:',
-        selected:
-          'Filter results if <b>one of {count} selected</b> transcript availability applies',
-        description: 'Check one or more transcript availability to filter results',
         empty: '(no results)',
         context: {
           include: 'transcript is available',
@@ -404,10 +406,9 @@ export default {
         }
       },
       permissionGetImage: {
+        ...availabilityFilter,
         title: 'Facsimile permission',
         filterTitle: 'facsimile availability',
-        filtered: 'Results are filtered when:',
-        selected: 'Filter results if <b>one of {count} selected</b> facsimile availability applies',
         empty: '(no results)',
         context: {
           include: 'facsimile is available',

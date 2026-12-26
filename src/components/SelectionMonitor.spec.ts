@@ -1,11 +1,13 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SelectionMonitor from '@/components/SelectionMonitor.vue'
 import FilterFactory from '@/models/FilterFactory'
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 
+const { findFacets } = vi.hoisted(() => ({ findFacets: vi.fn() }))
 vi.mock('@/services', () => ({
+  getSearchFacetsService: () => ({ find: findFacets }),
   filtersItems: { find: vi.fn().mockResolvedValue({ data: [] }) },
   contentItems: { find: vi.fn() },
   textReusePassages: { find: vi.fn() }
@@ -91,5 +93,42 @@ describe('SelectionMonitor search actions', () => {
     expect(wrapper.emitted('change')?.[1]?.[0]).toEqual([
       expect.objectContaining({ type: 'ocrQuality', q: ['0.5', '0.6'] })
     ])
+  })
+})
+
+describe('SelectionMonitor total', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('keeps the total when the same item is opened again', async () => {
+    findFacets.mockResolvedValue({
+      data: [
+        {
+          type: 'year',
+          numBuckets: 2,
+          buckets: [
+            { value: '1910', count: 40, item: { y: 1910 } },
+            { value: '1911', count: 2, item: { y: 1911 } }
+          ]
+        }
+      ]
+    })
+    const monitor = useSelectionMonitorStore()
+    const wrapper = mount(SelectionMonitor, {
+      global: {
+        ...global,
+        stubs: { ...global.stubs, SearchFacetTimeline: false, Timeline: true, LoadingBlock: true },
+        mocks: { ...global.mocks, $t: (key: string, args?: { count?: string }) => `${key} ${args?.count ?? ''}` }
+      }
+    })
+    const open = async (id: string) => {
+      monitor.show({ type: 'country', item: { id }, displayCurrentSearchFilters: true })
+      await flushPromises()
+    }
+
+    await open('CH')
+    expect(wrapper.html()).toContain('itemStats 42')
+    await open('CH')
+    expect(wrapper.html()).toContain('itemStats 42')
+    expect(findFacets).toHaveBeenCalledTimes(1)
   })
 })
