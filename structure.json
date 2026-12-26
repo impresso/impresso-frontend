@@ -1,0 +1,459 @@
+{
+  "sections": {
+    "Getting started": {
+      "": {
+        "who-is-behind-impresso": "About the project",
+        "which-newspapers": "Corpus coverage",
+        "what-impresso-datalab": "The Impresso Datalab"
+      }
+    },
+    "Access and use": {
+      "Data and access rights": {
+        "how-can-i-get-access": "How access works",
+        "what-do-you-mean-by-impresso-material": "Types of Impresso data",
+        "what-are-the-copyrights": "Public and protected data",
+        "what-is-the-difference-between-exploring-and-retrieving-data": "Exploring and retrieving data"
+      },
+      "Accounts, plans and permissions": {
+        "how-do-i-create-an-impresso-account": "Creating an account",
+        "what-can-i-access-with-each-user-plan": "User plans and permissions",
+        "how-do-i-request-a-change-of-user-plan": "Changing your plan",
+        "how-do-i-request-additional-access-from-a-partner-institution": "Partner access and Special Membership",
+        "why-is-access-to-an-item-restricted": "Restricted text, scans and audio"
+      },
+      "Permitted uses in teaching and research": {
+        "how-am-i-allowed-to-use-impresso-data": "Permitted uses of Impresso data",
+        "can-i-use-impresso-interface-in-the-classroom": "Classroom use",
+        "can-i-use-impresso-data-for-computational-research": "Computational research",
+        "can-i-use-impresso-data-to-train-and-apply-ai-models": "Training and applying AI models"
+      },
+      "Downloads and API access": {
+        "am-i-allowed-to-automatically-mass-download-newspaper-images-and-texts": "Downloads and restrictions",
+        "do-you-have-an-api": "API and Python library"
+      },
+      "Citation and reproducibility": {
+        "how-can-i-cite-impresso": "Quoting and citing sources",
+        "how-can-i-share-my-research-data-and-make-my-analyses-reproducible": "Sharing data and reproducing analyses"
+      }
+    },
+    "Searching the corpus": {
+      "Search modes and queries": {
+        "how-do-search-modes-work": "Keywords, Semantic and Prompt",
+        "which-query-syntax-can-i-use": "Keyword query syntax",
+        "how-to-make-and-and-or-queries": "AND, OR and NOT",
+        "why-does-my-search-return-no-results": "Searches with no results"
+      },
+      "Search filters": {
+        "how-do-i-restrict-a-search-to-a-date-range": "Date ranges",
+        "how-do-media-source-provider-media-type-and-source-medium-differ": "Sources, providers and media types",
+        "What-does-OCR-filter-mean": "Filtering by OCR quality",
+        "filter-range": "Transcript length",
+        "what-is-reading-time": "Reading time",
+        "how-search-work-with-search-filters": "Ignored filters"
+      },
+      "People, places, organisations and topics": {
+        "what-do-person-location-and-organisation-filters-match": "Person, Location and Organisation filters",
+        "how-to-read-the-topics": "Using topics in searches"
+      },
+      "Ngram Viewer": {
+        "what-are-ngram": "Reading the Ngram Viewer",
+        "how-search-ngrams-work-with-search-filters": "Ngram filters"
+      },
+      "Timelines and scales": {
+        "relative-vs-absolute-year-graph": "SUM and %",
+        "linear-vs-power-scale-year-graph": "LINEAR and POWER scales"
+      },
+      "Image search": {
+        "how-does-the-image-search-work": "How image search works",
+        "why-does-the-image-search-have-limited-filters": "Image search filters"
+      },
+      "Radio broadcasts and transcripts": {
+        "how-do-i-find-listen-to-and-cite-a-radio-broadcast": "Finding, playing and citing broadcasts"
+      }
+    },
+    "Collections and export": {
+      "Creating and managing collections": {
+        "what-is-a-personal-collection": "Personal collections",
+        "how-merge-collections": "Merging collections",
+        "why-collections-are-limited": "Collection size limits"
+      },
+      "Using and exporting collections": {
+        "set-collection-as-filter": "Collections as search filters",
+        "how-do-i-export-search-results-or-collections": "Exporting results and collections as CSV"
+      }
+    },
+    "Inspect & Compare": {
+      "": {
+        "what-compare-and-inspect": "Inspect & Compare overview",
+        "how-inspect-compare": "Using the two views",
+        "what-is-the-intersection-in-inspect-and-compare": "Interpreting the intersection"
+      }
+    },
+    "Text reuse": {
+      "Exploring and comparing passages": {
+        "text-reuse": "What is text reuse?",
+        "text-reuse-filter-textReuseCluster": "Exploring clusters",
+        "how-to-compare-text-reuse-passages": "Comparing passages"
+      },
+      "Filtering clusters": {
+        "text-reuse-filter-textReuseClusterSize": "Cluster size",
+        "text-reuse-filter-textReuseClusterLexicalOverlap": "Lexical overlap",
+        "text-reuse-filter-textReuseClusterDayDelta": "Cluster time span"
+      },
+      "Visualisations and metadata": {
+        "how-to-read-histograms": "Reading histograms",
+        "text-reuse-filter-year": "Passages per year",
+        "text-reuse-cluster-metadata": "Cluster metadata"
+      }
+    },
+    "Data processing and text analysis": {
+      "Digitisation and transcription": {
+        "What-OCR-AST": "OCR, OLR, METS/ALTO and ASR",
+        "What-OCR": "Estimating OCR quality"
+      },
+      "Content types and languages": {
+        "metadata-category-article-type": "Identifying content types",
+        "how-is-the-language-of-a-content-item-determined": "Language identification"
+      },
+      "Named entity recognition and linking": {
+        "what-is-nep": "Named entity processing",
+        "what-is-the-difference-between-a-mention-and-a-linked-entity": "Mentions and linked entities"
+      },
+      "Topic modelling and AI-generated labels": {
+        "what-is-topic-modeling": "What is topic modelling?",
+        "how-topic": "How Impresso models topics",
+        "how-are-topic-labels-generated": "AI-generated labels and reliability"
+      },
+      "Word embeddings": {
+        "how-are-word-embeddings-generated": "Word embeddings and similar words"
+      },
+      "News agencies and radio stations": {
+        "how-detect-press-agencies": "Identifying agencies and stations"
+      },
+      "Text reuse detection": {
+        "how-text-reuse-applied": "Detecting text reuse"
+      }
+    },
+    "Help and troubleshooting": {
+      "Missing content and data quality": {
+        "why-are-some-pages-or-issues-not-searchable": "Unsearchable pages and issues",
+        "why-are-some-documents-or-issues-incomplete": "Incomplete documents and issues",
+        "i-have-noticed-mistakes": "Transcript and entity errors"
+      },
+      "Feedback and technical problems": {
+        "i-would-like-to-give-feedback": "Feedback and problem reports",
+        "error-id": "Error IDs"
+      }
+    }
+  },
+  "related": [
+    [
+      "who-is-behind-impresso",
+      "what-impresso-datalab"
+    ],
+    [
+      "which-newspapers",
+      "why-are-some-pages-or-issues-not-searchable"
+    ],
+    [
+      "how-to-make-and-and-or-queries",
+      "how-do-search-modes-work"
+    ],
+    [
+      "how-to-make-and-and-or-queries",
+      "why-does-my-search-return-no-results"
+    ],
+    [
+      "how-do-i-restrict-a-search-to-a-date-range",
+      "relative-vs-absolute-year-graph"
+    ],
+    [
+      "What-does-OCR-filter-mean",
+      "What-OCR"
+    ],
+    [
+      "filter-range",
+      "what-is-reading-time"
+    ],
+    [
+      "how-search-work-with-search-filters",
+      "why-does-the-image-search-have-limited-filters"
+    ],
+    [
+      "what-are-ngram",
+      "how-search-ngrams-work-with-search-filters"
+    ],
+    [
+      "how-search-ngrams-work-with-search-filters",
+      "how-search-work-with-search-filters"
+    ],
+    [
+      "relative-vs-absolute-year-graph",
+      "linear-vs-power-scale-year-graph"
+    ],
+    [
+      "how-does-the-image-search-work",
+      "why-does-the-image-search-have-limited-filters"
+    ],
+    [
+      "what-is-a-personal-collection",
+      "set-collection-as-filter"
+    ],
+    [
+      "how-merge-collections",
+      "why-collections-are-limited"
+    ],
+    [
+      "how-merge-collections",
+      "what-is-the-intersection-in-inspect-and-compare"
+    ],
+    [
+      "set-collection-as-filter",
+      "how-inspect-compare"
+    ],
+    [
+      "what-compare-and-inspect",
+      "how-inspect-compare"
+    ],
+    [
+      "how-inspect-compare",
+      "what-is-the-intersection-in-inspect-and-compare"
+    ],
+    [
+      "text-reuse",
+      "how-text-reuse-applied"
+    ],
+    [
+      "text-reuse-filter-textReuseCluster",
+      "how-to-compare-text-reuse-passages"
+    ],
+    [
+      "text-reuse-filter-textReuseCluster",
+      "text-reuse-cluster-metadata"
+    ],
+    [
+      "text-reuse-filter-textReuseClusterSize",
+      "text-reuse-filter-textReuseCluster"
+    ],
+    [
+      "text-reuse-filter-textReuseClusterLexicalOverlap",
+      "how-to-compare-text-reuse-passages"
+    ],
+    [
+      "how-to-read-histograms",
+      "text-reuse-filter-year"
+    ],
+    [
+      "how-to-read-histograms",
+      "text-reuse-filter-textReuseClusterSize"
+    ],
+    [
+      "text-reuse-filter-year",
+      "text-reuse-filter-textReuseClusterDayDelta"
+    ],
+    [
+      "What-OCR-AST",
+      "i-have-noticed-mistakes"
+    ],
+    [
+      "What-OCR-AST",
+      "What-OCR"
+    ],
+    [
+      "metadata-category-article-type",
+      "how-do-media-source-provider-media-type-and-source-medium-differ"
+    ],
+    [
+      "how-is-the-language-of-a-content-item-determined",
+      "how-search-work-with-search-filters"
+    ],
+    [
+      "what-is-nep",
+      "what-do-person-location-and-organisation-filters-match"
+    ],
+    [
+      "what-is-nep",
+      "how-detect-press-agencies"
+    ],
+    [
+      "what-is-the-difference-between-a-mention-and-a-linked-entity",
+      "what-do-person-location-and-organisation-filters-match"
+    ],
+    [
+      "what-is-the-difference-between-a-mention-and-a-linked-entity",
+      "i-have-noticed-mistakes"
+    ],
+    [
+      "what-is-topic-modeling",
+      "how-to-read-the-topics"
+    ],
+    [
+      "how-topic",
+      "how-to-read-the-topics"
+    ],
+    [
+      "how-are-topic-labels-generated",
+      "how-to-read-the-topics"
+    ],
+    [
+      "how-are-word-embeddings-generated",
+      "how-do-search-modes-work"
+    ],
+    [
+      "how-are-word-embeddings-generated",
+      "why-does-my-search-return-no-results"
+    ],
+    [
+      "how-text-reuse-applied",
+      "text-reuse-filter-textReuseClusterLexicalOverlap"
+    ],
+    [
+      "why-are-some-pages-or-issues-not-searchable",
+      "why-are-some-documents-or-issues-incomplete"
+    ],
+    [
+      "i-have-noticed-mistakes",
+      "how-do-i-find-listen-to-and-cite-a-radio-broadcast"
+    ],
+    [
+      "i-would-like-to-give-feedback",
+      "error-id"
+    ],
+    [
+      "what-impresso-datalab",
+      "do-you-have-an-api"
+    ],
+    [
+      "how-can-i-get-access",
+      "what-are-the-copyrights"
+    ],
+    [
+      "how-can-i-get-access",
+      "what-is-the-difference-between-exploring-and-retrieving-data"
+    ],
+    [
+      "how-can-i-get-access",
+      "what-can-i-access-with-each-user-plan"
+    ],
+    [
+      "what-do-you-mean-by-impresso-material",
+      "what-are-the-copyrights"
+    ],
+    [
+      "what-do-you-mean-by-impresso-material",
+      "am-i-allowed-to-automatically-mass-download-newspaper-images-and-texts"
+    ],
+    [
+      "what-are-the-copyrights",
+      "how-am-i-allowed-to-use-impresso-data"
+    ],
+    [
+      "what-is-the-difference-between-exploring-and-retrieving-data",
+      "why-is-access-to-an-item-restricted"
+    ],
+    [
+      "what-is-the-difference-between-exploring-and-retrieving-data",
+      "am-i-allowed-to-automatically-mass-download-newspaper-images-and-texts"
+    ],
+    [
+      "how-do-i-create-an-impresso-account",
+      "what-can-i-access-with-each-user-plan"
+    ],
+    [
+      "how-do-i-create-an-impresso-account",
+      "how-do-i-request-a-change-of-user-plan"
+    ],
+    [
+      "what-can-i-access-with-each-user-plan",
+      "how-do-i-request-a-change-of-user-plan"
+    ],
+    [
+      "what-can-i-access-with-each-user-plan",
+      "why-is-access-to-an-item-restricted"
+    ],
+    [
+      "how-do-i-request-a-change-of-user-plan",
+      "how-do-i-request-additional-access-from-a-partner-institution"
+    ],
+    [
+      "how-do-i-request-additional-access-from-a-partner-institution",
+      "why-is-access-to-an-item-restricted"
+    ],
+    [
+      "why-is-access-to-an-item-restricted",
+      "why-are-some-documents-or-issues-incomplete"
+    ],
+    [
+      "how-am-i-allowed-to-use-impresso-data",
+      "can-i-use-impresso-interface-in-the-classroom"
+    ],
+    [
+      "how-am-i-allowed-to-use-impresso-data",
+      "can-i-use-impresso-data-for-computational-research"
+    ],
+    [
+      "how-am-i-allowed-to-use-impresso-data",
+      "can-i-use-impresso-data-to-train-and-apply-ai-models"
+    ],
+    [
+      "can-i-use-impresso-interface-in-the-classroom",
+      "how-can-i-cite-impresso"
+    ],
+    [
+      "can-i-use-impresso-data-for-computational-research",
+      "can-i-use-impresso-data-to-train-and-apply-ai-models"
+    ],
+    [
+      "can-i-use-impresso-data-for-computational-research",
+      "do-you-have-an-api"
+    ],
+    [
+      "can-i-use-impresso-data-for-computational-research",
+      "how-can-i-share-my-research-data-and-make-my-analyses-reproducible"
+    ],
+    [
+      "can-i-use-impresso-data-to-train-and-apply-ai-models",
+      "how-can-i-share-my-research-data-and-make-my-analyses-reproducible"
+    ],
+    [
+      "how-can-i-cite-impresso",
+      "how-can-i-share-my-research-data-and-make-my-analyses-reproducible"
+    ],
+    [
+      "how-can-i-cite-impresso",
+      "how-do-i-find-listen-to-and-cite-a-radio-broadcast"
+    ],
+    [
+      "am-i-allowed-to-automatically-mass-download-newspaper-images-and-texts",
+      "do-you-have-an-api"
+    ],
+    [
+      "am-i-allowed-to-automatically-mass-download-newspaper-images-and-texts",
+      "how-do-i-export-search-results-or-collections"
+    ],
+    [
+      "do-you-have-an-api",
+      "which-query-syntax-can-i-use"
+    ],
+    [
+      "how-can-i-share-my-research-data-and-make-my-analyses-reproducible",
+      "how-do-i-export-search-results-or-collections"
+    ],
+    [
+      "which-query-syntax-can-i-use",
+      "how-to-make-and-and-or-queries"
+    ],
+    [
+      "which-query-syntax-can-i-use",
+      "how-do-search-modes-work"
+    ],
+    [
+      "which-query-syntax-can-i-use",
+      "why-does-my-search-return-no-results"
+    ],
+    [
+      "how-do-search-modes-work",
+      "how-search-work-with-search-filters"
+    ]
+  ]
+}
