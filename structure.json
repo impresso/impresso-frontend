@@ -89,24 +89,7 @@
         "what-is-the-intersection-in-inspect-and-compare": "Interpreting the intersection"
       }
     },
-    "Text reuse": {
-      "Exploring and comparing passages": {
-        "text-reuse": "What is text reuse?",
-        "text-reuse-filter-textReuseCluster": "Exploring clusters",
-        "how-to-compare-text-reuse-passages": "Comparing passages"
-      },
-      "Filtering clusters": {
-        "text-reuse-filter-textReuseClusterSize": "Cluster size",
-        "text-reuse-filter-textReuseClusterLexicalOverlap": "Lexical overlap",
-        "text-reuse-filter-textReuseClusterDayDelta": "Cluster time span"
-      },
-      "Visualisations and metadata": {
-        "how-to-read-histograms": "Reading histograms",
-        "text-reuse-filter-year": "Passages per year",
-        "text-reuse-cluster-metadata": "Cluster metadata"
-      }
-    },
-    "Data processing and text analysis": {
+    "Data processing and semantic enrichment": {
       "Digitisation and transcription": {
         "What-OCR-AST": "OCR, OLR, METS/ALTO and ASR",
         "What-OCR": "Estimating OCR quality"
@@ -132,6 +115,23 @@
       },
       "Text reuse detection": {
         "how-text-reuse-applied": "Detecting text reuse"
+      }
+    },
+    "Text reuse": {
+      "Exploring and comparing passages": {
+        "text-reuse": "What is text reuse?",
+        "text-reuse-filter-textReuseCluster": "Exploring clusters",
+        "how-to-compare-text-reuse-passages": "Comparing passages"
+      },
+      "Filtering clusters": {
+        "text-reuse-filter-textReuseClusterSize": "Cluster size",
+        "text-reuse-filter-textReuseClusterLexicalOverlap": "Lexical overlap",
+        "text-reuse-filter-textReuseClusterDayDelta": "Cluster time span"
+      },
+      "Visualisations and metadata": {
+        "how-to-read-histograms": "Reading histograms",
+        "text-reuse-filter-year": "Passages per year",
+        "text-reuse-cluster-metadata": "Cluster metadata"
       }
     },
     "Help and troubleshooting": {
@@ -455,5 +455,8 @@
       "how-do-search-modes-work",
       "how-search-work-with-search-filters"
     ]
-  ]
+  ],
+  "introductions": {
+    "Data processing and semantic enrichment": "Impresso makes digitised newspapers and radio broadcasts searchable and adds information about their content, such as the people, places, organisations and topics mentioned. This process of adding information is called semantic enrichment. This section explains how these additional layers are generated, how reliable they are and what limitations to consider when using them for research."
+  }
 }

@@ -9,8 +9,8 @@ All 73 published questions have one primary location. The number in the source c
 | 3. Searching the corpus | 19 | 7 |
 | 4. Collections and export | 5 | 2 |
 | 5. Inspect & Compare | 3 | — |
-| 6. Text reuse | 9 | 3 |
-| 7. Data processing and text analysis | 12 | 7 |
+| 6. Data processing and semantic enrichment | 12 | 7 |
+| 7. Text reuse | 9 | 3 |
 | 8. Help and troubleshooting | 5 | 2 |
 
 ## Editorial decisions and open points
@@ -24,7 +24,7 @@ All 73 published questions have one primary location. The number in the source c
 - Split Access and use into five subsections. Start with the data and access rights, then distinguish how to get access from what readers may do with the material. Connect citation and reproducibility to downloads and export.
 - Place keyword syntax beside AND, OR and NOT. Link it to the Python library and keep semantic filtering in the existing search modes answer.
 - Include only the published answers. Recheck the text reuse workflow and cluster counts after the pending application changes reach production.
-- This preview uses the feed, which contains no group introductions. Revisit standalone introductions when moving questions. Keep existing website URLs working through aliases or redirects if group paths change.
+- The introduction to section 6 is proposed editorial text. The published answers are unchanged. Keep existing website URLs working through aliases or redirects if group paths change.
 
 
 ## 1. Getting started
@@ -160,33 +160,9 @@ All 73 published questions have one primary location. The number in the source c
 | [How do I use the Inspect and Compare views?](impresso-faq.html#how-inspect-compare) | Using the two views | 64 · Inspect & Compare | `how-inspect-compare` | 59, 63, 65 |
 | [What does the intersection in Inspect & Compare mean?](impresso-faq.html#what-is-the-intersection-in-inspect-and-compare) | Interpreting the intersection | 65 · Inspect & Compare | `what-is-the-intersection-in-inspect-and-compare` | 60, 64 |
 
-## 6. Text reuse
+## 6. Data processing and semantic enrichment
 
-### Exploring and comparing passages
-
-| Full question | Sidebar label | Source | ID | Related entries by source number |
-|---|---|---|---|---|
-| [What is text reuse and what can I do with it?](impresso-faq.html#text-reuse) | What is text reuse? | 38 · Data Processing and Text Analysis | `text-reuse` | 39 |
-| [How do I explore text reuse clusters?](impresso-faq.html#text-reuse-filter-textReuseCluster) | Exploring clusters | 71 · Text reuse filters | `text-reuse-filter-textReuseCluster` | 72, 73, 68 |
-| [How can I compare passages in a text reuse cluster?](impresso-faq.html#how-to-compare-text-reuse-passages) | Comparing passages | 72 · Text reuse filters | `how-to-compare-text-reuse-passages` | 71, 69 |
-
-### Filtering clusters
-
-| Full question | Sidebar label | Source | ID | Related entries by source number |
-|---|---|---|---|---|
-| [What is cluster size?](impresso-faq.html#text-reuse-filter-textReuseClusterSize) | Cluster size | 68 · Text reuse filters | `text-reuse-filter-textReuseClusterSize` | 71, 66 |
-| [What is lexical overlap?](impresso-faq.html#text-reuse-filter-textReuseClusterLexicalOverlap) | Lexical overlap | 69 · Text reuse filters | `text-reuse-filter-textReuseClusterLexicalOverlap` | 72, 39 |
-| [What is the time span of a text reuse cluster?](impresso-faq.html#text-reuse-filter-textReuseClusterDayDelta) | Cluster time span | 70 · Text reuse filters | `text-reuse-filter-textReuseClusterDayDelta` | 67 |
-
-### Visualisations and metadata
-
-| Full question | Sidebar label | Source | ID | Related entries by source number |
-|---|---|---|---|---|
-| [How do I read the text reuse histograms?](impresso-faq.html#how-to-read-histograms) | Reading histograms | 66 · Text reuse filters | `how-to-read-histograms` | 67, 68 |
-| [What does the number of passages per year show?](impresso-faq.html#text-reuse-filter-year) | Passages per year | 67 · Text reuse filters | `text-reuse-filter-year` | 66, 70 |
-| [What information describes a text reuse cluster?](impresso-faq.html#text-reuse-cluster-metadata) | Cluster metadata | 73 · Text reuse filters | `text-reuse-cluster-metadata` | 71 |
-
-## 7. Data processing and text analysis
+Impresso makes digitised newspapers and radio broadcasts searchable and adds information about their content, such as the people, places, organisations and topics mentioned. This process of adding information is called semantic enrichment. This section explains how these additional layers are generated, how reliable they are and what limitations to consider when using them for research.
 
 ### Digitisation and transcription
 
@@ -234,6 +210,32 @@ All 73 published questions have one primary location. The number in the source c
 | Full question | Sidebar label | Source | ID | Related entries by source number |
 |---|---|---|---|---|
 | [How does Impresso detect text reuse?](impresso-faq.html#how-text-reuse-applied) | Detecting text reuse | 39 · Data Processing and Text Analysis | `how-text-reuse-applied` | 38, 69 |
+
+## 7. Text reuse
+
+### Exploring and comparing passages
+
+| Full question | Sidebar label | Source | ID | Related entries by source number |
+|---|---|---|---|---|
+| [What is text reuse and what can I do with it?](impresso-faq.html#text-reuse) | What is text reuse? | 38 · Data Processing and Text Analysis | `text-reuse` | 39 |
+| [How do I explore text reuse clusters?](impresso-faq.html#text-reuse-filter-textReuseCluster) | Exploring clusters | 71 · Text reuse filters | `text-reuse-filter-textReuseCluster` | 72, 73, 68 |
+| [How can I compare passages in a text reuse cluster?](impresso-faq.html#how-to-compare-text-reuse-passages) | Comparing passages | 72 · Text reuse filters | `how-to-compare-text-reuse-passages` | 71, 69 |
+
+### Filtering clusters
+
+| Full question | Sidebar label | Source | ID | Related entries by source number |
+|---|---|---|---|---|
+| [What is cluster size?](impresso-faq.html#text-reuse-filter-textReuseClusterSize) | Cluster size | 68 · Text reuse filters | `text-reuse-filter-textReuseClusterSize` | 71, 66 |
+| [What is lexical overlap?](impresso-faq.html#text-reuse-filter-textReuseClusterLexicalOverlap) | Lexical overlap | 69 · Text reuse filters | `text-reuse-filter-textReuseClusterLexicalOverlap` | 72, 39 |
+| [What is the time span of a text reuse cluster?](impresso-faq.html#text-reuse-filter-textReuseClusterDayDelta) | Cluster time span | 70 · Text reuse filters | `text-reuse-filter-textReuseClusterDayDelta` | 67 |
+
+### Visualisations and metadata
+
+| Full question | Sidebar label | Source | ID | Related entries by source number |
+|---|---|---|---|---|
+| [How do I read the text reuse histograms?](impresso-faq.html#how-to-read-histograms) | Reading histograms | 66 · Text reuse filters | `how-to-read-histograms` | 67, 68 |
+| [What does the number of passages per year show?](impresso-faq.html#text-reuse-filter-year) | Passages per year | 67 · Text reuse filters | `text-reuse-filter-year` | 66, 70 |
+| [What information describes a text reuse cluster?](impresso-faq.html#text-reuse-cluster-metadata) | Cluster metadata | 73 · Text reuse filters | `text-reuse-cluster-metadata` | 71 |
 
 ## 8. Help and troubleshooting
 
