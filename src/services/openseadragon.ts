@@ -76,3 +76,18 @@ export const createOpenSeadragon = (options: Options) => {
     ...(authRequired ? getAuthOptions() : {})
   })
 }
+
+/**
+ * Position of a pointer event on an image, in image pixel units.
+ */
+export const getPointInImage = (
+  viewer: Viewer,
+  tiledImage: TiledImage,
+  event: PointerEvent
+): { x: number; y: number } => {
+  const { left, top } = viewer.element.getBoundingClientRect()
+  const { x, y } = tiledImage.viewerElementToImageCoordinates(
+    new OpenSeadragon.Point(event.clientX - left, event.clientY - top)
+  )
+  return { x, y }
+}

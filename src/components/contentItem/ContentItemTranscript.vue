@@ -23,17 +23,20 @@
         >
           <IIIFViewer
             v-if="viewerHeight"
+            ref="facsimileViewer"
             class="bg-dark"
             :style="{ height: `${viewerHeight}px` }"
             :manifest-urls="iiifManifestUrls"
             :overlays="iiifViewerOverlays"
             :fit-bounds-to-overlay-idx="fitBoundsToOverlayIdx"
+            :highlight="highlight"
             openseadragon-css-class="overflow-hidden"
             @click-on-overlay-region="onOverlayRegionClick"
+            @click-on-image="onFacsimileClick"
           />
         </div>
       </div>
-      <div class="col-sm-6 col-xl-5">
+      <div ref="transcriptRef" class="col-sm-6 col-xl-5" v-on="transcriptListeners">
         <div
           class="d-flex position-sticky top-0 bg-light justify-content-between align-items-center border-bottom p-2 z-index-1"
         >
@@ -45,7 +48,7 @@
             v-for="(region, regionIdx) in page.regions"
             :key="region.idx"
             class="ContentItemTranscript__region region text-serif py-2"
-            @click="onTranscriptRegionClick([pageIdx, regionIdx])"
+            @click="onTranscriptRegionClick($event, [pageIdx, regionIdx])"
           >
             <AnnotatedTextTree
               v-if="transcriptTree[region.idx]"
@@ -91,8 +94,9 @@ import ContentItem from '@/components/modules/lists/ContentItem.vue'
 import ContentItemCopyText from '@/components/contentItem/ContentItemCopyText.vue'
 import AnnotatedTextTree from '@/components/modules/AnnotatedTextTree.vue'
 import Alert from 'impresso-ui-components/components/Alert.vue'
-import IIIFViewer, { type Overlay } from '@/components/modules/IIIFViewer.vue'
+import IIIFViewer, { type ImagePoint, type Overlay } from '@/components/modules/IIIFViewer.vue'
 import { useContentItemAccess } from '@/composables/useContentItemAccess'
+import { useTranscriptLines } from '@/composables/useTranscriptLines'
 import { getAnnotateTextTree } from '@/logic/articleAnnotations'
 import { getNamedEntitiesFromContentItem } from '@/logic/contentItemAnnotations'
 
@@ -191,11 +195,26 @@ const iiifViewerOverlays = computed<Overlay[]>(() =>
 /** [page index, region index within the page] — the viewer fits bounds to it. */
 const fitBoundsToOverlayIdx = ref<[number, number]>([-1, -1])
 
-const onTranscriptRegionClick = (idx: [number, number]) => {
+const facsimileViewer = ref<InstanceType<typeof IIIFViewer> | null>(null)
+const transcriptRef = ref<HTMLElement | null>(null)
+
+// Lines are linked to the facsimile if their coordinates are known, otherwise only regions.
+const { highlight, transcriptListeners, onTranscriptClick, onFacsimileClick } = useTranscriptLines(
+  () => props.contentItem,
+  facsimileViewer,
+  transcriptRef
+)
+
+const onTranscriptRegionClick = (event: MouseEvent, idx: [number, number]) => {
+  if (onTranscriptClick(event)) return
   fitBoundsToOverlayIdx.value = idx
 }
 
-const onOverlayRegionClick = (payload: { fitBoundsToOverlayIdx: [number, number] }) => {
+const onOverlayRegionClick = (payload: {
+  fitBoundsToOverlayIdx: [number, number]
+  point: ImagePoint
+}) => {
+  if (onFacsimileClick(payload.point)) return
   fitBoundsToOverlayIdx.value = payload.fitBoundsToOverlayIdx
 }
 

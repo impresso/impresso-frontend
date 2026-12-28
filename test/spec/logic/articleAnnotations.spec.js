@@ -659,7 +659,7 @@ describe('getAnnotateTextTree', () => {
         isLast: true,
         children: [
           {
-            entity: { kind: 'line', offset: { start: 0, end: 2 } },
+            entity: { kind: 'line', offset: { start: 0, end: 2 }, lineIndex: 0 },
             isContinuation: false,
             isLast: true,
             children: [
@@ -668,7 +668,7 @@ describe('getAnnotateTextTree', () => {
             ]
           },
           {
-            entity: { kind: 'line', offset: { start: 2, end: 4 } },
+            entity: { kind: 'line', offset: { start: 2, end: 4 }, lineIndex: 1 },
             isContinuation: false,
             isLast: true,
             children: [

@@ -341,6 +341,10 @@ export interface ContentItemPage {
    * List of region coordinates.
    */
   regionCoordinates?: [number, number, number, number][];
+  /**
+   * List of line coordinates. The lines of all pages together have the same order as the line breaks of the content item. Empty if the line coordinates are not known.
+   */
+  lineCoordinates?: [number, number, number, number][];
   iiif?: IIIFContentItemPageDetails;
 }
 /**
@@ -702,6 +706,10 @@ export interface ContentItemPage {
    * List of region coordinates.
    */
   regionCoordinates?: [number, number, number, number][];
+  /**
+   * List of line coordinates. The lines of all pages together have the same order as the line breaks of the content item. Empty if the line coordinates are not known.
+   */
+  lineCoordinates?: [number, number, number, number][];
   iiif?: IIIFContentItemPageDetails;
 }
 /**
@@ -820,6 +828,10 @@ export interface ContentItemPage {
    * List of region coordinates.
    */
   regionCoordinates?: [number, number, number, number][];
+  /**
+   * List of line coordinates. The lines of all pages together have the same order as the line breaks of the content item. Empty if the line coordinates are not known.
+   */
+  lineCoordinates?: [number, number, number, number][];
   iiif?: IIIFContentItemPageDetails;
 }
 /**

@@ -4,6 +4,8 @@ export interface AnnotationEntity {
   id?: string
   type?: string
   clusterId?: string
+  /** Position of a line in the transcript, matching the index of its line break. */
+  lineIndex?: number
 }
 
 export interface NamedEntityAnnotation extends AnnotationEntity {
@@ -121,10 +123,11 @@ function expandEntitiesAndBreaks(
         index === 0
           ? { start: 0, end: breakpoint }
           : { start: lineBreaks[index - 1], end: breakpoint }
-      return { kind: 'line', offset }
+      return { kind: 'line', offset, lineIndex: index }
     })
     .concat({
       kind: 'line',
+      lineIndex: lineBreaks.length,
       offset: {
         start: lineBreaks.length > 0 ? lineBreaks[lineBreaks.length - 1] : 0,
         end: textLength
