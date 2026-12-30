@@ -17,6 +17,8 @@ export interface State {
    *
    */
   showGettingStartedInSourcesOverview: boolean
+  /** If true, the Navigator of the Corpus overview opens reduced. */
+  sourcesOverviewNavigatorReduced: boolean
   /** Facets that the user keeps at the top of the facet list, on all pages. */
   pinnedFacetTypes: FacetType[]
 }
@@ -30,6 +32,7 @@ export const useSettingsStore = defineStore('settings', {
     searchDisplayStyle: 'list',
     showExtendedDatalabCode: true,
     showGettingStartedInSourcesOverview: true,
+    sourcesOverviewNavigatorReduced: false,
     pinnedFacetTypes: []
   }),
   getters: {
@@ -59,6 +62,9 @@ export const useSettingsStore = defineStore('settings', {
     setShowGettingStartedInSourcesOverview(show: boolean) {
       this.showGettingStartedInSourcesOverview = show
     },
+    setSourcesOverviewNavigatorReduced(reduced: boolean) {
+      this.sourcesOverviewNavigatorReduced = reduced
+    },
     togglePinnedFacetType(type: FacetType) {
       this.pinnedFacetTypes = this.pinnedFacetTypes.includes(type)
         ? this.pinnedFacetTypes.filter(pinnedType => pinnedType !== type)
@@ -75,6 +81,7 @@ export const useSettingsStore = defineStore('settings', {
       'searchDisplayStyle',
       'showExtendedDatalabCode',
       'showGettingStartedInSourcesOverview',
+      'sourcesOverviewNavigatorReduced',
       'pinnedFacetTypes'
     ]
   }
