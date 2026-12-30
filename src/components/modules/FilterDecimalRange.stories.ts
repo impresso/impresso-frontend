@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import type { Filter } from '@/models'
+import { serializeFilters } from '@/logic/filters'
+import { expect } from 'storybook/test'
+import { ref } from 'vue'
 import FilterDecimalRange from './FilterDecimalRange.vue'
 import type {
   DecimalFacetSearchQueryParameters,
@@ -85,4 +88,42 @@ export const LexicalOverlap: Story = {
     statsProvider: mockStatsProvider,
     facetSearchProvider: mockFacetSearchProvider
   } as FilterDecimalRangeProps
+}
+
+/** The filter is removed while its data is loading, and its slower response arrives last. */
+export const FilterRemovedWhileLoading: Story = {
+  args: {
+    ...LexicalOverlap.args,
+    facetFilters: [{ type: 'language', q: ['lb'] }],
+    statsProvider: async (_type, { query }) => {
+      const isFiltered = query.filters !== serializeFilters([])
+      await new Promise(resolve => setTimeout(resolve, isFiltered ? 600 : 100))
+      return { statistics: { min: isFiltered ? 0.4 : 0, max: isFiltered ? 0.6 : 1 }, total: 128 }
+    }
+  } as FilterDecimalRangeProps,
+  render: args => ({
+    components: { FilterDecimalRange },
+    setup() {
+      const facetFilters = ref(args.facetFilters)
+      const removeFilter = () => {
+        facetFilters.value = []
+      }
+      return { args, facetFilters, removeFilter }
+    },
+    template: `
+      <div style="width: 440px; padding: 16px;">
+        <button type="button" @click="removeFilter">Remove filter</button>
+        <FilterDecimalRange v-bind="args" :facet-filters="facetFilters" />
+      </div>
+    `
+  }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove filter' }))
+    await expect(await canvas.findByText('1', { selector: '.very-small .number' })).toBeVisible()
+    await new Promise(resolve => setTimeout(resolve, 900))
+    await expect(canvas.getByText('1', { selector: '.very-small .number' })).toBeVisible()
+    await expect(
+      canvas.queryByText('0.6', { selector: '.very-small .number' })
+    ).not.toBeInTheDocument()
+  }
 }

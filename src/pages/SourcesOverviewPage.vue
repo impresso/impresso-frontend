@@ -381,20 +381,22 @@ onMounted(() => {
         </b-tabs>
       </template>
       <template v-slot:header="{ focusHandler }">
-        <Autocomplete
-          @submit="onSuggestion"
-          @open-explorer="refineFiltersButtonRef?.openExplorer($event)"
-          @input-focus="focusHandler"
-          :filters="filters"
-        >
-          <template #extra-actions>
-            <RefineFiltersButton
-              ref="refineFiltersButtonRef"
-              :filters="filters"
-              @filters-changed="emit('filtersChanged', $event)"
-            />
-          </template>
-        </Autocomplete>
+        <div class="d-flex gap-1 mb-2">
+          <Autocomplete
+            @submit="onSuggestion"
+            @open-explorer="refineFiltersButtonRef?.openExplorer($event)"
+            @input-focus="focusHandler"
+            :filters="filters"
+          >
+            <template #extra-actions>
+              <RefineFiltersButton
+                ref="refineFiltersButtonRef"
+                :filters="filters"
+                @filters-changed="emit('filtersChanged', $event)"
+              />
+            </template>
+          </Autocomplete>
+        </div>
       </template>
       <template v-slot:after-facets>
         <div class="p-3">
