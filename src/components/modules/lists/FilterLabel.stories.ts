@@ -87,3 +87,15 @@ export const CollectionFilter: Story = {
     } as FilterWithItems<FilterLabelStoryItem>
   } as FilterAsLabelProps
 }
+
+export const NonImageRegionFilter: Story = {
+  args: {
+    filter: {
+      context: 'include',
+      op: 'OR',
+      type: 'imageVisualContent',
+      q: ['not_image'],
+      items: [{ id: 'not_image', label: 'Non-image region' }]
+    }
+  } as FilterAsLabelProps
+}
