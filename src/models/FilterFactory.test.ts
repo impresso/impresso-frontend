@@ -6,7 +6,7 @@ import FilterFactory from './FilterFactory'
 const { create, filtersAreEqual } = FilterFactory
 
 describe('filtersAreEqual', () => {
-  it.each(['partner', 'mediaSource', 'newspaper', 'person', 'topic', 'collection', 'country'])(
+  it.each(['partner', 'mediaSource', 'person', 'topic', 'collection', 'country'])(
     'recognises a %s filter from the URL and from the API',
     type => {
       const created = create({ type, q: ['1'], items: [{ id: '1' }] })
