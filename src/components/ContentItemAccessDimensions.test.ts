@@ -108,4 +108,29 @@ describe('Access FAQ help', () => {
     expect(wrapper.find('.info-button-popover').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it.each([true, false])(
+    'closes from the More info link with Escape and returns focus (teleport: %s)',
+    async teleport => {
+      const outerKeydown = vi.fn()
+      document.addEventListener('keydown', outerKeydown)
+      const wrapper = mount(InfoButton, {
+        attachTo: document.body,
+        props: { name: id, teleport },
+        global: options()
+      })
+      const trigger = wrapper.get('.info-button-trigger')
+      await trigger.trigger('click')
+      const link = document.querySelector<HTMLElement>('.info-button-popover a')!
+      link.focus()
+      expect(document.activeElement).toBe(link)
+      link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await wrapper.vm.$nextTick()
+      expect(document.querySelector('.info-button-popover')).toBeNull()
+      expect(document.activeElement).toBe(trigger.element)
+      expect(outerKeydown).not.toHaveBeenCalled()
+      document.removeEventListener('keydown', outerKeydown)
+      wrapper.unmount()
+    }
+  )
 })
