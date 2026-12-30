@@ -194,6 +194,7 @@ import { computed, ref, toRefs } from 'vue'
 import Icon from './base/Icon.vue'
 import type { SearchPillsItemLabelData } from '@/components/SearchPillsItemLabel.vue'
 import { includes } from '@/util/fn.js'
+import { toMonths } from '@/logic/months'
 import FilterMonitorPermission from './modules/FilterMonitorPermission.vue'
 
 export type PillItem = Entity & {
@@ -424,6 +425,20 @@ const getItemLabel = (filter: FilterWithItems<PillItem>): ItemLabelResult | null
         prop: 'label',
         translate: true,
         type: filter.type,
+        op: filter.op
+      }),
+      classNames: []
+    }
+  }
+
+  if (filter.type === 'month') {
+    return {
+      ...labelByItems({
+        items: toMonths(filter.q).map(id => ({ id })),
+        max: 2,
+        prop: 'id',
+        translate: true,
+        type: 'month',
         op: filter.op
       }),
       classNames: []

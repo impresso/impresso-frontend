@@ -88,6 +88,12 @@ export const CollectionFilter: Story = {
   } as FilterAsLabelProps
 }
 
+export const MonthFilter: Story = {
+  args: {
+    filter: { context: 'include', op: 'OR', type: 'month', q: ['12', '3'] }
+  } as FilterAsLabelProps
+}
+
 export const NonImageRegionFilter: Story = {
   args: {
     filter: {

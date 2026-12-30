@@ -60,7 +60,6 @@
           :article="{ id: contentItemId }"
           :marginaliaSections="[]"
           @page-changed="changePageFromViewer"
-          class="show-outlines"
           @article-selected="handleContentItemUidSelected"
         />
         <ThumbnailNavigator
