@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
-import { createRouter, createWebHistory } from 'vue-router'
-import { setActivePinia, createPinia } from 'pinia'
+import { getCurrentInstance } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 
 import SearchImages from '@/pages/SearchImages.vue'
+import { expect, waitFor } from 'storybook/test'
 import { MockImages } from '.storybook/mockData/images'
 
 const findImagesHandler = http.get('/api/images', async ({ request }) => {
@@ -44,26 +45,32 @@ const findSearchFacetsImagesHandler = http.get('/api/search-facets/images', asyn
   })
 })
 
-const installRouter = async (initialQuery: Record<string, string> = {}) => {
-  const router = createRouter({
-    history: createWebHistory(),
-    routes: [
-      {
-        path: '/search/images',
-        name: 'searchImages',
-        component: SearchImages
-      },
-      {
-        path: '/newspaper/:newspaper_id',
-        name: 'newspaper',
-        component: { template: '<div />' }
-      }
-    ]
-  })
-  await router.replace({ name: 'searchImages', query: initialQuery })
-  await router.isReady()
-  return router
-}
+/**
+ * Installs the router of the app in the story, because the page uses `useRoute`.
+ */
+const withRoute = (initialRoute: string) => () => ({
+  setup() {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      // The page and its sidebar link to these routes.
+      routes: [
+        ['home', '/'],
+        ['searchImages', '/search/images'],
+        ['search', '/search'],
+        ['searchNgrams', '/search/ngrams'],
+        ['faq', '/faq'],
+        ['newspaper', '/newspaper/:newspaper_id'],
+        ['contentItem', '/content-item/:content_item_id'],
+        ['viewImageFacsimile', '/image/:image_id'],
+        ['issue-viewer', '/issue/:issueUid?']
+      ].map(([name, path]) => ({ name, path, component: { template: '<div />' } }))
+    })
+    getCurrentInstance()!.appContext.app.use(router)
+    router.push(initialRoute)
+  },
+  template: '<story />'
+})
+const similarToRoute = `/search/images?similarTo=${MockImages[0].id}`
 
 const meta: Meta<typeof SearchImages> = {
   title: 'Pages/SearchImages',
@@ -86,17 +93,7 @@ type Story = StoryObj<typeof meta>
  * endpoints.
  */
 export const Default: Story = {
-  decorators: [
-    story => ({
-      components: { Story: story() },
-      async setup() {
-        setActivePinia(createPinia())
-        const router = await installRouter()
-        return { router }
-      },
-      template: '<Story />'
-    })
-  ]
+  decorators: [withRoute('/search/images')]
 }
 
 /**
@@ -109,17 +106,7 @@ export const NoResults: Story = {
       handlers: [findImagesEmptyHandler, getImageHandler, findSearchFacetsImagesHandler]
     }
   },
-  decorators: [
-    story => ({
-      components: { Story: story() },
-      async setup() {
-        setActivePinia(createPinia())
-        const router = await installRouter()
-        return { router }
-      },
-      template: '<Story />'
-    })
-  ]
+  decorators: [withRoute('/search/images')]
 }
 
 /**
@@ -128,15 +115,56 @@ export const NoResults: Story = {
  * "sort by similarity" state.
  */
 export const SimilarTo: Story = {
-  decorators: [
-    story => ({
-      components: { Story: story() },
-      async setup() {
-        setActivePinia(createPinia())
-        const router = await installRouter({ similarTo: MockImages[0].id })
-        return { router }
-      },
-      template: '<Story />'
-    })
-  ]
+  decorators: [withRoute(similarToRoute)]
+}
+
+const getImageWithEmbeddingsHandler = (embeddings: string[]) =>
+  http.get('/api/images/:id', ({ params }) => {
+    const image = MockImages.find(i => i.id === params.id) ?? MockImages[0]
+    return HttpResponse.json({ ...image, embeddings })
+  })
+
+/**
+ * The method used to compare images can be changed next to the order. The
+ * choice is kept in the `similarityModel` query parameter.
+ */
+export const SimilarToWithAnotherModel: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        findImagesHandler,
+        getImageWithEmbeddingsHandler(['dinov2-1024:ZGlubw==', 'siglip2-768:c2lnbGlw']),
+        findSearchFacetsImagesHandler
+      ]
+    }
+  },
+  decorators: [withRoute(similarToRoute)],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /DINOv2/ }))
+    await userEvent.click(await canvas.findByRole('menuitem', { name: /SigLIP 2/ }))
+    await expect(await canvas.findByRole('button', { name: /SigLIP 2/ })).toBeVisible()
+    await waitFor(() => expect(canvas.getByText(MockImages[0].caption!)).toBeVisible())
+  }
+}
+
+/**
+ * The image has no embedding for the selected method, so there is nothing to
+ * compare it with.
+ */
+export const SimilarToWithoutEmbedding: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        findImagesHandler,
+        getImageWithEmbeddingsHandler(['dinov2-1024:ZGlubw==']),
+        findSearchFacetsImagesHandler
+      ]
+    }
+  },
+  decorators: [withRoute(similarToRoute)],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /DINOv2/ }))
+    await userEvent.click(await canvas.findByRole('menuitem', { name: /OpenCLIP/ }))
+    await expect(await canvas.findByText(/No similar images found/)).toBeVisible()
+  }
 }
