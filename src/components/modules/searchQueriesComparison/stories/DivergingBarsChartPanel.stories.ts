@@ -353,6 +353,6 @@ export const FacetNames: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Item type')).toBeVisible()
     await expect(canvas.getByText('Country of publication')).toBeVisible()
-    await expect(canvas.getByText('News Agency')).toBeVisible()
+    await expect(canvas.getByText('News agency')).toBeVisible()
   }
 }

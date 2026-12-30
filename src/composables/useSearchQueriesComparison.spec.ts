@@ -31,6 +31,17 @@ describe('comparison facets', () => {
   const types = ComparisonFacets.map(([type]) => type).filter(type => type !== 'year')
 
   it('are in the same order as in the sidebar of the search page', () => {
+    expect(types).toEqual([
+      'language',
+      'mediaSource',
+      'type',
+      'country',
+      'person',
+      'location',
+      'nag',
+      'organisation',
+      'topic'
+    ])
     expect(types).toEqual(TextContentItemFacets.filter(type => types.includes(type)))
   })
 
@@ -38,7 +49,7 @@ describe('comparison facets', () => {
     const labels: Record<string, unknown> = messages.en.label
     types.forEach(type => {
       const { title, filterTitle } = labels[type] as { title: string; filterTitle: string }
-      expect(title.split(' | ')[1].toLowerCase()).toBe(filterTitle.toLowerCase())
+      expect(title.split(' | ')[1]).toBe(filterTitle[0].toUpperCase() + filterTitle.slice(1))
     })
   })
 })
