@@ -7,7 +7,9 @@ import SearchImages from './SearchImages.vue'
 import FilterFactory from '@/models/FilterFactory'
 import { serializeFilters } from '@/logic/filters'
 
-const { findImages, findFacets, getImage } = vi.hoisted(() => ({
+const { findImages, findFacets, getImage, embedText, userStore } = vi.hoisted(() => ({
+  embedText: vi.fn(),
+  userStore: { userData: undefined as object | undefined },
   findImages: vi.fn(),
   findFacets: vi.fn(),
   getImage: vi.fn()
@@ -15,9 +17,10 @@ const { findImages, findFacets, getImage } = vi.hoisted(() => ({
 
 vi.mock('@/services', () => ({
   images: { find: findImages, get: getImage },
-  searchFacetsImages: { find: findFacets }
+  searchFacetsImages: { find: findFacets },
+  embedderTextTool: { create: embedText }
 }))
-vi.mock('@/stores/user', () => ({ useUserStore: () => ({}) }))
+vi.mock('@/stores/user', () => ({ useUserStore: () => userStore }))
 vi.mock('@/components/modules/SearchSidebar.vue', () => ({
   default: { name: 'SearchSidebar', template: '<div />' }
 }))
@@ -81,6 +84,7 @@ async function setup(query: LocationQueryRaw = {}) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  userStore.userData = undefined
   vi.spyOn(Math, 'random').mockReturnValue(0.25)
   findImages.mockImplementation(({ query }) =>
     Promise.resolve(response(100, query.offset, query.limit))
@@ -373,5 +377,97 @@ describe('SearchImages similar images button', () => {
   it('does not change the filters without a caption query', async () => {
     const { query, sq } = await clickSimilar([mediaSource])
     expect(query()).toMatchObject({ similarTo: 'image-2', sq })
+  })
+})
+
+describe('SearchImages description', () => {
+  const description = 'a crowd in front of a train station'
+
+  beforeEach(() => {
+    userStore.userData = { username: 'reader' }
+    embedText.mockImplementation(({ model }) => Promise.resolve({ embedding: `${model}:AAAA` }))
+  })
+
+  it.each([
+    [undefined, 'siglip2-768'],
+    ['openclip-768', 'openclip-768'],
+    // only for images
+    ['dinov2-1024', 'siglip2-768']
+  ])('finds images for similarityModel=%s with %s', async (similarityModel, model) => {
+    const { wrapper } = await setup({ description, similarityModel })
+    const isFront = FilterFactory.create({ type: 'isFront' })
+    await wrapper.setProps({ filtersWithItems: [isFront] })
+    await flushPromises()
+
+    expect(embedText).toHaveBeenCalledWith({ searchTarget: 'multimodal', model, text: description })
+    expect(findImages).toHaveBeenLastCalledWith({
+      query: {
+        filters: serializeFilters([
+          isFront,
+          FilterFactory.create({ type: 'embedding', q: `${model}:AAAA:50` })
+        ]),
+        limit: 12,
+        offset: 0
+      }
+    })
+    // The facets describe the search filters only.
+    expect(findFacets.mock.calls.at(-1)![0].query.filters).toBe(serializeFilters([isFront]))
+  })
+
+  it('prepares the description once for all pages', async () => {
+    const { router } = await setup({ description })
+    await flushPromises()
+    await router.push({ query: { description, p: '2' } })
+    await flushPromises()
+    expect(findImages.mock.calls.at(-1)![0].query.offset).toBe(12)
+    expect(embedText).toHaveBeenCalledTimes(1)
+  })
+
+  it('replaces the image to compare with', async () => {
+    const { wrapper, router } = await setup({
+      similarTo: 'image-1',
+      similarityModel: 'dinov2-1024'
+    })
+    await flushPromises()
+    // the field is in the sidebar, which is mocked
+    ;(wrapper.vm as unknown as { description: string }).description = description
+    await flushPromises()
+    const { query } = router.currentRoute.value
+    expect(query.description).toBe(description)
+    expect(query.similarTo ?? null).toBeNull()
+    expect(query.similarityModel ?? null).toBeNull()
+  })
+
+  it('is replaced by an image to compare with', async () => {
+    findImages.mockResolvedValue({ ...response(1), data: [{ id: 'image-2' }] })
+    const { wrapper, router } = await setup({ description, similarityModel: 'openclip-768' })
+    await flushPromises()
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'actions.getSimilarImages')!
+      .trigger('click')
+    await flushPromises()
+    const { query } = router.currentRoute.value
+    expect(query.similarTo).toBe('image-2')
+    expect(query.description ?? null).toBeNull()
+    expect(query.similarityModel ?? null).toBeNull()
+  })
+
+  it('asks guests to log in instead of showing unrelated images', async () => {
+    userStore.userData = undefined
+    const { wrapper } = await setup({ description })
+    await flushPromises()
+    expect(embedText).not.toHaveBeenCalled()
+    expect(findImages).not.toHaveBeenCalled()
+    expect(wrapper.get('[role="alert"]').text()).toBe('description_login')
+  })
+
+  it('says so when the description could not be processed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    embedText.mockRejectedValue(new Error('Service unavailable'))
+    const { wrapper } = await setup({ description })
+    await flushPromises()
+    expect(findImages).not.toHaveBeenCalled()
+    expect(wrapper.get('[role="alert"]').text()).toBe('description_failed')
   })
 })
