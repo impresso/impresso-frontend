@@ -10,7 +10,7 @@ import EntitiesDetailPage from '@/components/EntitiesDetailPage.vue'
 import PowerUserVisualisation from '@/pages/PowerUserVisualisation.vue'
 
 import IssueViewerPage from '@/pages/IssueViewerPage.vue'
-import { getShortArticleId } from '@/logic/ids'
+import { getLongArticleId, getShortArticleId } from '@/logic/ids'
 import { useUserStore } from '@/stores/user'
 import { useViewsStore } from '@/stores/views'
 import { useNotificationsStore } from '@/stores/notifications'
@@ -306,14 +306,14 @@ const router = createRouter({
     {
       path: '/issue/:issue_id/page/:page_id/article/:article_id',
       name: 'article',
+      // article_id can be a full content item ID or just its short form (e.g. i0001)
       redirect: to => ({
-        name: 'issue-viewer',
+        name: 'contentItem',
         params: {
-          issue_id: to.params.issue_id
-        },
-        query: {
-          p: (to.params.page_id as string).match(/p0*(\d+)$/)[1],
-          articleId: getShortArticleId(to.params.article_id as string)
+          content_item_id: getLongArticleId(
+            to.params.issue_id,
+            getShortArticleId(to.params.article_id as string)
+          )
         }
       })
     },
@@ -412,7 +412,7 @@ const router = createRouter({
       redirect: { name: Routes.contentItem.children.transcript.name },
       component: () => import('@/pages/ContentItemPage.vue'),
       meta: {
-        requiresAuth: true,
+        requiresAuth: false,
         realm: 'contentItem'
       },
       children: [
