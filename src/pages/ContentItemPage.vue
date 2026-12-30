@@ -118,6 +118,7 @@
               showType
               enableShare
               enableAddToCollection
+              @update:content-item="item => (serviceResponse.data = item)"
             />
           </section>
         </b-navbar>
@@ -200,7 +201,7 @@ const AvailableNestedRoutes = [
   // Routes.contentItem.children.similarItems
 ] as const
 
-const { contentItem, fetchContentItem } = useContentItem()
+const { contentItem, fetchContentItem, serviceResponse } = useContentItem()
 
 const listType = computed<'contentItems' | 'images'>(() =>
   route.query.list === 'images' ? 'images' : 'contentItems'

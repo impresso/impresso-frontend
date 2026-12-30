@@ -110,6 +110,20 @@ export const Routes = {
     }
   },
 
+  dataProvider: {
+    path: '/provider/:provider_id',
+    children: {
+      overview: {
+        path: '',
+        name: 'dataProviderOverview'
+      },
+      contentItems: {
+        path: 'content-items',
+        name: 'dataProviderContentItems'
+      }
+    }
+  },
+
   topics: {
     path: '/topics',
     name: 'topicsRoot',

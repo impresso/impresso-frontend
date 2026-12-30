@@ -210,7 +210,10 @@ function buildServiceQueryParam(page: number, limit: number, type: FacetType, q?
     offset: (page - 1) * limit,
     limit
   }
-  if (['person', 'location', 'nag', 'organisation', 'topic'].includes(type)) {
+  if (type === 'topic') {
+    // The topics service only searches with `q`: it ignores a `string` filter.
+    if (q != null && q.length > 0) query.q = q
+  } else if (['person', 'location', 'nag', 'organisation'].includes(type)) {
     query.filters = [
       {
         type: 'type',
@@ -457,9 +460,12 @@ watch(currentType, () => {
 watch(
   () => props.isVisible,
   isVisible => {
-    if (isVisible) {
-      search()
-    }
+    if (!isVisible) return
+    // The same explorer is reused: start again from the initial values each time it opens.
+    searchQueryModel.value = props.initialQ ?? ''
+    currentPage.value = 1
+    if (props.initialType != null) currentType.value = props.initialType as FacetType
+    search()
   }
 )
 </script>

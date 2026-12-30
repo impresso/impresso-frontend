@@ -12,7 +12,9 @@
       >{{ contentItemId }}</RouterLink
     >
   </template>
-  <template v-else-if="embeddingLabel">{{ ' ' }}{{ embeddingLabel }}</template>
+  <template v-else-if="embedding"
+    >{{ ' ' }}{{ embedding.text ?? $t('label.embedding.unnamed') }}</template
+  >
   <template v-if="filter.type !== 'embedding' && visibleItems.length"
     >{{ ' ' }}
     <template v-for="(item, index) in visibleItems" :key="item.id ?? index">
@@ -23,20 +25,17 @@
         {{ item.name ?? item.label ?? item.id }}
       </RouterLink>
       <span v-else-if="filter.type === 'year'">{{ item.id }}</span>
+      <span v-else-if="filter.type === 'month'">{{ $t(`buckets.month.${item.id}`) }}</span>
       <span
         v-else-if="filter.type === 'daterange' && isEntityWithDateRange(item)"
         v-html="
           $t('dates.fromTo', {
-            from: $d(toDate(item.start), 'short'),
-            to: $d(toDate(item.end), 'short')
+            from: $d(toDate(item.start), 'shortUtc'),
+            to: $d(toDate(item.end), 'shortUtc')
           })
         "
       />
-      <RouterLink
-        class="collection"
-        v-else-if="filter.type === 'collection'"
-        :to="`/collections/${item.id}`"
-      >
+      <RouterLink v-else-if="filter.type === 'collection'" :to="`/collections/${item.id}`">
         {{ item.name }}
       </RouterLink>
       <ItemSelector
@@ -79,14 +78,12 @@
           </span>
           <span v-else>{{ item.id }}</span>
         </template>
+        <span v-else-if="filter.type === 'partner'">{{ getDataProviderLabel(item) }}</span>
         <span
           v-else-if="
-            [
-              'partner',
-              'permissionExplore',
-              'permissionGetTranscript',
-              'permissionGetImage'
-            ].includes(filter.type)
+            ['permissionExplore', 'permissionGetTranscript', 'permissionGetImage'].includes(
+              filter.type
+            )
           "
           >{{ item.title }}</span
         >
@@ -112,10 +109,12 @@ import ImageTypeLabel from '@/components/ImageTypeLabel.vue'
 import ItemSelector from '../ItemSelector.vue'
 import type { Entity, FilterWithItems } from '@/models'
 import { isEntityWithDateRange } from '@/models/typeGuards'
-import { RouterLink } from 'vue-router'
 import { Routes } from '@/router/routes'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 import { NumericRangeFacets } from '@/logic/facets'
+import { toMonths } from '@/logic/months'
 import { includes } from '@/util/fn.js'
+import { describeEmbeddingFilter } from '@/logic/embeddingFilter'
 
 type FilterLabelItem = Entity & {
   name?: string
@@ -144,18 +143,10 @@ const props = withDefaults(defineProps<FilterAsLabelProps>(), {
   limitNumberOfFilterItems: 5
 })
 
-const contentItemLabelPrefix = 'content-item/'
-const contentItemId = computed(() => {
-  const label = props.filter.label
-  if (props.filter.type !== 'embedding' || !label?.startsWith(contentItemLabelPrefix)) return null
-  return label.slice(contentItemLabelPrefix.length)
-})
-const embeddingLabel = computed(() => {
-  const label = props.filter.label
-  if (props.filter.type !== 'embedding' || !label || label.startsWith(contentItemLabelPrefix))
-    return null
-  return label
-})
+const embedding = computed(() =>
+  props.filter.type === 'embedding' ? describeEmbeddingFilter(props.filter) : null
+)
+const contentItemId = computed(() => embedding.value?.contentItemId)
 
 const contextTranslationKey = computed(
   () => `${props.filter.context ?? 'include'}.${props.filter.type}`
@@ -173,6 +164,7 @@ const contextTranslationOptions = computed(() => {
 const operatorTranslationKey = computed(() => `op.${(props.filter.op ?? 'OR').toLowerCase()}`)
 
 const filterItems = computed<FilterLabelItem[]>(() => {
+  if (props.filter.type === 'month') return toMonths(props.filter.q).map(id => ({ id, label: id }))
   const itemsFromFilter = Array.isArray(props.filter?.items)
     ? props.filter.items.filter(isFilterItem)
     : []
@@ -220,6 +212,7 @@ const hiddenCount = computed(() => filterItems.value.length - visibleItems.value
       "title": "where title includes",
       "daterange": "published",
       "year": "published in",
+      "month": "published in the month of",
       "collection": "saved in",
       "language": "written in",
       "country": "printed in",
@@ -264,6 +257,7 @@ const hiddenCount = computed(() => filterItems.value.length - visibleItems.value
       "title": "where title does not include",
       "daterange": "not published",
       "year": "not published in",
+      "month": "not published in the month of",
       "collection": "not saved in",
       "language": "not written in",
       "country": "not printed in",
@@ -283,15 +277,3 @@ const hiddenCount = computed(() => filterItems.value.length - visibleItems.value
   }
 }
 </i18n>
-<style scoped>
-a.collection {
-  --impresso-text-decoration-color: currentColor;
-  font-family: var(--bs-font-sans-serif);
-
-  background-color: var(--impresso-color-pastel-blue-alpha-50);
-
-  padding: 2px 7px 4px;
-  border-radius: 3px;
-  white-space: nowrap;
-}
-</style>

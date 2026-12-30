@@ -13,7 +13,7 @@
       >
         <div class="py-2">
           <div class="font-weight-bold very-small mb-2">{{ $t('property.' + prop) }}</div>
-          <div class="border rounded px-2 bg-light d-inline-block">
+          <div class="MediaSourceMetadata__value border rounded px-2 bg-light d-inline-block">
             <div class="d-flex flex-wrap gap-3" v-if="prop === 'institutionLogos'">
               <img
                 v-for="src in institutionLogosSrc"
@@ -176,6 +176,17 @@ const downloadAsCSV = () => {
   document.body.removeChild(link)
 }
 </script>
+<style scoped>
+/* Long links wrap and logos shrink, so that a value never covers the next field. */
+.MediaSourceMetadata__value {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.MediaSourceMetadata__value .logo {
+  max-width: 100%;
+}
+</style>
 <i18n lang="json">
 {
   "en": {

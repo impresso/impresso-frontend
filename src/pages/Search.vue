@@ -253,12 +253,14 @@
                   showMediaSource
                   showDate
                   showTopics
+                  compactTopics
                   showType
                   showSnippet
                   showMatches
                   showOcrQuality
                   showContentItemAccess
                   showSemanticEnrichments
+                  :showSimilarityScore="hasSimilarityScores"
                   enableAddToCollection
                 />
 
@@ -275,6 +277,7 @@
                   showMediaSource
                   showDate
                   showTopics
+                  compactTopics
                   showType
                   showSnippet
                   showMatches
@@ -282,6 +285,7 @@
                   showOcrQuality
                   showIIIFThumbnail
                   showSemanticEnrichments
+                  :showSimilarityScore="hasSimilarityScores"
                   enableAddToCollection
                   enableShare
                   contentItemTopicClasses="col-12 col-xxl-6"
@@ -415,6 +419,8 @@ const inputName = ref('')
 const inputDescription = 'All of Impresso'
 const searchQueryDescription = ref<string | null>(null)
 const searchResults = ref<ContentItem[]>([])
+// Set with the results, so that the previous ones keep their state while a new search loads.
+const hasSimilarityScores = ref(false)
 const paginationTotalRows = ref(0)
 const visibleModal = ref<string | undefined>(undefined)
 const exportErrorKind = ref<ExportErrorKind>('generic')
@@ -609,8 +615,8 @@ function handleFiltersChanged(newFilters: Filter[]) {
   })
 }
 
-function onSuggestion(filter: Filter) {
-  handleFiltersChanged(filters.value.concat([filter]))
+function onSuggestion(filter: Filter | Filter[]) {
+  handleFiltersChanged(filters.value.concat(filter))
 }
 
 function handleSemanticSearch({ text, embedding }: { text: string; embedding: string }) {
@@ -731,6 +737,7 @@ async function fetchSearchResults({
     const total = response.pagination.total
     paginationTotalRows.value = total
     searchResults.value = response.data
+    hasSimilarityScores.value = queryFilters.some(({ type }) => type === 'embedding')
 
     const [timeline, range, common, user] = await Promise.all([
       searchFacetsService
