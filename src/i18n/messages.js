@@ -130,7 +130,7 @@ export default {
     actions: {
       addToCollection: 'Save to Collection ...',
       search: 'Search',
-      exploreInMediaSource: 'Explore this Media Source ...',
+      openMediaSourcePage: 'Open media source page',
       downloadMetadataAsCSV: 'Download metadata as CSV',
       confirm: 'confirm',
       register: 'Create account',
