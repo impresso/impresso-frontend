@@ -62,7 +62,7 @@
                   <button
                     type="button"
                     class="btn btn-outline-primary"
-                    :title="$t('placeholder.search')"
+                    :title="$t('actions.search')"
                     @click="handleSubmitSuggestionQuery"
                     :disabled="isLoadingServiceQuery"
                   >

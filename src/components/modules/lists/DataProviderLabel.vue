@@ -27,7 +27,7 @@
 import type { DataProvider } from '@/models'
 import ItemSelector from '../ItemSelector.vue'
 import { computed } from 'vue'
-import { dataProviders } from '@/services'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 
 export interface DataProviderLabelProps {
   item: DataProvider
@@ -45,6 +45,6 @@ const props = withDefaults(defineProps<DataProviderLabelProps>(), {
 })
 
 const title = computed(() => {
-  return dataProviders.getDataProviderNameById(props.item.id) ?? props.item.id
+  return getDataProviderLabel(props.item)
 })
 </script>
