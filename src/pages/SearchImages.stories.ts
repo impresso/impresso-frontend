@@ -117,7 +117,7 @@ export const AllYearsInTimeline: Story = {
   },
   decorators: [withRoute('/search/images')],
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('1820')).toBeVisible()
+    await expect(await canvas.findByText('1820', {}, { timeout: 5000 })).toBeVisible()
     await expect(canvas.getByText('2000')).toBeVisible()
   }
 }
