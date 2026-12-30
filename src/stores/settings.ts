@@ -13,9 +13,7 @@ export interface State {
    * 'try in datalab' modal.
    */
   showExtendedDatalabCode: boolean
-  /**
-   *
-   */
+  /** If true, the guide of the Corpus overview opens by itself. False once the user closed it. */
   showGettingStartedInSourcesOverview: boolean
   /** If true, the Navigator of the Corpus overview opens reduced. */
   sourcesOverviewNavigatorReduced: boolean

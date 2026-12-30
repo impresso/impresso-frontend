@@ -1,6 +1,7 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import SourcesOverviewModal from '@/components/sourcesOverview/SourcesOverviewModal.vue'
 import SourcesOverviewPage from './SourcesOverviewPage.vue'
 
 const { findFacets } = vi.hoisted(() => ({ findFacets: vi.fn() }))
@@ -49,5 +50,39 @@ describe('SourcesOverviewPage title', () => {
     expect(wrapper.get('h1').text()).toBe('pageTitle-loading')
     await flushPromises()
     expect(wrapper.get('h1').text()).toBe(title)
+  })
+})
+
+describe('SourcesOverviewPage guide', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    findFacets.mockResolvedValue({ data: [] })
+  })
+
+  it('opens by itself until the user closes it', async () => {
+    const guideOf = (page: ReturnType<typeof mountPage>) => page.findComponent(SourcesOverviewModal)
+
+    const firstVisit = mountPage([])
+    await flushPromises()
+    expect(guideOf(firstVisit).props('isVisible')).toBe(true)
+    guideOf(firstVisit).vm.$emit('dismiss')
+    await flushPromises()
+    expect(guideOf(firstVisit).props('isVisible')).toBe(false)
+    firstVisit.unmount()
+
+    const secondVisit = mountPage([])
+    await flushPromises()
+    expect(guideOf(secondVisit).props('isVisible')).toBe(false)
+  })
+
+  it('names only the filters that the page applies', async () => {
+    const page = mountPage([
+      { type: 'language', q: ['fr'] },
+      { type: 'unknown', q: ['x'] }
+    ])
+    await flushPromises()
+    expect(page.findComponent(SourcesOverviewModal).props('filters')).toEqual([
+      { type: 'language', q: ['fr'] }
+    ])
   })
 })

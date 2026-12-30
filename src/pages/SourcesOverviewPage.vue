@@ -209,6 +209,8 @@ const handleScrollUpdate = (updated: TimelineViewport) => {
 
 const toggleOpenHelperModal = (isOpen: boolean) => {
   isHelperModalVisible.value = isOpen
+  // The guide opens by itself until the user closes it for the first time.
+  if (!isOpen) settingsStore.setShowGettingStartedInSourcesOverview(false)
 }
 
 const initializeMediaTypeFromFilters = () => {
@@ -650,7 +652,7 @@ onMounted(() => {
 
       <SourcesOverviewModal
         :isVisible="isHelperModalVisible"
-        :filters="filtersWithItems"
+        :filters="allowedFiltersWithItems"
         @dismiss="toggleOpenHelperModal(false)"
       ></SourcesOverviewModal>
     </i-layout-section>

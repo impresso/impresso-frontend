@@ -106,6 +106,7 @@ export const ViewDataRundown = 'data-rundown'
 export const ViewFeedback = 'feedback'
 export const ViewShareContentItem = 'share-content-item'
 export const ViewUserCollectionDisabled = 'user-collection-disabled'
+export const ViewRecentSearches = 'recent-searches'
 export const Views: string[] = [
   ViewTermsOfUse,
   ViewChangePlanRequest,
@@ -121,7 +122,8 @@ export const Views: string[] = [
   ViewCreateSpecialMembershipRequest,
   ViewCreateSpecialMembershipRequestSuccess,
   ViewShareContentItem,
-  ViewUserCollectionDisabled
+  ViewUserCollectionDisabled,
+  ViewRecentSearches
 ]
 
 const FeedbackOptionContentItemMetadataIssue = 'ContentItemMetadataIssue'
