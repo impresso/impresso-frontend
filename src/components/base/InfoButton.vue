@@ -24,6 +24,7 @@
         tabindex="-1"
         class="info-button-popover popover b-popover bs-popover-right drop-shadow bg-dark font-weight-inherit"
         :style="floatingStyles"
+        @keydown.esc="onEscape"
       >
         <div class="position-absolute" ref="floatingArrow" :style="floatingArrowStyles"></div>
         <h3 class="popover-header" v-if="content.title">
@@ -67,7 +68,7 @@ type MiddlewareData = {
 
 const closeInfoButtonPopoversEvent = 'close-info-button-popovers'
 
-const reference = ref(null)
+const reference = ref<HTMLElement | null>(null)
 const floating = ref(null)
 const floatingArrow = ref(null)
 
@@ -151,6 +152,8 @@ const onEscape = (event: KeyboardEvent) => {
   if (show.value) {
     event.stopPropagation()
     closePopover()
+    // The focused link disappears with the popover, so return focus to the trigger.
+    reference.value?.focus()
   }
 }
 

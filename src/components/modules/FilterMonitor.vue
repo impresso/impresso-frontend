@@ -70,7 +70,17 @@
         data-testid="remove-filter-button"
       ></b-button>
     </div>
-    <div class="items" :class="{ reduced: tooManyItems }">
+    <div v-if="type === 'month'" class="months mt-2">
+      <b-form-checkbox
+        v-for="month in Months"
+        :key="month"
+        :model-value="selectedMonths.includes(month)"
+        @update:modelValue="toggleMonth(month)"
+      >
+        {{ $t(`buckets.month.${month}`) }}
+      </b-form-checkbox>
+    </div>
+    <div v-else class="items" :class="{ reduced: tooManyItems }">
       <div v-for="(item, idx) in filterItems" :key="idx" class="mt-2">
         <div v-if="includes(RangeFacets, type)">
           <FilterNumericRange
@@ -274,6 +284,7 @@ import RadioGroup from '@/components/layout/RadioGroup.vue'
 import Icon from '@/components/base/Icon.vue'
 import { toCanonicalFilter, toSerializedFilter } from '@/logic/filters'
 import { NumericRangeFacets, RangeFacets } from '@/logic/facets'
+import { Months, toMonths } from '@/logic/months'
 import { includes } from '@/util/fn'
 
 const StringTypes = ['string', 'title'] as const
@@ -287,7 +298,7 @@ type FilterContext = NonNullable<FilterMonitorFilter['context']>
 type FilterOperator = NonNullable<FilterMonitorFilter['op']>
 type FilterPrecision = NonNullable<FilterMonitorFilter['precision']>
 
-const ExclusiveOperatorTypes: FacetType[] = ['year', 'page', 'daterange']
+const ExclusiveOperatorTypes: FacetType[] = ['year', 'month', 'page', 'daterange']
 
 interface OptionKey<T extends string> {
   value: T
@@ -417,6 +428,8 @@ const type = computed(() => filter.value.type || '')
 const filterItems = computed<FilterMonitorItem[]>(() => {
   return filter.value && Array.isArray(filter.value.items) ? [...filter.value.items] : []
 })
+
+const selectedMonths = computed(() => toMonths(editedFilter.value.q))
 
 const availableItems = computed<FilterMonitorItem[]>(() => {
   const filterItemsValue = filter.value.items || []
@@ -572,7 +585,7 @@ function applyChanges(): void {
     }
     emit('changed', newFilter)
     stringsToAdd.value = []
-  } else if (!includes(RangeFacets, normalizedType)) {
+  } else if (normalizedType !== 'month' && !includes(RangeFacets, normalizedType)) {
     const combinedItems = filterItems.value.concat(itemsToAdd.value)
     const allItemsDictionary = combinedItems.reduce<Record<string, FilterMonitorItem>>(
       (acc, item) => {
@@ -643,6 +656,12 @@ function changeFilterItemAtIndex(value: string | number, idx: number): void {
   editedFilter.value = { ...editedFilter.value, q: changedQ }
 }
 
+function toggleMonth(month: string): void {
+  const months = new Set(selectedMonths.value)
+  if (!months.delete(month)) months.add(month)
+  editedFilter.value = { ...editedFilter.value, q: toMonths([...months]) }
+}
+
 function toggleFilterItem(selected: boolean, uid: string): void {
   console.info('[FilterMonitor] @toggleFilterItem', selected, uid)
   if (selected) {
@@ -708,6 +727,11 @@ watch(
 </script>
 
 <style>
+.FilterMonitor .months {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .FilterMonitor .items .form-control.accepted {
   color: #343a40;
 }

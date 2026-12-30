@@ -21,7 +21,9 @@
         $t(label.operatorKey)
       }}</span>
     </template>
-    <span v-if="label.hiddenCount > 0">{{ $t('items.hidden', { count: label.hiddenCount }) }}</span>
+    <span v-if="label.hiddenCount > 0"
+      >&nbsp;{{ $t('items.hidden', { count: label.hiddenCount }) }}</span
+    >
   </span>
 </template>
 
@@ -57,3 +59,10 @@ withDefaults(defineProps<SearchPillsItemLabelProps>(), {
   precision: undefined
 })
 </script>
+<i18n type="json">
+{
+  "en": {
+    "items.hidden": "... ({count} more)"
+  }
+}
+</i18n>

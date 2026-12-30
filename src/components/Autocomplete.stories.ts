@@ -239,3 +239,59 @@ export const CollectionSuggestions: Story = {
     )
   }
 }
+
+export const MonthSuggestions: Story = {
+  args: defaultArgs,
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByTestId('autocomplete-input')
+    await userEvent.type(input, 'jui')
+    await expect(canvas.getByText('Month of publication (any year)')).toBeVisible()
+    await expect(canvas.getByText('June')).toBeVisible()
+    await userEvent.click(canvas.getByText('July'))
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'month', q: ['7'] })
+    )
+    await userEvent.type(input, '3')
+    await expect(canvas.getByText('March')).toBeVisible()
+  }
+}
+
+const dateSuggestion = (q: string, daterange: string): Story => ({
+  args: defaultArgs,
+  parameters: {
+    msw: {
+      handlers: [
+        textAnalysisHelp,
+        http.get('/api/suggestions', ({ request }) => {
+          const isComplete = new URL(request.url).searchParams.get('q') === q
+          return HttpResponse.json({
+            data: isComplete ? [{ type: 'daterange', context: 'include', text: q, daterange }] : []
+          })
+        })
+      ]
+    }
+  }
+})
+
+export const DateSuggestion: Story = {
+  ...dateSuggestion('March 1910', '1910-03-01T00:00:00Z TO 1910-03-31T23:59:59Z'),
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(canvas.getByTestId('autocomplete-input'), 'March 1910')
+    await expect(await canvas.findByText('Filter by date of publication')).toBeVisible()
+    await userEvent.click(canvas.getByText('Mar 1, 1910 – Mar 31, 1910'))
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'daterange',
+        q: ['1910-03-01T00:00:00Z TO 1910-03-31T23:59:59Z']
+      })
+    )
+  }
+}
+
+export const SingleDaySuggestion: Story = {
+  ...dateSuggestion('5 March 1910', '1910-03-05T00:00:00Z TO 1910-03-05T23:59:59Z'),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByTestId('autocomplete-input'), '5 March 1910')
+    await expect(await canvas.findByText('Mar 5, 1910')).toBeVisible()
+  }
+}
