@@ -129,6 +129,37 @@ export const Default: Story = {
   }
 }
 
+const moveMouseTo = async (canvasElement: HTMLElement, clientX: number, clientY: number) => {
+  const container = canvasElement.querySelector('.timeline-container') as HTMLElement
+  await fireEvent.mouseMove(container, { clientX, clientY })
+}
+const getBar = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector('.SourcesOverviewDateValueItem .bar') as HTMLElement
+
+/** The tooltip and the frame show that the mouse is on a media source. */
+export const MouseOnBar: Story = {
+  args: Default.args,
+  play: async ({ canvasElement }) => {
+    const { left, top, height } = getBar(canvasElement).getBoundingClientRect()
+    await moveMouseTo(canvasElement, left + 2, top + height / 2)
+    const tooltip = canvasElement.querySelector('.Tooltip')
+    await waitFor(() => expect(tooltip).toHaveClass('active'))
+    await expect(tooltip).toHaveTextContent('Example from 1850')
+    await expect(canvasElement.querySelectorAll('.highlighted')).toHaveLength(1)
+  }
+}
+
+/** Next to a bar, only the year is shown. */
+export const MouseNextToBar: Story = {
+  args: Default.args,
+  play: async ({ canvasElement }) => {
+    const { right, top, height } = getBar(canvasElement).getBoundingClientRect()
+    await moveMouseTo(canvasElement, right + 150, top + height / 2)
+    await expect(canvasElement.querySelector('.Tooltip')).not.toHaveClass('active')
+    await expect(canvasElement.querySelector('.highlighted')).toBeNull()
+  }
+}
+
 export const ManyItems: Story = {
   args: {
     startDate: new Date('1800-01-01'),
@@ -255,6 +286,7 @@ export const TooltipWithMediaType: Story = {
   play: async ({ canvas, canvasElement }) => {
     const container = canvasElement.querySelector('.timeline-container')!
     const { left, top, width } = container.getBoundingClientRect()
+    await fireEvent.mouseEnter(container)
     await fireEvent.mouseMove(container, { clientX: left + width / 2, clientY: top + 90 })
     await expect(await canvas.findByText('audio · radio broadcast')).toBeVisible()
   }
