@@ -244,7 +244,8 @@ const isViewerReady = computed(() => {
   return pagesIIIFUrls.value.length > 0 && tableOfContents.value
 })
 
-const AllowedFilterTypes = SupportedFiltersByContext.search
+// the sidebar always adds the filter for the issue being viewed
+const AllowedFilterTypes = SupportedFiltersByContext.search.filter(type => type !== 'issue')
 const ignoredFilters = computed<Filter[]>(() => {
   return props.filtersWithItems.filter(({ type }) => !includes(AllowedFilterTypes, type))
 })

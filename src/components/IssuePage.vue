@@ -298,8 +298,9 @@ export default {
     },
     searchQuery: mapSearchQuery(),
     currentSearchFilters() {
-      return this.searchQuery.filters.filter(filter =>
-        SupportedFiltersByContext.search.includes(filter.type)
+      // this page always adds the filter for its own issue
+      return this.searchQuery.filters.filter(
+        ({ type }) => type !== 'issue' && SupportedFiltersByContext.search.includes(type)
       )
     },
     isContentAvailable() {

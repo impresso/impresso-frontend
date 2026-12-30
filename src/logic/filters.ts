@@ -176,6 +176,7 @@ const TextSearchFilters = [
   'hasTextContents', // invisible filter - always applied
   'title', // do we use it?
   'page', // should become a facet
+  'issue',
   'year',
   'month',
   'mention',

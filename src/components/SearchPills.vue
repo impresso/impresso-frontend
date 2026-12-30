@@ -504,7 +504,7 @@ const getQLabel = (filter: FilterWithItems<PillItem>): QFilterLabelResult | null
     }
   }
 
-  if (filter.type === 'textReuseCluster') {
+  if (filter.type === 'issue' || filter.type === 'textReuseCluster') {
     return {
       ...labelByQs({ q: filter.q, max: 3, keepTailOnTruncate: true }),
       classNames: []

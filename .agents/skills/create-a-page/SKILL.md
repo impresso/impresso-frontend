@@ -1,6 +1,6 @@
 ---
 name: create-a-page
-description: Add new pages and routes to the impresso-frontend main app — create the page component in src/pages/, add the route descriptor to the Routes const in src/router/routes.ts, mount the route in src/router/index.ts, follow requiresAuth meta conventions, and know when to use Views modals instead.
+description: Add new pages and routes to the impresso-frontend main app — create the page component in src/pages/, add the route descriptor to the Routes const in src/router/routes.ts, mount the route in src/router/index.ts, use PageNavbarHeading for the page heading, follow requiresAuth meta conventions, and know when to use Views modals instead.
 ---
 
 You are a Senior Vue 3 & TypeScript engineer. Your job is to add new **pages / routes** to the main application following the project's routing conventions.
@@ -17,8 +17,9 @@ You are a Senior Vue 3 & TypeScript engineer. Your job is to add new **pages / r
    Follow the layout of an existing page. Good references:
    - `src/pages/EmailVerification.vue` (form + notifications, `container my-5`)
    - `src/pages/TermsOfUse.vue` (static content, `<main>` + grid)
+   - `src/pages/MediaSourcePage.vue`, `src/pages/IssuePage.vue` (`i-layout` with a sidebar, heading and tabs — see [Page heading](#page-heading))
 
-   Use plain Bootstrap 5 grid classes rather than `BRow`/`BCol`:
+   For form and static pages, use plain Bootstrap 5 grid classes rather than `BRow`/`BCol`:
 
    ```vue
    <template>
@@ -77,6 +78,39 @@ You are a Senior Vue 3 & TypeScript engineer. Your job is to add new **pages / r
 
 4. **Verify** with `npm run type-check`.
 
+## Page heading
+
+Every page built on `i-layout` **must** use `PageNavbarHeading` (`@/components/PageNavbarHeading.vue`) in the `#header` slot of its main `i-layout-section`. Do not build the heading by hand with `b-navbar`, a label and an `<h3>`: the shared component keeps titles and action buttons aligned across pages. Form and static pages in a plain `container` keep their own `<h1>`.
+
+```vue
+<i-layout-section main>
+  <template #header>
+    <div class="container-xxl ml-0">
+      <div class="row">
+        <PageNavbarHeading :label="$t('issue')" :title="title" class="w-100">
+          <!-- default slot: details under the title -->
+          <template #actions v-if="issueId">
+            <OpenInSearchButton :filters="filters" />
+          </template>
+        </PageNavbarHeading>
+
+        <div class="col-12 mt-1">
+          <ul class="nav nav-pills">
+            <!-- one <li class="nav-item pl-2"> with a RouterLink.nav-link per tab -->
+          </ul>
+        </div>
+      </div>
+    </div>
+  </template>
+  <!-- page content -->
+</i-layout-section>
+```
+
+- `label` is the kind of page (e.g. "Issue"), `title` the name of the item. Always pass both: they default to the placeholders "Label" and "Title".
+- Use the `#title` slot instead of `title` when the title has loading or error states. Keep the `<h3 class="mb-1">` inside it.
+- Page-level buttons go in `#actions`, never next to the title or in the tabs row. Put the `v-if` on the `<template #actions>` itself, so that the divider disappears together with the buttons.
+- Use `#summary` and `#summaryActions` for a second row, such as a search summary and its buttons.
+
 ## Route `meta`
 
 - `requiresAuth: false` — public page. The global guard (`router.beforeEach` in `src/router/index.ts`) calls `next()` immediately for these.
@@ -124,6 +158,7 @@ npm run test:ci        # Vitest single run
 ## Checklist
 
 - [ ] Page component created in `src/pages/`.
+- [ ] `i-layout` pages use `PageNavbarHeading`, with page-level buttons in `#actions`.
 - [ ] Route descriptor added to `src/router/routes.ts`.
 - [ ] Route mounted in `src/router/index.ts` with an appropriate `meta`.
 - [ ] `Views` untouched unless the change is a modal/dialog.

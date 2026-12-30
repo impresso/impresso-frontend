@@ -14,8 +14,31 @@
     </div>
 
     <div v-if="article">
-      <div class="alert alert-light" role="alert" v-if="!article.isCC">
-        <p>{{ $t('wrongLayout') }}</p>
+      <!-- no usable region coordinates: the transcript is shown without the facsimile -->
+      <div v-if="!article.isCC" class="mt-3 mb-3">
+        <div class="alert alert-light" role="alert">
+          {{ $t('noFacsimileRegions') }}
+        </div>
+        <div class="d-flex justify-content-between align-items-center border-bottom mt-3 mb-2 p-2">
+          <h4 class="small-caps m-0">{{ $t('transcript') }}</h4>
+          <ContentItemCopyText
+            v-if="regionsAnnotationTree.length && !isTranscriptRedacted"
+            :content-item="resolvedContentItem"
+          />
+        </div>
+        <p v-if="isTranscriptRedacted" class="p-2 text-muted">
+          {{ $t('transcriptNotAccessible') }}
+        </p>
+        <div v-else-if="regionsAnnotationTree.length" class="IssueViewerText__plain text-serif p-2">
+          <AnnotatedTextTree
+            v-for="(region, i) in regionsAnnotationTree"
+            :key="i"
+            class="text-serif"
+            :node="region"
+            :has-explore-access="hasExploreAccess"
+          />
+        </div>
+        <p v-else class="p-2 text-muted">{{ $t('noTranscriptAvailable') }}</p>
       </div>
 
       <b-container fluid v-else class="region-row px-0 mt-3 mb-3 position-relative">
@@ -212,6 +235,11 @@ const regionsAnnotationTree = computed(() => {
   ).children
 })
 
+// the server sends this placeholder instead of the text to users without access
+const isTranscriptRedacted = computed(
+  () => resolvedContentItem.value?.text?.content === '[REDACTED]'
+)
+
 function getRegionChildren(region: AnnotationTreeChild) {
   return typeof region === 'string' ? [] : region.children
 }
@@ -279,6 +307,11 @@ onBeforeUnmount(() => {
   border: 1px solid transparent;
 }
 
+.IssueViewerText__plain {
+  max-width: 45rem;
+  overflow-wrap: anywhere;
+}
+
 .IssueViewerText__region:hover {
   border-color: var(--clr-grey-400);
 }
@@ -334,6 +367,12 @@ onBeforeUnmount(() => {
 <i18n lang="json">
 {
   "en": {
+    "collections": "collections",
+    "viewCollection": "View collection",
+    "removeFromCollection": "Remove from collection",
+    "noFacsimileRegions": "The facsimile cannot be shown next to the transcript of this content item. To see the page, open the \"Facsimile\" tab.",
+    "transcriptNotAccessible": "This transcript is available with a different plan or special membership. Please check your subscription details.",
+    "noTranscriptAvailable": "No transcript available for this content item.",
     "wrongLayout": "Note: Facsimile could not be retrieve for this specific article. To read it in its digitized version, switch to \"Facsimile view\""
   }
 }

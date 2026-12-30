@@ -1022,6 +1022,7 @@ const IconAliases: Record<string, string> = {
   month: 'timer',
   newspaper: 'journal',
   mediaSource: 'journal',
+  issue: 'journal',
   partner: 'archive',
   type: 'label',
   country: 'position',

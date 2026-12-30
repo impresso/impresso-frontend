@@ -399,6 +399,19 @@ export default {
           exclude: 'content <b>NOT</b> available on selected pages'
         }
       },
+      issue: {
+        title: 'Issue | Issue | Issues',
+        filterTitle: 'issue',
+        filtered: 'results are filtered when:',
+        selected: 'filter results if they appear in <b>one of {count} selected</b> issues',
+        description: 'check one or more issues to filter results',
+        empty: '(no results)',
+        item: 'Issue',
+        context: {
+          include: 'published in selected issues',
+          exclude: '<b>NOT</b> published in selected issues'
+        }
+      },
       permissionExplore: {
         ...availabilityFilter,
         title: 'available in Web App | available in Web App | available in Web App',

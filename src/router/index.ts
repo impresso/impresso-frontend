@@ -10,7 +10,7 @@ import EntitiesDetailPage from '@/components/EntitiesDetailPage.vue'
 import PowerUserVisualisation from '@/pages/PowerUserVisualisation.vue'
 
 import IssueViewerPage from '@/pages/IssueViewerPage.vue'
-import { getShortArticleId } from '@/logic/ids'
+import { getLongArticleId, getShortArticleId } from '@/logic/ids'
 import { useUserStore } from '@/stores/user'
 import { useViewsStore } from '@/stores/views'
 import { useNotificationsStore } from '@/stores/notifications'
@@ -18,6 +18,7 @@ import { AnalyticsObject } from '@/plugins/analytics'
 import { Views, ViewUserCollectionDisabled, WebAppBaseUrl } from '@/constants'
 import { useFeaturesStore } from '@/stores/features'
 import { Routes } from '@/router/routes'
+import { CommonQueryParameters } from '@/router/util'
 
 console.debug('[router] Router with BASE_URL set to:', WebAppBaseUrl)
 
@@ -291,6 +292,24 @@ const router = createRouter({
       meta: {
         requiresAuth: false,
         realm: 'issueviewer'
+      },
+      // Legacy links only have `articleId`: open the content item page instead.
+      // The viewer itself always sets `contentItemId`, so its own URLs stay here.
+      beforeEnter: to => {
+        const {
+          [CommonQueryParameters.LegacyArticleId]: articleId,
+          [CommonQueryParameters.ContentItemId]: contentItemId,
+          [CommonQueryParameters.PageNumber]: _page,
+          ...query
+        } = to.query
+        if (typeof articleId !== 'string' || !articleId || contentItemId) return true
+        return {
+          name: 'contentItem',
+          params: {
+            content_item_id: getLongArticleId(to.params.issue_id, getShortArticleId(articleId))
+          },
+          query
+        }
       }
     },
     {
@@ -306,14 +325,14 @@ const router = createRouter({
     {
       path: '/issue/:issue_id/page/:page_id/article/:article_id',
       name: 'article',
+      // article_id can be a full content item ID or just its short form (e.g. i0001)
       redirect: to => ({
-        name: 'issue-viewer',
+        name: 'contentItem',
         params: {
-          issue_id: to.params.issue_id
-        },
-        query: {
-          p: (to.params.page_id as string).match(/p0*(\d+)$/)[1],
-          articleId: getShortArticleId(to.params.article_id as string)
+          content_item_id: getLongArticleId(
+            to.params.issue_id,
+            getShortArticleId(to.params.article_id as string)
+          )
         }
       })
     },
@@ -412,7 +431,7 @@ const router = createRouter({
       redirect: { name: Routes.contentItem.children.transcript.name },
       component: () => import('@/pages/ContentItemPage.vue'),
       meta: {
-        requiresAuth: true,
+        requiresAuth: false,
         realm: 'contentItem'
       },
       children: [
@@ -439,24 +458,15 @@ const router = createRouter({
       ]
     },
     {
-      // legacy /article/:article_id URLs keep opening the issue viewer
+      // legacy /article/:article_id URLs open the content item page
       name: 'legacyArticle',
       path: '/article/:article_id',
-      component: () => null,
-      beforeEnter: async to => {
-        const ci = await services.contentItems.get(to.params.article_id as string)
-        return {
-          name: 'issue-viewer',
-          params: {
-            issue_id: ci.issueId
-          },
-          query: {
-            p: ci.facsimile?.pages?.[0]?.number,
-            articleId: getShortArticleId(ci.id),
-            text: '2'
-          }
+      redirect: to => ({
+        name: 'contentItem',
+        params: {
+          content_item_id: to.params.article_id
         }
-      }
+      })
     },
 
     {
