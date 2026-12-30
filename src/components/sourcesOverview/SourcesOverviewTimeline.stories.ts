@@ -223,6 +223,24 @@ export const ManyItemsWithNavigator: Story = {
   })
 }
 
+/** While loading, or without results: no axis and no pointer. */
+export const Empty: Story = {
+  args: {
+    // the placeholder dates of the Corpus overview when there is no data
+    startDate: new Date('2030-12-31'),
+    endDate: new Date('1700-01-01'),
+    dataValues: [],
+    fitToContainerWidth: false
+  },
+  play: async ({ canvasElement, userEvent }) => {
+    const timeline = canvasElement.querySelector('.timeline-container')!
+    await userEvent.hover(timeline)
+    await userEvent.click(timeline)
+    await expect(canvasElement).not.toHaveTextContent('NaN')
+    await expect(canvasElement.querySelector('svg')).toBeNull()
+  }
+}
+
 const toRadioDataValue = (id: string, label: string, from: number, to: number): DataValue => ({
   id,
   label,

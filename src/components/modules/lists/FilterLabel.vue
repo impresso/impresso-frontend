@@ -19,10 +19,13 @@
     >{{ ' ' }}
     <template v-for="(item, index) in visibleItems" :key="item.id ?? index">
       <RouterLink
-        v-if="filter.type === 'issue'"
-        :to="{ name: Routes.issuePage.children.viewer.name, params: { issue_id: item.id } }"
+        v-if="filter.type === 'issue' && getIssueId(item)"
+        :to="{
+          name: Routes.issuePage.children.viewer.name,
+          params: { issue_id: getIssueId(item) }
+        }"
       >
-        {{ item.name ?? item.label ?? item.id }}
+        {{ item.name ?? item.label ?? getIssueId(item) }}
       </RouterLink>
       <span v-else-if="filter.type === 'year'">{{ item.id }}</span>
       <span v-else-if="filter.type === 'month'">{{ $t(`buckets.month.${item.id}`) }}</span>
@@ -117,6 +120,7 @@ import { includes } from '@/util/fn.js'
 import { describeEmbeddingFilter } from '@/logic/embeddingFilter'
 
 type FilterLabelItem = Entity & {
+  uid?: string
   name?: string
   title?: string
   label?: string
@@ -131,6 +135,8 @@ const isFilterItem = (value: unknown): value is FilterLabelItem =>
   value != null && typeof value === 'object'
 
 const hasId = (item: FilterLabelItem) => item.id != null && String(item.id) !== 'undefined'
+// Until the API returns the full items, those created from the URL only have a `uid`.
+const getIssueId = (item: FilterLabelItem) => item.id ?? item.uid
 const toDate = (value?: string | number | Date) => new Date(value ?? 0)
 
 export interface FilterAsLabelProps {
