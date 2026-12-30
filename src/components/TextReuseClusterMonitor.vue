@@ -18,18 +18,16 @@
                   })
             "
           ></h4>
-          <i-dropdown
-            v-model="orderBy"
-            :options="
-              orderByOptions.map(value => ({
-                value,
-                text: $t(`sort_${value}`)
-              }))
-            "
-            class="mr-auto"
-            size="sm"
-            variant="outline-primary"
-          ></i-dropdown>
+          <div class="d-flex align-items-center gap-2">
+            <span class="small-caps text-nowrap">{{ $t('sortBy') }}</span>
+            <i-dropdown
+              v-model="orderBy"
+              :options="toOrderByOptions($t, orderByOptions)"
+              class="mr-auto"
+              size="sm"
+              variant="outline-primary"
+            ></i-dropdown>
+          </div>
         </div>
       </template>
       <template v-slot:default>
@@ -52,6 +50,7 @@
 import type { Filter, FilterWithItemsInterface, TextReuseCluster } from '@/models'
 import { computed, onMounted, ref, watch } from 'vue'
 import { textReusePassages as textReusePassageService } from '@/services'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import TextReusePassage from '@/models/TextReusePassage'
 import List from './modules/lists/List.vue'
 import TextReusePassageItem from './modules/lists/TextReusePassageItem.vue'
@@ -138,16 +137,3 @@ onMounted(async () => {
   await loadPassages()
 })
 </script>
-
-<style lang="css"></style>
-<i18n>
-  {
-    "en": {
-
-      "sort_date": "Sort by date",
-      "sort_-date": "Sort by date (desc)",
-      "sort_size": "Sort by size",
-      "sort_-size": "Sort by size (desc)"
-    }
-  }
-</i18n>

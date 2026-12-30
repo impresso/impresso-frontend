@@ -130,12 +130,7 @@
           </b-nav-item>
           <i-dropdown
             v-model="orderBy"
-            :options="
-              orderByOptions.map(value => ({
-                value,
-                text: $t(`sort_${value}`)
-              }))
-            "
+            :options="toOrderByOptions($t, orderByOptions)"
             class="mr-auto"
             size="sm"
             variant="outline-tertiary"
@@ -171,12 +166,7 @@
 
           <i-dropdown
             v-model="orderBy"
-            :options="
-              orderByOptions.map(value => ({
-                value,
-                text: $t(`sort_${value}`)
-              }))
-            "
+            :options="toOrderByOptions($t, orderByOptions)"
             class="mr-auto"
             size="sm"
             variant="outline-tertiary"
@@ -245,6 +235,7 @@ import TextReusePassageItem from '@/components/modules/lists/TextReusePassageIte
 import TextReuseStatistics from '@/components/modules/textReuse/TextReuseStatistics.vue'
 import TextReuseOverview from '@/components/modules/textReuse/TextReuseOverview.vue'
 import { mapPagination, mapOrderBy } from '@/logic/queryParams'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import {
   textReusePassages,
   collectionsItems as collectionsItemsService,
@@ -333,6 +324,7 @@ export default {
     isConfirmAddToCollectionDialogVisible: false
   }),
   methods: {
+    toOrderByOptions,
     showCreateCollectionModal() {
       this.isCreateCollectionModalVisible = true
     },
@@ -586,16 +578,6 @@ export default {
     "query_add_to_collection": "Create new collection",
     "no_collections_found": "No collections found",
     "addTrQueryResultsToCollection": "Save articles to collection",
-    "sort_-date": "Date (newest first)",
-    "sort_date": "Date (oldest first)",
-    "sort_-clusterSize": "Cluster size (largest first)",
-    "sort_clusterSize": "Cluster size (smallest first)",
-    "sort_-timeDifferenceDay": "Time difference (largest first)",
-    "sort_timeDifferenceDay": "Time difference (smallest first)",
-    "sort_-size": "Passage size, number of tokens (largest first)",
-    "sort_size": "Passage size, number of tokens (smallest first)",
-    "sort_-lexicalOverlap": "Lexical overlap (largest first)",
-    "sort_lexicalOverlap": "Lexical overlap (smallest first)",
     "routes": {
       "textReuse": "Text Reuse",
       "textReuseStatistics": "Statistics",

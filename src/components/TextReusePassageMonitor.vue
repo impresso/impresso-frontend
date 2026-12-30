@@ -29,18 +29,16 @@
               v-if="totalPassages > 1"
               class="d-flex flex-row flex-wrap align-items-center gap-2"
             >
-              <i-dropdown
-                v-model="endPassageOrderBy"
-                :options="
-                  orderByOptions.map(value => ({
-                    value,
-                    text: $t(`sort_${value}`)
-                  }))
-                "
-                class="d-inline-block my-2"
-                size="sm"
-                variant="outline-tertiary"
-              />
+              <div class="d-flex align-items-center gap-2">
+                <span class="small-caps text-nowrap text-white">{{ $t('sortBy') }}</span>
+                <i-dropdown
+                  v-model="endPassageOrderBy"
+                  :options="toOrderByOptions($t, orderByOptions)"
+                  class="d-inline-block my-2"
+                  size="sm"
+                  variant="outline-tertiary"
+                />
+              </div>
               <pagination
                 :total-rows="totalPassages"
                 :per-page="1"
@@ -95,6 +93,7 @@ import { diffChars } from 'diff'
 import type { Change } from 'diff'
 import type { Filter } from '@/models'
 import { useComparisonPassage } from '@/composables/useComparisonPassage'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import TextReusePassageItemLabel from './modules/lists/TextReusePassageItemLabel.vue'
 import Pagination from './modules/Pagination.vue'
 import { textReuseClusters as textReuseClustersService } from '@/services'
@@ -263,10 +262,6 @@ watch(
 {
   "en": {
     "noOtherPassage": "No other passage is available for comparison.",
-    "sort_date": "sort by date",
-    "sort_-date": "sort by date (desc)",
-    "sort_size": "sort by size",
-    "sort_-size": "sort by size (desc)",
     "passages_in_same_cluster": "Compare the passage on the left side with passage <b>#{offset}</b> of <b>{ n }</b> in the same cluster (<b>{ diffn }</b> chars changes)."
   }
 }
