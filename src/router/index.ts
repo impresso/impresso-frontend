@@ -439,24 +439,15 @@ const router = createRouter({
       ]
     },
     {
-      // legacy /article/:article_id URLs keep opening the issue viewer
+      // legacy /article/:article_id URLs open the content item page
       name: 'legacyArticle',
       path: '/article/:article_id',
-      component: () => null,
-      beforeEnter: async to => {
-        const ci = await services.contentItems.get(to.params.article_id as string)
-        return {
-          name: 'issue-viewer',
-          params: {
-            issue_id: ci.issueId
-          },
-          query: {
-            p: ci.facsimile?.pages?.[0]?.number,
-            articleId: getShortArticleId(ci.id),
-            text: '2'
-          }
+      redirect: to => ({
+        name: 'contentItem',
+        params: {
+          content_item_id: to.params.article_id
         }
-      }
+      })
     },
 
     {
