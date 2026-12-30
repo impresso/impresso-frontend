@@ -263,5 +263,6 @@ export const DescribedLoggedOut: Story = {
   decorators: [withUser(false), withRoute(describedRoute)],
   play: async ({ canvas }) => {
     await expect(await canvas.findByText(/Log in to see the images/)).toBeVisible()
+    await expect(canvas.queryByText(/no images found/i)).toBeNull()
   }
 }

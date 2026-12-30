@@ -88,6 +88,7 @@
           <b-navbar-nav class="border-right flex-grow-1 py-2">
             <ellipsis :initialHeight="60">
               <search-results-summary
+                v-if="!descriptionErrorKey"
                 :isLoading="isLoading"
                 :groupBy="'images'"
                 :searchQuery="{ filters: availableFiltersWithItems }"
@@ -97,7 +98,7 @@
                   <span v-if="similarToImage">
                     {{ $t('topResultsSimilarToImage', { imageId: similarToImage.id }) }}
                   </span>
-                  <span v-else-if="!descriptionErrorKey" data-testid="description-summary">
+                  <span v-else data-testid="description-summary">
                     {{
                       isLoading
                         ? $t('loading_description', { description })
