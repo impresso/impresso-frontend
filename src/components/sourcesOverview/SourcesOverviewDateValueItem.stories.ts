@@ -94,6 +94,11 @@ export const withZeroes: Story = {
   }
 }
 
+/** The frame while the tooltip of the bar is shown. */
+export const Highlighted: Story = {
+  args: { ...Default.args, highlighted: true }
+}
+
 export const ShortenedTitleWithCounter: Story = {
   args: {
     ...Default.args,

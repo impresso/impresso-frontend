@@ -194,7 +194,7 @@ export default {
       select_collection: 'Select a collection',
       login: 'log in',
       generatePattern: 'Generate Pattern',
-      getSimilarImages: 'view similar images ...',
+      getSimilarImages: 'retrieve similar images ...',
       previewFilter: 'Preview filter',
       requestNewPassword: 'Apply changes',
       requestAccount: 'Request User Account',
@@ -448,8 +448,9 @@ export default {
       },
 
       embedding: {
-        title: 'Embedding | Embedding | Embeddings',
-        filterTitle: 'embedding',
+        title: 'Semantic similarity',
+        filterTitle: 'semantic similarity',
+        unnamed: 'Unnamed vector',
         filtered: 'Results are filtered when:',
         selected: 'Filter results if <b>one of {count} selected</b> embeddings applies',
         description: 'Check one or more embeddings to filter results',
