@@ -21,7 +21,25 @@ export default {
     counts: {
       filters: 'no filter | 1 filter | {count} filters'
     },
+    imageTypeDescriptions: {
+      'Non-image region':
+        'A page region detected as an image during layout recognition, but classified as non-image content, such as enlarged lettering.'
+    },
     buckets: {
+      month: {
+        1: 'January',
+        2: 'February',
+        3: 'March',
+        4: 'April',
+        5: 'May',
+        6: 'June',
+        7: 'July',
+        8: 'August',
+        9: 'September',
+        10: 'October',
+        11: 'November',
+        12: 'December'
+      },
       type: {
         ad: 'advertisement',
         ar: 'article',
@@ -130,7 +148,7 @@ export default {
     actions: {
       addToCollection: 'Save to Collection ...',
       search: 'Search',
-      exploreInMediaSource: 'Explore this Media Source ...',
+      openMediaSourcePage: 'Open media source page',
       downloadMetadataAsCSV: 'Download metadata as CSV',
       confirm: 'confirm',
       register: 'Create account',
@@ -430,8 +448,9 @@ export default {
       },
 
       embedding: {
-        title: 'Embedding | Embedding | Embeddings',
-        filterTitle: 'embedding',
+        title: 'Semantic similarity',
+        filterTitle: 'semantic similarity',
+        unnamed: 'Unnamed vector',
         filtered: 'Results are filtered when:',
         selected: 'Filter results if <b>one of {count} selected</b> embeddings applies',
         description: 'Check one or more embeddings to filter results',
@@ -598,7 +617,11 @@ export default {
       month: {
         title: 'Month | Month | Months',
         optionsTitle: 'Month of publication',
-        optionsDescription: 'Number of Content Items per month'
+        optionsDescription: 'Number of Content Items per month',
+        context: {
+          include: 'published in the month of',
+          exclude: '<b>NOT</b> published in the month of'
+        }
       },
       newspaper: {
         title: 'Newspaper | Newspaper | Newspapers',

@@ -11,6 +11,7 @@
     <template v-else-if="isBucketType">
       {{ $t(`buckets.${itemType}.${item.id}`) }}
     </template>
+    <ImageTypeLabel v-else-if="itemType === 'imageVisualContent'" :label="computedLabel" />
     <TextReuseClusterLabel v-else-if="isCluster" :item="item" />
     <TextReusePassageLabel v-else-if="isPassage" :item="item" />
     <template v-else>{{ computedLabel }}</template>
@@ -40,6 +41,7 @@
 import { FacetType } from '@/models'
 import { Topic } from '@/models/generated/canonical'
 import { computed } from 'vue'
+import ImageTypeLabel from '@/components/ImageTypeLabel.vue'
 import TextReuseClusterLabel from './TextReuseClusterLabel.vue'
 import TextReusePassageLabel from './TextReusePassageLabel.vue'
 

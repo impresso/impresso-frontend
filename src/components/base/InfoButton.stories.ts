@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import { accessHelp } from '.storybook/mockData/accessHelp'
 import { installHelpRouter } from '.storybook/mockData/textAnalysisHelp'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
@@ -97,5 +97,61 @@ export const LocalAccessHelp: Story = {
     )
     await userEvent.keyboard('{Escape}')
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  }
+}
+
+/** Light grey at rest like the (+) buttons, and dark on focus, on hover and while the help is open. */
+export const NextToPlusButton: Story = {
+  render: args => ({
+    components: { InfoButton },
+    setup() {
+      return { args }
+    },
+    template: `
+      <div style="padding: 3rem; min-height: 14rem; background: white;">
+        <InfoButton v-bind="args" />
+        <button type="button" class="btn btn-outline-icon btn-sm ml-3" aria-label="Expand">
+          <span class="icon-link dripicons-plus"></span>
+        </button>
+      </div>
+    `
+  }),
+  args: {
+    name: 'About this feature',
+    defaultContent: 'This popover provides short contextual help.'
+  },
+  play: async ({ canvas, userEvent }) => {
+    const info = canvas.getByRole('button', { name: 'About this feature' })
+    const plus = canvas.getByRole('button', { name: 'Expand' })
+    const grey = getComputedStyle(plus).color
+    await expect(info).toHaveStyle({ color: grey })
+    await userEvent.click(info)
+    await waitFor(() => expect(info).toHaveStyle({ color: 'rgb(23, 25, 28)' }))
+    await userEvent.click(info)
+    await expect(info).toHaveAttribute('aria-expanded', 'false')
+  }
+}
+
+/** On a dark background the icon gets lighter instead of darker. */
+export const OnDarkBackground: Story = {
+  render: args => ({
+    components: { InfoButton },
+    setup() {
+      return { args }
+    },
+    template: `
+      <div class="bg-dark" style="padding: 3rem; min-height: 14rem;">
+        <InfoButton v-bind="args" />
+      </div>
+    `
+  }),
+  args: {
+    name: 'About this feature',
+    defaultContent: 'This popover provides short contextual help.'
+  },
+  play: async ({ canvas, userEvent }) => {
+    const info = canvas.getByRole('button', { name: 'About this feature' })
+    await userEvent.click(info)
+    await waitFor(() => expect(info).toHaveStyle({ color: 'rgb(255, 255, 255)' }))
   }
 }
