@@ -53,6 +53,7 @@ const BUCKET_TYPES = new Set<string>([
   'sourceType',
   'country',
   'language',
+  'month',
   'copyright',
   'dataDomain'
 ])

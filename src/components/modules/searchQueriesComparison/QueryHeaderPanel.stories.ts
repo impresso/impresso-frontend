@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
-import { expect, screen } from 'storybook/test'
+import { expect, fn, screen } from 'storybook/test'
 import { getCurrentInstance } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import QueryHeaderPanel from './QueryHeaderPanel.vue'
@@ -81,5 +81,47 @@ export const Overview: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'About Inspect & Compare' }))
     const link = await screen.findByRole('link', { name: /more info/i })
     await expect(link).toHaveAttribute('href', '/faq#what-compare-and-inspect')
+  }
+}
+
+/** The front page filter has a switch, as in Search. */
+export const QueryPanel: Story = {
+  args: {
+    comparable: { type: 'query', query: { filters: [{ type: 'string', q: 'riese' }] } },
+    left: true,
+    total: 65431,
+    'onComparable-changed': fn()
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const toggle = canvas.getByRole('checkbox', { name: 'Frontpage' })
+    await expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    await expect(args['onComparable-changed']).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: {
+          filters: [
+            expect.objectContaining({ type: 'string' }),
+            expect.objectContaining({ type: 'isFront' })
+          ]
+        }
+      })
+    )
+  }
+}
+
+/** The filter is shown once, in its own pill. */
+export const QueryPanelFrontpageOnly: Story = {
+  args: {
+    comparable: {
+      type: 'query',
+      query: { filters: [{ type: 'string', q: 'riese' }, { type: 'isFront' }] }
+    },
+    left: true,
+    total: 1267
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('checkbox', { name: 'Frontpage' })).toBeChecked()
+    await expect(canvas.getByTestId('remove-frontpage-filter-button')).toBeVisible()
+    await expect(canvas.queryByTestId('search-pill-isFront')).toBeNull()
   }
 }

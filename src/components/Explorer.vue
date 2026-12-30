@@ -21,7 +21,7 @@
         >
           {{ $t(`labels.${availableType}`) }}
         </b-button>
-        <div class="small mt-2">
+        <div v-if="!isSliderType" class="small mt-2">
           <span v-if="isLoading">{{ $t('actions.loading') }}</span>
           <span
             v-else-if="searchQueryModel.length === 0"
@@ -70,6 +70,20 @@
     </template>
     <div class="bg-light">
       <LoadingBlock v-if="isLoading" :label="$t('actions.loading')" :height="50" class="m-3" />
+      <component
+        v-if="isSliderType && isVisible"
+        :is="currentType === 'ocrQuality' ? FilterDecimalRange : FilterDynamicRange"
+        :key="currentType"
+        class="Explorer__slider p-3"
+        :facet-type="currentType"
+        :facet-filters="modelValue"
+        :is-filtered="modelValue.some(({ type }) => type === currentType)"
+        :index="index"
+        count-label="numbers.contentItems"
+        @changed="applyFilters"
+      >
+        <template #description>{{ $t(`label.${currentType}.description`) }}</template>
+      </component>
       <FacetExplorer
         v-if="!includes(RangeFacets, currentType)"
         :filterType="currentType"
@@ -89,7 +103,7 @@
       </FacetExplorer>
       <range-facet-explorer
         class="p-3"
-        v-if="includes(NumericRangeFacets, currentType)"
+        v-if="!isSliderType && includes(NumericRangeFacets, currentType)"
         :filter-type="currentType"
         :buckets="buckets"
         :range="range"
@@ -119,10 +133,13 @@ import Modal from 'impresso-ui-components/components/legacy/BModal.vue'
 import FacetExplorer from './modules/FacetExplorer.vue'
 import TimeFacetExplorer from './modules/TimeFacetExplorer.vue'
 import RangeFacetExplorer from './modules/RangeFacetExplorer.vue'
+import FilterDecimalRange from './modules/FilterDecimalRange.vue'
+import FilterDynamicRange from './modules/FilterDynamicRange.vue'
 import Pagination from './modules/Pagination.vue'
 import Bucket from '@/models/Bucket'
 import { RangeFacets, TimeRangeFacets } from '@/logic/facets'
 import { NumericRangeFacets } from '@/logic/facets'
+import { NumericContentItemsFacets } from '@/logic/filters'
 import type { FacetType, Filter, FilterType } from '@/models'
 import { useUserStore } from '@/stores/user'
 import LoadingBlock from './LoadingBlock.vue'
@@ -146,6 +163,8 @@ const TypeToServiceMap = Object.freeze({
 >
 
 const PageSize = 20
+// The date chart needs all years at once.
+const TimelinePageSize = 500
 
 const Events = Object.freeze({
   Hide: 'onHide'
@@ -165,7 +184,17 @@ const AllSupportedFacetTypes: ReadonlyArray<FacetType> = [
   'textReuseClusterSize',
   'textReuseClusterLexicalOverlap',
   'textReuseClusterDayDelta',
-  'daterange'
+  'daterange',
+  'type',
+  'partner',
+  'copyright',
+  'sourceType',
+  'sourceMedium',
+  'permissionExplore',
+  'permissionGetTranscript',
+  'permissionGetImage',
+  'ocrQuality',
+  'contentLength'
 ] as const // Use 'as const' for literal types
 
 // --- Props & Emits ---
@@ -202,7 +231,11 @@ const buckets = ref<Bucket[]>([]) // Use your actual Bucket type
 const range = ref<number[]>([])
 const isLoading = ref(false)
 // const isTimelineLoading = ref(false) // Not used in the original component, removed
-const pageSize = ref(PageSize)
+const pageSize = computed(() =>
+  includes(TimeRangeFacets, currentType.value) ? TimelinePageSize : PageSize
+)
+// These types load their own values and show them in the slider of the Search sidebar.
+const isSliderType = computed(() => includes(NumericContentItemsFacets, currentType.value))
 
 // --- Helper Functions ---
 function buildServiceQueryParam(page: number, limit: number, type: FacetType, q?: string) {
@@ -349,28 +382,42 @@ const handleTypeChange = (type: FacetType) => {
   currentType.value = type
 }
 
+const applyFilters = (filters: Filter[]) => {
+  emit('update:modelValue', filters)
+  emit(events.Hide)
+}
+
+// Another type can be chosen while the options load: only the latest request counts.
+let latestRequest = 0
+
 /**
  * Triggers a search based on the current search parameters.
  */
 async function search(): Promise<void> {
   if (!props.isVisible) return
-  if (isLoading.value) return
+  const request = ++latestRequest
+  if (isSliderType.value) {
+    isLoading.value = false
+    return
+  }
 
   buckets.value = []
   isLoading.value = true
 
   if (props.searchingEnabled) {
     await searchWithService(searchParameters.value).then(result => {
+      if (request !== latestRequest) return
       totalResults.value = result.totalResults
       buckets.value = result.buckets
     })
   } else {
     await searchWithFacetService(searchParameters.value).then(result => {
+      if (request !== latestRequest) return
       totalResults.value = result.totalResults
       buckets.value = result.buckets
     })
   }
-  isLoading.value = false
+  if (request === latestRequest) isLoading.value = false
 }
 
 const searchParameters = computed<SearchParams>(() => {
@@ -387,7 +434,7 @@ const searchParameters = computed<SearchParams>(() => {
 const typeOptions = computed<FacetType[]>(() => {
   let types = [] as FacetType[]
   if (props.includedTypes) {
-    types = props.includedTypes.filter(type =>
+    types = [...new Set(props.includedTypes)].filter(type =>
       (AllSupportedFacetTypes as readonly string[]).includes(type)
     )
   } else if (props.searchingEnabled) {
@@ -412,8 +459,7 @@ const filter = computed({
     if (index >= 0) updatedFilters[index] = filterToSet
     else updatedFilters.push(filterToSet)
 
-    emit('update:modelValue', updatedFilters)
-    emit(events.Hide)
+    applyFilters(updatedFilters)
   }
 })
 
@@ -471,6 +517,10 @@ watch(
 </script>
 
 <style lang="css">
+/* the value of the right handle is wider than the space next to it */
+.Explorer__slider {
+  overflow-x: clip;
+}
 .Explorer {
   color: var(--impresso-color-black);
 }
@@ -507,6 +557,16 @@ watch(
       "collection": "collection",
       "year": "year",
       "month": "month",
+      "type": "item type",
+      "partner": "provider",
+      "copyright": "copyright status",
+      "sourceType": "media type",
+      "sourceMedium": "source medium",
+      "permissionExplore": "availability in Web App",
+      "permissionGetTranscript": "transcript availability",
+      "permissionGetImage": "facsimile availability",
+      "ocrQuality": "OCR quality",
+      "contentLength": "transcript length",
       "textReuseClusterSize": "cluster size",
       "textReuseClusterLexicalOverlap": "cluster lexical overlap",
       "textReuseClusterDayDelta": "cluster span in days"

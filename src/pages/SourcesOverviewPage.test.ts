@@ -7,6 +7,7 @@ const { findFacets } = vi.hoisted(() => ({ findFacets: vi.fn() }))
 vi.mock('@/services', () => ({
   searchFacets: { find: findFacets },
   stats: {
+    get: vi.fn(),
     find: vi
       .fn()
       .mockResolvedValue({ items: [], itemsDictionary: {}, meta: { resolution: 'year' } })
