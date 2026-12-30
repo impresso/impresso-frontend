@@ -5,6 +5,8 @@ import type { FilterAsLabelProps } from './FilterLabel.vue'
 
 type FilterLabelStoryItem = Entity & {
   name?: string
+  start?: Date
+  end?: Date
 }
 
 const pageFilter: FilterWithItems<FilterLabelStoryItem> = {
@@ -57,6 +59,26 @@ export const ExcludedPageFilter: Story = {
     filter: excludedPageFilter
   } as FilterAsLabelProps
 }
+
+export const DateRangeFilter: Story = {
+  args: {
+    filter: {
+      context: 'include',
+      op: 'OR',
+      type: 'daterange',
+      q: ['1918-01-01T00:00:00Z TO 1920-01-01T23:59:59Z'],
+      items: [
+        {
+          id: '1918-01-01T00:00:00Z TO 1920-01-01T23:59:59Z',
+          label: '1918-01-01T00:00:00Z TO 1920-01-01T23:59:59Z',
+          start: new Date('1918-01-01T00:00:00Z'),
+          end: new Date('1920-01-01T23:59:59Z')
+        }
+      ]
+    } as FilterWithItems<FilterLabelStoryItem>
+  } as FilterAsLabelProps
+}
+
 export const WithManyItems: Story = {
   args: {
     filter: {
@@ -66,6 +88,12 @@ export const WithManyItems: Story = {
       q: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
     } as FilterWithItems<FilterLabelStoryItem>,
     limitNumberOfFilterItems: 5
+  } as FilterAsLabelProps
+}
+
+export const MonthFilter: Story = {
+  args: {
+    filter: { context: 'include', op: 'OR', type: 'month', q: ['12', '3'] }
   } as FilterAsLabelProps
 }
 
