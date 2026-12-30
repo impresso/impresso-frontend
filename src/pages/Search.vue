@@ -6,6 +6,7 @@
       :facets="facets"
       contextTag="search"
       :ignored-filter-types="ignoredFilters.map(({ type }) => type)"
+      with-section-labels
       @changed="handleFiltersChanged"
     >
       <template v-slot:header="{ focusHandler }">
