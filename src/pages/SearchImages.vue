@@ -215,22 +215,18 @@ import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
 import Ellipsis from '@/components/modules/Ellipsis.vue'
 import SearchInput from '@/components/modules/SearchInput.vue'
 
+import { useImageFacets } from '@/composables/useImageFacets'
 import { useSimilarImagesFilter } from '@/composables/useSimilarImagesFilter'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
-import { FacetsByContext, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
-import { buildEmptyFacets } from '@/logic/facets'
+import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import {
   DefaultImageSimilarityModel,
   ImageSimilarityModels,
   toImageSimilarityModel
 } from '@/logic/imageSimilarity'
-import {
-  images as imagesService,
-  searchFacetsImages as searchFacetsImagesService
-} from '@/services'
+import { images as imagesService } from '@/services'
 import FilterFactory from '@/models/FilterFactory'
 import SearchQuery from '@/models/SearchQuery'
-import FacetModel from '@/models/Facet'
 import { useUserStore } from '@/stores/user'
 import { Navigation } from '@/plugins/Navigation'
 import { CommonQueryParameters } from '@/router/util'
@@ -242,7 +238,6 @@ import ImageContentItem from '@/components/images/ImageContentItem.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 
 const AllowedFilterTypes = SupportedFiltersByContext.images
-const AllowedFacetTypes = FacetsByContext.images
 
 const MIN_LIMIT = 12
 const MAX_LIMIT = 50
@@ -266,6 +261,7 @@ const proxy = getCurrentInstance()!.proxy as ComponentCustomProperties
 const route = useRoute()
 const userStore = useUserStore()
 const { fetchSimilarImagesFilter } = useSimilarImagesFilter()
+const { facets, fetchImageFacets } = useImageFacets()
 const emit = defineEmits<{
   (e: 'filters-changed', newFilters: Filter[]): void
 }>()
@@ -294,7 +290,6 @@ const searchInputRef = ref<{
 } | null>(null)
 const paginationTotalRows = ref(0)
 const canLoadRandomPage = computed(() => !isLoading.value && paginationTotalRows.value > 0)
-const facets = ref<FacetModel[]>(buildEmptyFacets(AllowedFacetTypes) as FacetModel[])
 
 const userPlan = computed(() => userStore.userPlan)
 
@@ -497,9 +492,8 @@ async function fetchSearchResults(page = paginationCurrentPage.value) {
   isLoading.value = true
   try {
     const q = { ...serviceQuery.value, page }
-    const serializedFilters = serializeFilters(q.filters)
     const query: Record<string, unknown> = {
-      filters: serializedFilters,
+      filters: serializeFilters(q.filters),
       limit: q.limit,
       offset: (q.page - 1) * q.limit
     }
@@ -522,14 +516,9 @@ async function fetchSearchResults(page = paginationCurrentPage.value) {
       query.filters = serializeFilters([...q.filters, filter])
     }
 
-    const [imagesRes, facetsRes] = await Promise.all([
+    const [imagesRes] = await Promise.all([
       imagesService.find({ query }),
-      searchFacetsImagesService.find({
-        query: {
-          filters: serializedFilters,
-          facets: AllowedFacetTypes
-        }
-      })
+      fetchImageFacets(q.filters)
     ])
 
     // A newer search may have started while these requests were pending.
@@ -541,8 +530,6 @@ async function fetchSearchResults(page = paginationCurrentPage.value) {
     // Updating the URL must not fetch the results we have just received again.
     synchronizedQuery = JSON.stringify({ ...q, page: resolvedPage })
     await new Navigation(proxy).updateQueryParametersWithHistory({ p: resolvedPage })
-    if (requestId !== latestRequestId) return
-    facets.value = (facetsRes.data as unknown[]).map(f => new FacetModel(f as never))
   } finally {
     if (requestId === latestRequestId) isLoading.value = false
   }
