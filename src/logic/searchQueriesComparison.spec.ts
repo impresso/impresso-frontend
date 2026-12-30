@@ -7,6 +7,7 @@ import {
   buildSideBySideFacets,
   comparableIsEmpty,
   enrichComparable,
+  mergeFilters,
   queryParameterToComparable,
   serializeComparable,
   type QueriesResults
@@ -76,6 +77,47 @@ describe('buildIntersection', () => {
   })
 })
 
+describe('mergeFilters', () => {
+  const include = (type: string, q: string | string[], op = 'OR') =>
+    ({ type, context: 'include', op, q }) as any
+
+  it('keeps "or" filters of the same type apart', () => {
+    const word = include('string', 'riese')
+    const a = include('language', ['de', 'fr'])
+    const b = include('language', ['de', 'lb'])
+    expect(
+      mergeFilters([
+        [word, a],
+        [word, b]
+      ])
+    ).toEqual([word, a, b])
+  })
+
+  it('keeps excluded values and date ranges apart', () => {
+    const sets = [
+      [{ ...include('language', 'de'), context: 'exclude' }, include('daterange', 'x TO y')],
+      [{ ...include('language', 'fr'), context: 'exclude' }, include('daterange', 'v TO w')]
+    ]
+    expect(mergeFilters(sets)).toEqual(sets.flat())
+  })
+
+  it('leaves out identical filters', () => {
+    const several = include('language', ['de', 'fr'])
+    expect(
+      mergeFilters([
+        [filter, several],
+        [{ ...filter, q: ['GDL'], op: 'AND', context: 'include' }, { ...several }]
+      ])
+    ).toEqual([filter, several])
+    expect(mergeFilters([[several], [{ ...several, op: 'AND' }]])).toHaveLength(2)
+  })
+
+  it('sends only one embedding filter', () => {
+    const merged = mergeFilters([[include('embedding', 'm:a')], [include('embedding', 'm:b')]])
+    expect(merged).toHaveLength(1)
+  })
+})
+
 describe('enrichComparable', () => {
   it('swaps filters only when both the query and enriched filters exist', () => {
     const comparable = { type: 'query', query: { filters: [filter] } }
@@ -125,7 +167,12 @@ describe('buildDivergingBarsFacets', () => {
 describe('buildSideBySideFacets', () => {
   it('appends additional buckets per comparable and flags loaded results', () => {
     const queriesResults = [
-      { type: 'query', title: '', total: 1, facets: [{ type: 'year', buckets: [], numBuckets: 0 }] },
+      {
+        type: 'query',
+        title: '',
+        total: 1,
+        facets: [{ type: 'year', buckets: [], numBuckets: 0 }]
+      },
       undefined,
       undefined
     ] as unknown as QueriesResults
