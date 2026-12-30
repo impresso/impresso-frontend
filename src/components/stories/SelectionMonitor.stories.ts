@@ -1,11 +1,12 @@
 import { http, HttpResponse } from 'msw'
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import type { Filter } from '@/models'
 import { vueRouter } from 'storybook-vue3-router'
 
 import { type State, useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import SelectionMonitor from '@/components/SelectionMonitor.vue'
+import { Routes } from '@/router/routes'
 
 interface SelectionMonitorProps extends Partial<State> {
   filters?: Filter[]
@@ -67,6 +68,11 @@ const meta: Meta<SelectionMonitorProps> = {
         name: 'entity',
         path: '/nothing',
         redirect: '/nothing'
+      },
+      {
+        name: Routes.mediaSource.children.metadata.name,
+        path: Routes.mediaSource.path,
+        component: { template: '<div />' }
       }
     ])
   ]
@@ -131,5 +137,35 @@ export const SameItemOpenedAgain: Story = {
     // Let the panel react before checking that the total is still there.
     await new Promise(resolve => setTimeout(resolve, 300))
     await expect(canvas.getByText('42')).toBeVisible()
+  }
+}
+
+export const MediaSourceClosesWhenPageOpens: Story = {
+  args: {
+    type: 'mediaSource',
+    item: { id: 'IMP', name: "L'Impartial" },
+    displayCurrentSearchFilters: true
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/media-sources/:id', () =>
+          HttpResponse.json({
+            id: 'IMP',
+            name: "L'Impartial",
+            publishedPeriodYears: [1881, 2018],
+            properties: [{ id: 'longTitle', value: "résumé des nouvelles & feuille d'annonces" }]
+          })
+        ),
+        http.get('/api/search-facets/search', () => HttpResponse.json({ data: [] })),
+        http.get('/api/filters-items', () => HttpResponse.json({ filtersWithItems: [] }))
+      ]
+    }
+  },
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole('link', { name: "L'Impartial (1881 - 2018)" })
+    await userEvent.click(canvas.getByRole('link', { name: 'Open media source page' }))
+    await waitFor(() => expect(canvas.queryByText('Previewing: media source')).toBeNull())
+    await expect(canvas.queryByRole('link', { name: 'Open media source page' })).toBeNull()
   }
 }
