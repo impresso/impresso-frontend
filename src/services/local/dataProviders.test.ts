@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getDataProviderLabel } from './dataProviders'
+import { getDataProviderLabel, withoutAbbreviation } from './dataProviders'
 
 const names = [{ langCode: 'en', name: 'National Library of Luxembourg (BNL)' }]
 
@@ -18,5 +18,16 @@ describe('getDataProviderLabel', () => {
     expect(getDataProviderLabel({ id: 'X', title: 'Title', name: 'Name' })).toBe('Title')
     expect(getDataProviderLabel({ id: 'X', name: 'Name' })).toBe('Name')
     expect(getDataProviderLabel({ id: 'X' })).toBe('X')
+  })
+})
+
+describe('withoutAbbreviation', () => {
+  it.each([
+    ['Swiss National Library (BNS)', 'Swiss National Library'],
+    ['Royal Library of the Netherlands (KB)', 'Royal Library of the Netherlands'],
+    ['Unia (syndicat)', 'Unia (syndicat)'],
+    ['Le Temps', 'Le Temps']
+  ])('%s', (name, expected) => {
+    expect(withoutAbbreviation(name)).toBe(expected)
   })
 })

@@ -12,7 +12,7 @@ export default {
       online: ''
     },
     untitled: '(untitled)',
-    label_rights: 'Rights: {status}',
+    label_rights: 'Rights',
     untitledContentItem: {
       default: 'Untitled content item',
       ad: 'Untitled advertisement',

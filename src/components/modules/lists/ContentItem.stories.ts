@@ -429,8 +429,64 @@ export const PageDetails: Story = {
   },
   decorators: [() => ({ template: '<div style="max-width: 560px"><story /></div>' })],
   play: async ({ canvasElement }) => {
-    await expect(canvasElement).toHaveTextContent('Rights: in copyright')
+    await expect(canvasElement).toHaveTextContent('Rights in copyright')
     await expect(canvasElement).toHaveTextContent(/Newspaper\s+DTT/)
+    await expect(canvasElement).toHaveTextContent(/p\.3\s+—\s+Provider\s+Migros/)
+  }
+}
+
+/** An almanac without a type, with unknown rights and a provider with a long name. */
+export const PageDetailsWithGaps: Story = {
+  args: {
+    ...PageDetails.args,
+    contentItem: {
+      ...MockContentItem,
+      id: 'AChal-1914-01-01-a-i0051',
+      meta: { ...MockContentItem.meta, date: '1914-01-01', partnerId: 'BCUL' },
+      text: { ...MockContentItem.text, itemType: 'no-type', contentLength: 150 },
+      access: { ...MockContentItem.access, copyright: 'unk' }
+    } as ContentItemType
+  },
+  decorators: PageDetails.decorators,
+  beforeEach: () => {
+    const glob = window as unknown as { impressoDataProviders?: unknown }
+    const previous = glob.impressoDataProviders
+    glob.impressoDataProviders = [
+      {
+        id: 'BCUL',
+        names: [{ langCode: 'en', name: 'Cantonal and University Library of Lausanne (BCUL)' }]
+      }
+    ]
+    return () => {
+      glob.impressoDataProviders = previous
+    }
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement).not.toHaveTextContent('No type provided')
+    await expect(canvasElement).toHaveTextContent('Rights unknown')
+    // the abbreviation is only in the tooltip
+    const provider = canvas.getByText('Cantonal and University Library of Lausanne')
+    await expect(provider.closest('button')).toHaveAttribute(
+      'title',
+      'Cantonal and University Library of Lausanne (BCUL)'
+    )
+  }
+}
+
+/** Lists without the access status show the rights after the type. */
+export const RightsWithoutAccessStatus: Story = {
+  args: {
+    contentItem: MockContentItem,
+    showDate: true,
+    showLink: true,
+    showMediaSource: true,
+    showProvider: true,
+    showSnippet: true,
+    showTitle: true,
+    showType: true
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement).toHaveTextContent(/article\s+—\s+Rights in copyright/)
   }
 }
 

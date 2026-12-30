@@ -11,6 +11,12 @@ export const getDataProviderLabel = ({ id, name, title }: DataProviderItem): str
   new DataProvidersService().getDataProviderNameById(String(id)) || title || name || String(id)
 
 /**
+ * The name of a data provider without its abbreviation: "Swiss National Library"
+ * for "Swiss National Library (BNS)". Other additions, as in "Unia (syndicat)", stay.
+ */
+export const withoutAbbreviation = (name: string): string => name.replace(/\s*\([A-Z]{2,}\)$/, '')
+
+/**
  * @deprecated The middle layer serves the data providers on `data-providers`:
  * use the `dataProviders` service of `@/services` to list or get them. This class
  * only remains as the source of `getDataProviderLabel`, which reads the names
