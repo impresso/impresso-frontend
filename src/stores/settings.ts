@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { FacetType } from '@/models'
 
 export interface State {
   lastNotificationDate: string
@@ -16,6 +17,8 @@ export interface State {
    *
    */
   showGettingStartedInSourcesOverview: boolean
+  /** Facets that the user keeps at the top of the facet list, on all pages. */
+  pinnedFacetTypes: FacetType[]
 }
 
 export const useSettingsStore = defineStore('settings', {
@@ -26,7 +29,8 @@ export const useSettingsStore = defineStore('settings', {
     cookiesAccepted: false,
     searchDisplayStyle: 'list',
     showExtendedDatalabCode: true,
-    showGettingStartedInSourcesOverview: true
+    showGettingStartedInSourcesOverview: true,
+    pinnedFacetTypes: []
   }),
   getters: {
     lastNotificationDateAsDate(state) {
@@ -54,6 +58,11 @@ export const useSettingsStore = defineStore('settings', {
     },
     setShowGettingStartedInSourcesOverview(show: boolean) {
       this.showGettingStartedInSourcesOverview = show
+    },
+    togglePinnedFacetType(type: FacetType) {
+      this.pinnedFacetTypes = this.pinnedFacetTypes.includes(type)
+        ? this.pinnedFacetTypes.filter(pinnedType => pinnedType !== type)
+        : [...this.pinnedFacetTypes, type]
     }
   },
   persist: {
@@ -65,7 +74,8 @@ export const useSettingsStore = defineStore('settings', {
       'language_code',
       'searchDisplayStyle',
       'showExtendedDatalabCode',
-      'showGettingStartedInSourcesOverview'
+      'showGettingStartedInSourcesOverview',
+      'pinnedFacetTypes'
     ]
   }
 })
