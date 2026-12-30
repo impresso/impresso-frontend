@@ -12,6 +12,25 @@ export default {
       online: ''
     },
     untitled: '(untitled)',
+    label_rights: 'Rights: {status}',
+    untitledContentItem: {
+      default: 'Untitled content item',
+      ad: 'Untitled advertisement',
+      ar: 'Untitled article',
+      ob: 'Untitled obituary',
+      death_notice: 'Untitled obituary',
+      weather: 'Untitled weather forecast',
+      w: 'Untitled weather news',
+      section: 'Untitled section',
+      page: 'Untitled page',
+      picture: 'Untitled picture',
+      ch: 'Untitled chronicle',
+      chapter: 'Untitled chapter',
+      rb: 'Untitled radio broadcast',
+      rbe: 'Untitled radio broadcast episode',
+      dsc: 'Untitled radio documentary',
+      ent: 'Untitled radio interview'
+    },
     language: 'Language',
     languages: {
       de: 'German',

@@ -413,6 +413,27 @@ export const WithOcrQuality: Story = {
   }
 }
 
+/** The details below the title of the content item page. A wrapped line starts with a dash. */
+export const PageDetails: Story = {
+  args: {
+    contentItem: MockContentItem,
+    showContentItemAccess: true,
+    showDate: true,
+    showId: true,
+    showMediaSource: true,
+    showOcrQuality: true,
+    showProvider: true,
+    showSpecs: true,
+    showTitle: false,
+    showType: true
+  },
+  decorators: [() => ({ template: '<div style="max-width: 560px"><story /></div>' })],
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement).toHaveTextContent('Rights: in copyright')
+    await expect(canvasElement).toHaveTextContent(/Newspaper\s+DTT/)
+  }
+}
+
 export const WithCollections: Story = {
   args: {
     contentItem: {

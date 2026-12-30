@@ -64,14 +64,21 @@
       <!-- OCR or ASR quality: describes the text, like the reading time -->
       <template v-if="props.showOcrQuality">
         {{ ' ' }}
-        {{ shouldShowType || props.showSpecs ? '&mdash;' : '' }}
-        <ContentItemOcrQuality :contentItem="props.contentItem" />
+        <span class="d-inline-block">
+          {{ shouldShowType || props.showSpecs ? '&mdash;' : '' }}
+          <ContentItemOcrQuality :contentItem="props.contentItem" />
+        </span>
       </template>
 
       <!-- copyright and provider -->
       <template v-if="props.showProvider">
-        &mdash;
-        <span>{{ $t(`buckets.copyright.${contentItem.access.copyright}`) }}</span>
+        {{ ' ' }}
+        <span class="d-inline-block">
+          &mdash;
+          {{
+            $t('label_rights', { status: $t(`buckets.copyright.${contentItem.access.copyright}`) })
+          }}
+        </span>
         {{ ' ' }}
         <DataProviderLabel
           v-if="contentItem.meta.partnerId"
@@ -83,8 +90,11 @@
 
       <!-- ID -->
       <template v-if="props.showId">
-        &mdash;
-        <ContentItemIdLabel :id="contentItem.id" />
+        {{ ' ' }}
+        <span class="d-inline-block">
+          &mdash;
+          <ContentItemIdLabel :id="contentItem.id" />
+        </span>
       </template>
     </div>
 

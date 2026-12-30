@@ -50,7 +50,8 @@
               "
             ></div>
             <div v-if="article && article.copyright">
-              {{ $t('buckets.copyright.' + article.copyright) }}{{ ' ' }}
+              {{ $t('label_rights', { status: $t('buckets.copyright.' + article.copyright) })
+              }}{{ ' ' }}
             </div>
             <DataProviderLabel v-if="dataProvider" :item="dataProvider" class="mb-1" />
             <ContentItemIdLabel v-if="contentItem" :id="contentItem.id" class="mt-1" />

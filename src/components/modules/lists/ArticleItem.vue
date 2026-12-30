@@ -21,7 +21,7 @@
         data-testid="article-access-rights"
         v-if="item.dataProvider != null && item.dataProvider.length"
       >
-        {{ $t(`buckets.copyright.${item.accessRight}`) }}
+        {{ $t('label_rights', { status: $t(`buckets.copyright.${item.accessRight}`) }) }}
         <DataProviderLabel
           v-if="item.dataProvider"
           :item="{ id: item.dataProvider, name: item.dataProvider }"

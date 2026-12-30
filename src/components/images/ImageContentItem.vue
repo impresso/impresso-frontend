@@ -92,8 +92,8 @@
       <!-- copyright and provider -->
       <template v-if="image.access.copyright">
         <span>
-          &mdash;
-          <span>{{ $t(`buckets.copyright.${image.access.copyright}`) }}</span>
+          {{ shouldShowImageTypes ? '&mdash;' : '' }}
+          {{ $t('label_rights', { status: $t(`buckets.copyright.${image.access.copyright}`) }) }}
         </span>
       </template>
       <ContentItemAccess v-if="props.showContentItemAccess" :item="accessItem"> </ContentItemAccess>

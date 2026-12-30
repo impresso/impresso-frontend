@@ -102,7 +102,13 @@
         <b-navbar class="py-3 d-block container ml-0">
           <section class="py-1">
             <div class="label small-caps">{{ $t('contentItem') }}</div>
-            <h3 class="mb-1">{{ title }}</h3>
+            <h3 class="mb-1">
+              <template v-if="contentItem">
+                {{
+                  contentItem.text?.title || $t(getUntitledMessageKey(contentItem.text?.itemType))
+                }}
+              </template>
+            </h3>
             <ContentItem
               v-if="contentItem"
               :content-item="contentItem"
@@ -171,6 +177,7 @@
 import { computed, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
 import { useRoute } from 'vue-router'
+import { getUntitledMessageKey } from '@/logic/contentItemTitle'
 import { Routes } from '@/router/routes'
 import { contentItems as contentItemService, images as imagesService } from '@/services'
 import ImageContentItem from '@/components/images/ImageContentItem.vue'
@@ -212,11 +219,6 @@ const listService = computed(() =>
 )
 
 const sidebarItemsContainerRef = ref<HTMLElement | null>(null)
-
-const title = computed(() => {
-  if (!contentItem.value) return ''
-  return contentItem.value.text.title || contentItem.value.id
-})
 
 const sidebarFilters = computed<Filter[]>(() => {
   if (!contentItem.value?.meta?.date || !contentItem.value?.meta?.mediaId) {

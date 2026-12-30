@@ -71,7 +71,9 @@ describe('ContentItemCommon', () => {
       })
       return wrapper.findComponent(ContentItemOcrQuality)
     }
-    expect(line(true).element.parentElement?.textContent).toContain('buckets.type.ar')
+    expect(line(true).element.parentElement?.parentElement?.textContent).toContain(
+      'buckets.type.ar'
+    )
     expect(line(false).exists()).toBe(false)
   })
 })

@@ -90,7 +90,11 @@
                 </div>
                 <div v-if="firstContentItem.access || firstContentItem.meta.partnerId">
                   <span v-if="firstContentItem.access">
-                    {{ $t(`buckets.copyright.${firstContentItem.access.copyright}`) }}
+                    {{
+                      $t('label_rights', {
+                        status: $t(`buckets.copyright.${firstContentItem.access.copyright}`)
+                      })
+                    }}
                   </span>
                   <DataProviderLabel
                     v-if="firstContentItem.meta.partnerId"
