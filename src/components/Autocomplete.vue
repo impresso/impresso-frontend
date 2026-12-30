@@ -168,7 +168,13 @@ const AVAILABLE_TYPES = [
 ] as const
 
 // Suggestion types without a "more like this" row that opens the explorer.
-const TypesWithoutExplorer: string[] = ['month', 'daterange', 'mention']
+const TypesWithoutExplorer: string[] = [
+  'month',
+  'daterange',
+  'mention',
+  'newsagency',
+  'radiostation'
+]
 
 // Maps suggestion types to corresponding Icon component names
 const typeIconMap: Record<string, string> = {
@@ -338,12 +344,6 @@ const suggestionTypes = computed(() => {
   return AVAILABLE_TYPES.filter(type => !!suggestionIndex.value[type])
 })
 
-const suggestionType = computed<FacetType>(() => {
-  if (!selectableSuggestions.value[selectedIndex.value]) {
-    return 'string' as FacetType
-  }
-  return (selectableSuggestions.value[selectedIndex.value].type || 'string') as FacetType
-})
 const searchModeIcon = computed(() => {
   const icons = {
     keyword: 'search',
@@ -446,8 +446,8 @@ const submit = (payload?: SubmitPayload) => {
 
   if (fake) {
     emit('openExplorer', {
-      initialQ: q.value,
-      initialType: suggestionType.value
+      initialQ: q.value.trim(),
+      initialType: suggestionToFilterType[type as string] ?? (type as FacetType)
     })
     q.value = ''
   } else if (['string', 'title', 'mention'].includes(type || '')) {
@@ -631,11 +631,13 @@ defineExpose({ focus })
   color: #ffffff;
 }
 
+.bg-dark.Autocomplete > .d-flex > button,
 .bg-dark.Autocomplete .input-group-append button {
   border-color: var(--impresso-color-white-alpha-50, #ffffff) !important;
   color: var(--impresso-color-white-alpha-50, #ffffff);
   background-color: transparent;
 }
+.bg-dark.Autocomplete > .d-flex > button:hover,
 .bg-dark.Autocomplete .input-group-append button:hover {
   border-color: var(--impresso-color-yellow, #fef08a) !important;
   color: var(--impresso-color-yellow, #fef08a);

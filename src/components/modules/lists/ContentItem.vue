@@ -29,9 +29,11 @@
         :showProvider="props.showProvider"
         :showType="props.showType"
         :showTopics="props.showTopics"
+        :compactTopics="props.compactTopics"
         :showSpecs="props.showSpecs"
         :showContentItemAccess="props.showContentItemAccess"
         :showSemanticEnrichments="props.showSemanticEnrichments"
+        :showSimilarityScore="props.showSimilarityScore"
         :contentItemTopicClasses="props.contentItemTopicClasses"
         @update:content-item="item => emit('update:contentItem', item)"
       ></ContentItemCommon>

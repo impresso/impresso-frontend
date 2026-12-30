@@ -460,3 +460,29 @@ export const SaveToCollection: Story = {
     await expect(canvas.getByRole('link', { name: 'Krebs' })).toBeVisible()
   }
 }
+
+export const SemanticSearchResult: Story = {
+  args: {
+    ...Default.args,
+    contentItem: { ...MockContentItem, relevanceScore: 0.87251 },
+    showMatches: false,
+    showOcrQuality: true,
+    showSimilarityScore: true
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('0.873')).toBeVisible()
+    await expect(canvas.getByText('93%')).toBeVisible()
+  }
+}
+
+export const KeywordSearchResult: Story = {
+  args: {
+    ...Default.args,
+    contentItem: { ...MockContentItem, relevanceScore: 123.4 },
+    showOcrQuality: true
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('93%')).toBeVisible()
+    await expect(canvas.queryByText('Similarity')).not.toBeInTheDocument()
+  }
+}

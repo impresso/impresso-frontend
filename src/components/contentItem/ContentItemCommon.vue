@@ -131,22 +131,13 @@
       </div>
     </div>
 
-    <div v-if="shouldShowTopics" class="mb-3">
-      <b-badge variant="light" class="mr-1 very-small-caps d-inline-block">{{
-        $t('topics')
-      }}</b-badge>
-      <div class="fluid-container">
-        <div class="row">
-          <div
-            :class="contentItemTopicClasses"
-            v-for="topic in contentItem.semanticEnrichments.topics"
-            :key="topic.id"
-          >
-            <ContentItemTopicItem :item="topic" />
-          </div>
-        </div>
-      </div>
-    </div>
+    <ContentItemTopics
+      v-if="shouldShowTopics"
+      class="mb-3"
+      :topics="contentItem.semanticEnrichments.topics"
+      :topicClasses="props.contentItemTopicClasses"
+      :compact="props.compactTopics"
+    />
     <!-- add to collection! -->
     <div class="d-flex justify-content-between flex-wrap align-items-center gap-2">
       <!-- content item access -->
@@ -160,6 +151,10 @@
         <div v-if="props.showOcrQuality">
           <ContentItemOcrQuality :contentItem="props.contentItem" />
         </div>
+        <ContentItemSimilarityScore
+          v-if="props.showSimilarityScore"
+          :score="props.contentItem.relevanceScore"
+        />
       </div>
       <div
         v-if="props.enableAddToCollection || props.enableShare"
@@ -189,13 +184,14 @@ import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
 import { getSeekTimeInSeconds, timeToSeconds } from '../audio/utils'
 import ContentItemAccess from '../ContentItemAccess.vue'
 import InfoButton from '../base/InfoButton.vue'
-import ContentItemTopicItem from '../modules/lists/ContentItemTopicItem.vue'
+import ContentItemTopics from './ContentItemTopics.vue'
 import Ellipsis from '../modules/Ellipsis.vue'
 import ItemSelector from '../modules/ItemSelector.vue'
 import { applyCollectionChange, type CollectionChange } from '@/logic/contentItemCollections'
 import CollectionLinks from './CollectionLinks.vue'
 import AddToCollectionButton from '@/components/contentItem/AddToCollectionButton.vue'
 import ContentItemOcrQuality from './ContentItemOcrQuality.vue'
+import ContentItemSimilarityScore from './ContentItemSimilarityScore.vue'
 import ContentItemIdLabel from '../ContentItemIdLabel.vue'
 import ShareContentItemModalButton from '../ShareContentItemModalButton.vue'
 
@@ -216,10 +212,14 @@ export interface ContentItemCommonProps {
   showOcrQuality?: boolean
   showProvider?: boolean
   showSemanticEnrichments?: boolean
+  /** Only for results of a semantic search: other searches have an unbounded relevance score. */
+  showSimilarityScore?: boolean
   showSnippet?: boolean
   showSpecs?: boolean
   showType?: boolean
   showTopics?: boolean
+  /** Show only the strongest topics, with a button for the others. */
+  compactTopics?: boolean
   enableAddToCollection?: boolean
   enableShare?: boolean
   entityTypes?: Array<keyof ContentItemSemanticEnrichments['namedEntities']>
