@@ -101,12 +101,7 @@
           </div>
         </div>
         <div v-else-if="type === 'embedding'">
-          <!-- Embedding filter item representation can go here -->
-
-          <pre
-            class="bg-light shadow-sm rounded-sm border p-1 very-small"
-            style="word-break: break-all; white-space: normal; max-height: 100px; overflow: scroll"
-            >{{ item.id }}</pre>
+          <EmbeddingFilterDetails :filter="{ label: filter.label, q: String(item.id) }" />
         </div>
         <b-form-checkbox
           v-else-if="isStringType(type) || isIntegerType(type)"
@@ -282,6 +277,7 @@ import FilterNumericRange from '@/components/modules/FilterNumericRange.vue'
 import ItemSelector from '@/components/modules/ItemSelector.vue'
 import ItemLabel from '@/components/modules/lists/ItemLabel.vue'
 import CollectionItem from '@/components/modules/lists/CollectionItem.vue'
+import EmbeddingFilterDetails from '@/components/modules/EmbeddingFilterDetails.vue'
 import EmbeddingsSearch from '@/components/modules/EmbeddingsSearch.vue'
 import EntitySuggester from '@/components/modals/EntitySuggesterModal.vue'
 import RadioGroup from '@/components/layout/RadioGroup.vue'
@@ -384,7 +380,8 @@ const getInitialEditedFilter = (filter?: FilterMonitorFilter): FilterMonitorFilt
 const getFilterQueryAsArray = (filter: FilterMonitorFilter): string[] => {
   const { q } = filter
   if (Array.isArray(q)) return q
-  if (typeof q === 'string') return q.split(',').filter(Boolean)
+  // Commas are ordinary text in keywords and titles.
+  if (typeof q === 'string') return (isStringType(filter.type) ? [q] : q.split(',')).filter(Boolean)
   return []
 }
 

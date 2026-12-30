@@ -188,6 +188,7 @@ import SearchPillsItemLabel from '@/components/SearchPillsItemLabel.vue'
 import { NumericRangeFacets, RangeFacets } from '@/logic/facets'
 import { labelByItems, labelByQs } from '@/components/SearchPills.logic'
 import type { LabelByItemsResult, LabelByQsResult } from '@/components/SearchPills.logic'
+import { describeEmbeddingFilter } from '@/logic/embeddingFilter'
 import FilterFactory from '@/models/FilterFactory'
 import { getDataProviderLabel } from '@/services/local/dataProviders'
 import type { Entity, FilterWithItems, FacetType } from '@/models'
@@ -511,9 +512,14 @@ const getQLabel = (filter: FilterWithItems<PillItem>): QFilterLabelResult | null
   }
 
   if (filter.type === 'embedding') {
+    const { contentItemId, text } = describeEmbeddingFilter(filter)
     return {
-      ...labelByQs({ q: filter.label ?? '', max: 1 }),
-      classNames: []
+      ...labelByQs({
+        q: contentItemId ?? (text ? `“${text}”` : ''),
+        max: 1,
+        translationKey: contentItemId || text ? undefined : 'label.embedding.unnamed'
+      }),
+      classNames: ['sp-embedding']
     }
   }
 
@@ -603,35 +609,16 @@ const handleExplorerHide = (): void => {
       text-overflow: ellipsis;
       display: inline-flex;
 
+      &.sp-embedding {
+        display: inline-block;
+        max-width: 240px;
+        vertical-align: bottom;
+        white-space: nowrap;
+      }
+
       &.sp-string,
       & > .sp-string {
         background-color: #ffeb78;
-      }
-
-      &.sp-string.exact::before,
-      &.sp-string.exact::after,
-      & > .sp-string.exact::before,
-      & > .sp-string.exact::after {
-        content: '"';
-        font-weight: bold;
-      }
-
-      &.sp-string.fuzzy::after,
-      & > .sp-string.fuzzy::after {
-        content: '~';
-        font-weight: bold;
-      }
-
-      &.sp-string.soft::before,
-      & > .sp-string.soft::before {
-        content: '[';
-        font-weight: bold;
-      }
-
-      &.sp-string.soft::after,
-      & > .sp-string.soft::after {
-        content: ']';
-        font-weight: bold;
       }
     }
 

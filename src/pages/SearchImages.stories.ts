@@ -118,6 +118,37 @@ export const SimilarTo: Story = {
   decorators: [withRoute(similarToRoute)]
 }
 
+/**
+ * The selected image is shown between the search field and the filter pills,
+ * because it is combined with the filters.
+ */
+export const SimilarToWithFilters: Story = {
+  args: {
+    filtersWithItems: [
+      {
+        type: 'mediaSource',
+        context: 'include',
+        op: 'OR',
+        q: ['luxwort'],
+        items: [{ id: 'luxwort', name: 'Luxemburger Wort' }]
+      }
+    ] as unknown as NonNullable<Story['args']>['filtersWithItems']
+  },
+  decorators: [withRoute(similarToRoute)],
+  play: async ({ canvas }) => {
+    const selectedImage = await canvas.findByText('Similar to this image')
+    const pill = await canvas.findByTestId('search-pill-mediaSource')
+    const searchField = canvas.getAllByRole('textbox')[0]
+    const isBefore = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    await expect(isBefore(searchField, selectedImage)).toBe(true)
+    await expect(isBefore(selectedImage, pill)).toBe(true)
+    await expect(
+      (await canvas.findAllByRole('button', { name: /retrieve similar images/i })).length
+    ).toBeGreaterThan(0)
+  }
+}
+
 const getImageWithEmbeddingsHandler = (embeddings: string[]) =>
   http.get('/api/images/:id', ({ params }) => {
     const image = MockImages.find(i => i.id === params.id) ?? MockImages[0]
