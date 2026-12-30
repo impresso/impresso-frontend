@@ -34,3 +34,14 @@ export const Restricted: Story = {
     )
   }
 }
+
+/** Some labels contain HTML tags. The tooltip shows only their text. */
+export const LabelWithHtml: Story = {
+  args: {
+    feature: { ref: 'facsimiles', icon: 'no-download' },
+    iconLabels: { 'no-download': 'Access Granted, <b>Download Not Available</b>' }
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Access Granted, Download Not Available')).toBeInTheDocument()
+  }
+}

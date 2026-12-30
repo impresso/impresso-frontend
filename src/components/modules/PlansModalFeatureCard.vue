@@ -35,7 +35,9 @@ const label = computed(() => {
   if (!props.feature) return t('notAvailable')
   if (!props.feature.icon) return t('available')
   // Some of the labels contain HTML tags.
-  return props.iconLabels?.[props.feature.icon]?.replace(/<[^>]*>/g, '') ?? t('restricted')
+  const html = props.iconLabels?.[props.feature.icon] ?? ''
+  const text = new DOMParser().parseFromString(html, 'text/html').body.textContent
+  return text || t('restricted')
 })
 </script>
 
