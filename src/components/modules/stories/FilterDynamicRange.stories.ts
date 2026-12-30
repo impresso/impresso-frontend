@@ -4,7 +4,9 @@ import FilterDynamicRange, {
   type FacetSearchDataProvider
 } from '@/components/modules/FilterDynamicRange.vue'
 import type { Facet } from '@/models'
+import { serializeFilters } from '@/logic/filters'
 import { expect, fn } from 'storybook/test'
+import { ref } from 'vue'
 
 const statsProvider: StatsDataProvider = async (type: string, { query }) => {
   return Promise.resolve({
@@ -106,5 +108,49 @@ export const LexicalOverlapMaximum: Story = {
     await userEvent.click(lastBar)
     await expect(args.onClicked).toHaveBeenCalledWith(expect.objectContaining({ q: [100, 100] }))
     await userEvent.unhover(lastBar)
+  }
+}
+
+/** The filter is removed while its data is loading, and its slower response arrives last. */
+export const FilterRemovedWhileLoading: Story = {
+  args: {
+    facetType: 'contentLength',
+    facetFilters: [{ type: 'language', q: ['lb'] }],
+    statsProvider: async (_type, { query }) => {
+      const isFiltered = query.filters !== serializeFilters([])
+      await new Promise(resolve => setTimeout(resolve, isFiltered ? 600 : 100))
+      return { statistics: { min: 1, max: isFiltered ? 36544 : 298177 }, total: 100 }
+    },
+    facetSearchProvider:
+      (): FacetSearchDataProvider =>
+      async (_type, { query }) => ({
+        type: 'contentLength',
+        numBuckets: 50,
+        buckets: Array.from({ length: 50 }, (_, i) => ({
+          value: String(query.rangeStart + i * query.rangeGap),
+          count: 5000 - i * 100
+        }))
+      })
+  },
+  render: args => ({
+    components: { FilterDynamicRange },
+    setup() {
+      const facetFilters = ref(args.facetFilters)
+      const removeFilter = () => {
+        facetFilters.value = []
+      }
+      return { args, facetFilters, removeFilter }
+    },
+    template: `
+      <button type="button" @click="removeFilter">Remove filter</button>
+      <FilterDynamicRange v-bind="args" :facet-filters="facetFilters" />
+    `
+  }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove filter' }))
+    await expect(await canvas.findByText('298,177', { selector: '.number' })).toBeVisible()
+    await new Promise(resolve => setTimeout(resolve, 800))
+    await expect(canvas.getByText('298,177', { selector: '.number' })).toBeVisible()
+    await expect(canvas.queryByText('36,544', { selector: '.number' })).not.toBeInTheDocument()
   }
 }
