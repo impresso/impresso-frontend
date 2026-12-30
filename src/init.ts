@@ -25,7 +25,8 @@ const DefaultImpressoFeatures = {
   viewPlans: { enabled: true },
   specialMemberships: { enabled: true },
   specialMembershipRequests: { enabled: false },
-  enableUserCollection: { enabled: true }
+  enableUserCollection: { enabled: true },
+  quota: { enabled: true }
 } satisfies Features
 
 type ApiVersion = {

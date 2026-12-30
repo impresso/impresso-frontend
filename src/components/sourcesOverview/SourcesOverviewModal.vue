@@ -96,7 +96,7 @@ export type SourcesOverviewModalProps = {
   filters?: Filter[]
 }
 withDefaults(defineProps<SourcesOverviewModalProps>(), {
-  title: 'Sources Overview: welcome!',
+  title: "Corpus overview: explore Impresso's newspaper and radio collection",
   modalTitle: 'Getting started guide',
   requestDelay: 10,
   filters: () => []
@@ -133,9 +133,9 @@ ul.SourceOverviewModal__tabs.nav.nav-pills .nav-item .nav-link.active {
     "bySearchQueriesDescription": "Explore one of your recent search queries:",
     "showGettingStartedInSourcesOverview": "Open this guide automatically on startup",
     "withBarista": "With Barista",
-    "withBaristaDescription": "(Not there yet!) Explore the sources overview using Barista to refine or start your search query.",
-    "useCurrentFiltersToExploreSourcesOverview": "You can use the current filters to explore the Sources Overview. The following <strong>content items</strong> are considered:",
-    "exploreSourcesOverview": "Use current Filters to Explore Sources Overview"
+    "withBaristaDescription": "(Not there yet!) Explore the corpus overview using Barista to refine or start your search query.",
+    "useCurrentFiltersToExploreSourcesOverview": "The Corpus overview shows the results of your current search. The following <strong>content items</strong> are considered:",
+    "exploreSourcesOverview": "Use current filters in the Corpus overview"
   }
 }
 </i18n>

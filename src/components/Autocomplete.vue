@@ -34,6 +34,9 @@
       <slot name="extra-actions"></slot>
     </div>
     <div class="suggestions position-absolute pb-2" v-show="showSuggestions">
+      <p v-if="queryProblem" class="query-hint small m-0 px-2 py-2 border-bottom" role="alert">
+        {{ $t(`queryHint.${queryProblem}`) }}
+      </p>
       <!-- Static Search Actions -->
       <div
         class="suggestion d-flex align-items-center justify-content-between px-2 py-1"
@@ -122,8 +125,12 @@
                   v-if="['topic', 'mention'].includes(type)"
                   v-html="s.h"
                 />
-                <span v-if="s.type === 'daterange'">
-                  {{ $d(s.daterange?.start, 'short') }} - {{ $d(s.daterange?.end, 'short') }}
+                <span v-if="type === 'month'">{{ $t(`buckets.month.${s.item?.id}`) }}</span>
+                <span v-if="type === 'daterange' && s.daterange">
+                  {{ $d(s.daterange.start, 'compactUtc') }}
+                  <template v-if="!isSingleDay(s.daterange)">
+                    – {{ $d(s.daterange.end, 'compactUtc') }}
+                  </template>
                 </span>
               </div>
             </div>
@@ -137,8 +144,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import FilterFactory from '@/models/FilterFactory'
+import { parseKeywordQuery } from '@/logic/keywordQuery'
+import type { KeywordQueryProblem, KeywordQueryResult } from '@/logic/keywordQuery'
 import { useAutocompleteStore } from '@/stores/autocomplete'
 import { useUserStore } from '@/stores/user'
+import { findMonths } from '@/logic/months'
+import type Daterange from '@/models/Daterange'
 import type { FacetType, Filter } from '@/models'
 import { useClickOutside } from '@/composables/useClickOutside'
 import InfoButton from './base/InfoButton.vue'
@@ -148,6 +159,8 @@ import SearchModeSwitch from './SearchModeSwitch.vue'
 import type { SearchMode } from './SearchModeSwitch.vue'
 
 const AVAILABLE_TYPES = [
+  'month',
+  'daterange',
   'newspaper',
   'topic',
   'location',
@@ -159,8 +172,19 @@ const AVAILABLE_TYPES = [
   'mention'
 ] as const
 
+// Suggestion types without a "more like this" row that opens the explorer.
+const TypesWithoutExplorer: string[] = [
+  'month',
+  'daterange',
+  'mention',
+  'newsagency',
+  'radiostation'
+]
+
 // Maps suggestion types to corresponding Icon component names
 const typeIconMap: Record<string, string> = {
+  month: 'month',
+  daterange: 'daterange',
   newspaper: 'newspaper',
   topic: 'label',
   location: 'position',
@@ -188,18 +212,16 @@ interface InitialSuggestion {
 
 interface Suggestion extends Record<string, any> {
   type: string
-  idx: number
+  idx?: number
   fake?: boolean
   h?: string
   item?: Record<string, any>
-  daterange?: {
-    start: Date
-    end: Date
-  }
+  daterange?: Daterange
 }
 
 interface SubmitPayload {
   type?: string
+  daterange?: Daterange
   item?: Record<string, any>
   q?: string
   fake?: boolean
@@ -225,7 +247,7 @@ const props = withDefaults(defineProps<AutocompleteProps>(), {
 })
 
 const emit = defineEmits<{
-  (e: 'submit', filter: unknown): void
+  (e: 'submit', filter: Filter | Filter[]): void
   (e: 'submitEmpty'): void
   (e: 'input-focus', focused: boolean): void
   (e: 'openExplorer', options: { initialQ: string; initialType: FacetType }): void
@@ -242,9 +264,19 @@ const userStore = useUserStore()
 const q = ref('')
 const showSuggestions = ref(false)
 const selectedIndex = ref(0)
+const queryProblem = ref<KeywordQueryProblem>()
 const recentSuggestions = ref<InitialSuggestion[]>([])
 const collectionSuggestions = ref<Suggestion[]>([])
-const suggestions = ref<Suggestion[]>([])
+const generalSuggestions = ref<Suggestion[]>([])
+const monthSuggestions = computed<Suggestion[]>(() =>
+  findMonths(q.value).map(id => ({ type: 'month', item: { id } }))
+)
+const suggestions = computed(() => [
+  ...monthSuggestions.value,
+  ...generalSuggestions.value,
+  ...collectionSuggestions.value
+])
+let searchSequence = 0
 
 const autocomplete = ref<HTMLElement>()
 const input = ref<InstanceType<typeof SearchInput>>()
@@ -290,7 +322,7 @@ const suggestionData = computed(() => {
         }
       })
 
-      if (type !== 'mention') {
+      if (!TypesWithoutExplorer.includes(type)) {
         idx += 1
         index[type].push({
           type,
@@ -318,12 +350,6 @@ const suggestionTypes = computed(() => {
   return AVAILABLE_TYPES.filter(type => !!suggestionIndex.value[type])
 })
 
-const suggestionType = computed<FacetType>(() => {
-  if (!selectableSuggestions.value[selectedIndex.value]) {
-    return 'string' as FacetType
-  }
-  return (selectableSuggestions.value[selectedIndex.value].type || 'string') as FacetType
-})
 const searchModeIcon = computed(() => {
   const icons = {
     keyword: 'search',
@@ -336,6 +362,11 @@ const searchModeIcon = computed(() => {
 
 // Methods
 const search = () => {
+  const sequence = ++searchSequence
+  generalSuggestions.value = []
+  collectionSuggestions.value = []
+  selectedIndex.value = 0
+  queryProblem.value = undefined
   if (props.searchMode !== 'keyword') {
     hideSuggestions()
     return
@@ -351,20 +382,21 @@ const search = () => {
     }))
   }
 
-  if (q.value.length > 1) {
-    autocompleteStore.search(q.value.trim()).then(res => {
-      suggestions.value = [...res, ...collectionSuggestions.value]
-    })
+  const query = q.value.trim()
+  if (query.length < 2) return
 
-    if (userStore.user) {
-      autocompleteStore.suggestCollections(q.value.trim()).then(res => {
-        collectionSuggestions.value = res
-        suggestions.value = [...res, ...suggestions.value]
-      })
-    }
-  } else {
-    suggestions.value = []
-    selectedIndex.value = 0
+  // Each source replaces only its own results, even when responses arrive out of order.
+  const isCurrent = () => sequence === searchSequence && query === q.value.trim()
+  autocompleteStore.search(query).then(res => {
+    if (isCurrent()) generalSuggestions.value = res
+  })
+
+  const user = userStore.user
+  // The collections service accepts terms of up to 200 characters.
+  if (user && query.length <= 200) {
+    autocompleteStore.suggestCollections(query).then(res => {
+      if (isCurrent() && userStore.user === user) collectionSuggestions.value = res
+    })
   }
 }
 
@@ -410,33 +442,47 @@ const submitStaticSuggestion = (suggestion: Suggestion) => {
       type: suggestion.type,
       q: sq
     })
-    q.value = ''
   }
+}
+
+const readQuery = (type: string, text: string): KeywordQueryResult => {
+  // The name of a mention is not typed, so it has no operators.
+  if (type === 'mention') return { filters: [{ q: [text], op: 'OR', context: 'include' }] }
+
+  const result = parseKeywordQuery(text)
+  // Title filters with the same operator and context are merged into one (see `optimizeFilters`),
+  // which would turn `(a OR b) AND (c OR d)` into `a OR b OR c OR d`.
+  const alternatives = result.filters?.filter(
+    ({ op, context }) => op === 'OR' && context === 'include'
+  )
+  if (type === 'title' && alternatives && alternatives.length > 1) return { problem: 'mixed' }
+  return result
 }
 
 const submit = (payload?: SubmitPayload) => {
   if (!payload) return
 
-  const { type, item = {}, q: queryStr, fake = false } = payload
+  const { type, daterange, item = daterange ?? {}, q: queryStr, fake = false } = payload
 
   if (fake) {
     emit('openExplorer', {
-      initialQ: q.value,
-      initialType: suggestionType.value
+      initialQ: q.value.trim(),
+      initialType: suggestionToFilterType[type as string] ?? (type as FacetType)
     })
     q.value = ''
   } else if (['string', 'title', 'mention'].includes(type || '')) {
     const sq = String(queryStr || (item as any).name || q.value || '').trim()
     if (sq.length) {
+      const { filters, problem } = readQuery(type!, sq)
+      if (problem) {
+        // Keep the text, so that it can be corrected.
+        queryProblem.value = problem
+        showSuggestions.value = true
+        return
+      }
       autocompleteStore.saveRecentQuery(sq)
-      emit(
-        'submit',
-        FilterFactory.create({
-          type,
-          q: [sq],
-          op: 'OR'
-        })
-      )
+      const submitted = filters.map(filter => FilterFactory.create({ type: type!, ...filter }))
+      emit('submit', submitted.length === 1 ? submitted[0] : submitted)
       q.value = ''
     } else {
       emit('submitEmpty')
@@ -457,8 +503,11 @@ const submit = (payload?: SubmitPayload) => {
   hideSuggestions()
 }
 
+const isSingleDay = ({ start, end }: Daterange) =>
+  start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10)
+
 const select = (suggestion: Suggestion) => {
-  selectedIndex.value = suggestion.idx
+  selectedIndex.value = suggestion.idx ?? 0
 }
 
 const handleInputFocus = (e: FocusEvent) => {
@@ -566,6 +615,11 @@ defineExpose({ focus })
   overflow: hidden;
 }
 
+.Autocomplete .query-hint {
+  color: inherit;
+  white-space: normal;
+}
+
 .Autocomplete .suggestion {
   cursor: pointer;
 }
@@ -603,11 +657,13 @@ defineExpose({ focus })
   color: #ffffff;
 }
 
+.bg-dark.Autocomplete > .d-flex > button,
 .bg-dark.Autocomplete .input-group-append button {
   border-color: var(--impresso-color-white-alpha-50, #ffffff) !important;
   color: var(--impresso-color-white-alpha-50, #ffffff);
   background-color: transparent;
 }
+.bg-dark.Autocomplete > .d-flex > button:hover,
 .bg-dark.Autocomplete .input-group-append button:hover {
   border-color: var(--impresso-color-yellow, #fef08a) !important;
   color: var(--impresso-color-yellow, #fef08a);
@@ -632,6 +688,10 @@ defineExpose({ focus })
 {
   "en": {
     "mentionHelp": "About mentions and linked entities",
+    "queryHint": {
+      "mixed": "This combination of AND, OR and NOT is not supported. Use parentheses to group alternatives, for example (vente OR vins) AND prix. To search for these words literally, put the text in double quotes.",
+      "incomplete": "A word or a parenthesis is missing. To search for AND, OR or NOT as a word, put the text in double quotes."
+    },
     "searchModes": {
       "keyword": {
         "placeholder": "Search by keyword",
@@ -659,6 +719,9 @@ defineExpose({ focus })
       "title": {
         "title": "Search in article titles"
       },
+      "month": {
+        "title": "Month of publication (any year)"
+      },
       "topic": {
         "title": "Suggested Topics",
         "moreLikeThis": "More Topics ..."
@@ -670,6 +733,10 @@ defineExpose({ focus })
       "location": {
         "title": "Suggested Locations",
         "moreLikeThis": "More Locations ..."
+      },
+      "organisation": {
+        "title": "Suggested Organisations",
+        "moreLikeThis": "More Organisations ..."
       },
       "collection": {
         "title": "Suggested Collections",

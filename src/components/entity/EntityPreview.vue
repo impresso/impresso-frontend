@@ -1,12 +1,13 @@
 <template>
   <div class="ItemPreview">
     <WikidataBlock
-      v-if="loadedEntity && loadedEntity.wikidataId"
+      v-if="loadedEntity?.wikidataId"
+      :in-entity-panel="inEntityPanel"
       :item="loadedEntity"
       class="rounded bg-light border p-2"
     >
       <router-link
-        v-if="loadedEntity.id"
+        v-if="!inEntityPanel && loadedEntity.id"
         :to="{
           name: 'entity',
           params: {
@@ -32,6 +33,7 @@ export interface EntityPreviewItem {
 
 export interface EntityPreviewProps {
   item: EntityPreviewItem
+  inEntityPanel?: boolean
 }
 
 const props = defineProps<EntityPreviewProps>()
@@ -42,20 +44,22 @@ const emit = defineEmits<{
 
 const loadedEntity = ref<Record<string, unknown> | null>(null)
 
-async function fetchEntity() {
-  if (!props.item?.id) {
+watch(
+  () => props.item?.id,
+  async (id, _, onCleanup) => {
     loadedEntity.value = null
-    return
-  }
-
-  try {
-    const entity = await entitiesService.get(props.item.id)
-    loadedEntity.value = entity
-  } catch (err) {
-    console.error('[EntityPreview] Error fetching entity:', err)
-    loadedEntity.value = null
-  }
-}
-
-watch(() => props.item.id, fetchEntity, { immediate: true })
+    if (!id) return
+    let active = true
+    onCleanup(() => {
+      active = false
+    })
+    try {
+      const entity = await entitiesService.get(id)
+      if (active) loadedEntity.value = entity
+    } catch (err) {
+      console.error('[EntityPreview] Error fetching entity:', err)
+    }
+  },
+  { immediate: true }
+)
 </script>

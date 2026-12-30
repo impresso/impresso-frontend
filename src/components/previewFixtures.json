@@ -1,0 +1,83 @@
+{
+  "Q532343": {
+    "id": "Q532343",
+    "type": "human",
+    "labels": {
+      "de": "Philipp Etter",
+      "en": "Philipp Etter",
+      "fr": "Philipp Etter",
+      "it": "Philipp Etter"
+    },
+    "descriptions": {
+      "it": "politico svizzero",
+      "fr": "personnalité politique suisse",
+      "de": "Schweizer Politiker",
+      "en": "member of the Swiss Federal Council (1891-1977)"
+    },
+    "images": [],
+    "hdsId": "004642",
+    "wikipedia": { "language": "en", "title": "Philipp Etter" },
+    "birthDate": "+1891-12-21T00:00:00Z",
+    "deathDate": "+1977-12-23T00:00:00Z",
+    "birthPlace": {
+      "type": "item",
+      "id": "Q66050",
+      "labels": {
+        "fr": { "language": "fr", "value": "Menzingen" },
+        "en": { "language": "en", "value": "Menzingen" },
+        "it": { "language": "it", "value": "Menzingen" },
+        "de": { "language": "de", "value": "Menzingen" }
+      }
+    },
+    "deathPlace": {
+      "type": "item",
+      "id": "Q70",
+      "labels": {
+        "de": { "language": "de", "value": "Bern" },
+        "en": { "language": "en", "value": "Bern" },
+        "fr": { "language": "fr", "value": "Berne" },
+        "it": { "language": "it", "value": "Berna" }
+      }
+    }
+  },
+  "Q39": {
+    "id": "Q39",
+    "type": "location",
+    "labels": { "de": "Schweiz", "en": "Switzerland", "fr": "Suisse", "it": "Svizzera" },
+    "descriptions": {
+      "fr": "pays d'Europe centrale",
+      "it": "stato dell'Europa centrale",
+      "de": "Staat in Mitteleuropa",
+      "en": "country in Central Europe"
+    },
+    "images": [],
+    "hdsId": "009825",
+    "wikipedia": { "language": "en", "title": "Switzerland" },
+    "coordinates": {
+      "latitude": 46.798562,
+      "longitude": 8.231973,
+      "altitude": null,
+      "precision": 0.000001,
+      "globe": "http://www.wikidata.org/entity/Q2"
+    }
+  },
+  "Q30917": {
+    "id": "Q30917",
+    "type": "item",
+    "labels": {
+      "de": "Schweizerischer Bundesrat",
+      "en": "Swiss Federal Council",
+      "fr": "Conseil fédéral",
+      "it": "Consiglio federale svizzero"
+    },
+    "descriptions": {
+      "de": "Regierung der Schweizerischen Eidgenossenschaft",
+      "fr": "organe exécutif fédéral et chef d'État collégial de la Suisse",
+      "en": "executive council and head of state in Switzerland",
+      "it": "organo esecutivo e capo di stato collegiale della Svizzera"
+    },
+    "images": [],
+    "hdsId": "010085",
+    "wikipedia": { "language": "en", "title": "Federal Council (Switzerland)" }
+  }
+}

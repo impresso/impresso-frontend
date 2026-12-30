@@ -20,7 +20,10 @@
       <p class="ContentItemCopyTextModal__lead">{{ $t('publicDomain') }}</p>
       <Alert type="warning" class="mb-3">{{ $t('ocrWarning') }}</Alert>
       <section class="ContentItemCopyTextModal__citation border-top pt-3">
-        <h3 class="small-caps-bold mb-1">{{ $t('citeAs') }}</h3>
+        <div class="d-flex align-items-baseline gap-2">
+          <h3 class="small-caps-bold mb-1">{{ $t('citeAs') }}</h3>
+          <InfoButton name="how-can-i-cite-impresso" teleport open-in-new-tab />
+        </div>
         <ContentItemCitation
           v-if="isModalVisible"
           class="small"
@@ -50,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import InfoButton from '@/components/base/InfoButton.vue'
 import { computed, ref } from 'vue'
 import Modal from 'impresso-ui-components/components/legacy/BModal.vue'
 import Alert from 'impresso-ui-components/components/Alert.vue'

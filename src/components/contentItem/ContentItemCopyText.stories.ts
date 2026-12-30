@@ -1,3 +1,5 @@
+import { accessHelp } from '.storybook/mockData/accessHelp'
+import { installHelpRouter } from '.storybook/mockData/textAnalysisHelp'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import ContentItemCopyText from './ContentItemCopyText.vue'
 import type { ContentItemCopyTextProps } from './ContentItemCopyText.vue'
@@ -12,6 +14,7 @@ const meta: Meta<typeof ContentItemCopyText> = {
   render: args => {
     return {
       setup() {
+        installHelpRouter()
         // ContentItemCitation reads the data provider names from the window object
         ;(window as unknown as { impressoDataProviders: unknown }).impressoDataProviders =
           MockDataProviders
@@ -37,7 +40,7 @@ const meta: Meta<typeof ContentItemCopyText> = {
   },
   parameters: {
     msw: {
-      handlers: [getMediaSourceHandler]
+      handlers: [getMediaSourceHandler, accessHelp]
     }
   }
 }

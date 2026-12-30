@@ -222,6 +222,7 @@
                 showMediaSource
                 showDate
                 showTopics
+                compactTopics
                 showType
                 showSnippet
                 showMatches

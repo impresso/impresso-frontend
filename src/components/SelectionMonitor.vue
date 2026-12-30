@@ -7,13 +7,17 @@
     <ModalDraggable
       center-on-mount
       respect-boundaries
+      show-drag-hint
       class="SelectionMonitor bg-light border border-dark rounded shadow pointer-events-auto"
       :data-testid="`selection-monitor-${monitor.type}-${monitor.scope}-${monitor.searchIndex}`"
-      :title="$t('selectionMonitorTitle', { type: $t(`tabs_${monitor.type}_${monitor.scope}`) })"
+      :title="
+        isEntity
+          ? $t(`tabs_${monitor.type}_${monitor.scope}`)
+          : $t('selectionMonitorTitle', { type: $t(`tabs_${monitor.type}_${monitor.scope}`) })
+      "
       handle-class="pl-3 d-flex justify-content-between align-items-center gap-2"
     >
       <template #header-actions>
-        <Icon name="dots" :scale="0.3" :stroke-width="8" class="m-1" color="black" />
         <button
           class="btn btn-transparent text-dark"
           type="button"
@@ -48,13 +52,15 @@
               :item="monitor.item"
               :itemType="monitor.type"
               class="mx-3 mb-2 text-muted"
+              @more="hide"
             >
             </MediaSourcePreview>
 
             <EntityPreview
               class="mx-3 mb-2 text-muted"
-              v-else-if="['person', 'location', 'organisation', 'nag'].includes(monitor.type)"
+              v-else-if="isEntity || filterType === 'nag'"
               :item="monitor.item"
+              :in-entity-panel="isEntity"
               @more="hide"
             />
             <TopicPreview
@@ -62,6 +68,28 @@
               v-else-if="monitor.type === 'topic'"
               :item="monitor.item"
               @more="hide"
+            />
+            <div v-else-if="monitor.type === 'partner' && monitor.item?.id" class="mx-3 mb-2">
+              <router-link
+                class="btn btn-sm btn-outline-secondary"
+                :to="{
+                  name: Routes.dataProvider.children.overview.name,
+                  params: { provider_id: monitor.item.id }
+                }"
+                @click="hide"
+              >
+                {{ $t('exploreProvider') }}
+              </router-link>
+            </div>
+            <div
+              v-if="isEntity && monitor.displayTimeline"
+              class="mx-3 mb-2 small"
+              v-html="
+                $t(statsLabelKey, {
+                  count: $n(total),
+                  searchIndex: $t('searchIndexes.' + monitor.searchIndex)
+                })
+              "
             />
             <!-- timeline -->
             <div v-if="monitor.displayTimeline" class="mx-2">
@@ -126,7 +154,7 @@
                   "
                 />
               </BFormCheckbox>
-              <section class="border-top pt-2 my-2">
+              <section v-if="!isEntity || !monitor.displayTimeline" class="border-top pt-2 my-2">
                 <Ellipsis :initialHeight="100">
                   <div>
                     <span
@@ -248,13 +276,14 @@ import SelectionMonitorFilterRange from '@/components/SelectionMonitorFilterRang
 import TextReuseClusterMonitor from '@/components/TextReuseClusterMonitor.vue'
 import TextReusePassageItem from '@/components/modules/lists/TextReusePassageItem.vue'
 import type { TimelineValue } from '@/logic/facets'
+import { Routes } from '@/router/routes'
 import BFormCheckbox from './legacy/bootstrap/BFormCheckbox.vue'
 import Ellipsis from './modules/Ellipsis.vue'
 import Icon from './base/Icon.vue'
 import MediaSourcePreview from './mediaSource/MediaSourcePreview.vue'
 import TopicPreview from './topics/TopicPreview.vue'
 
-interface SelectionMonitorProps {
+export interface SelectionMonitorProps {
   /* This list of filters represent the current search filters */
   filters?: Filter[]
   startYear?: number
@@ -307,6 +336,7 @@ const filterType = computed(() => {
   const type = monitorType.value ?? ''
   return typeAliases[type] ?? type
 })
+const isEntity = computed(() => ['person', 'location', 'organisation'].includes(filterType.value))
 const monitorItem = computed(() => monitor.item as { id?: string; q?: string | string[] } | null)
 
 const editedMonitorItemAsFilter = ref<Filter | null>(null)
@@ -578,6 +608,7 @@ watch(
 <i18n lang="json">
 {
   "en": {
+    "exploreProvider": "Explore this provider ...",
     "labels": {
       "applyCurrentSearchFilters": "Toggle current search query"
     },
@@ -604,6 +635,7 @@ watch(
     "tabs_mention_overview": "mention",
     "tabs_collection_overview": "collection",
     "tabs_mediaSource_overview": "media source",
+    "tabs_issue_overview": "issue",
     "tabs_string_overview": "Text search",
     "tabs_permissionExplore_overview": "permission to explore in Web App",
     "tabs_permissionGetTranscript_overview": "permission to get transcript",

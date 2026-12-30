@@ -70,7 +70,17 @@
         data-testid="remove-filter-button"
       ></b-button>
     </div>
-    <div class="items" :class="{ reduced: tooManyItems }">
+    <div v-if="type === 'month'" class="months mt-2">
+      <b-form-checkbox
+        v-for="month in Months"
+        :key="month"
+        :model-value="selectedMonths.includes(month)"
+        @update:modelValue="toggleMonth(month)"
+      >
+        {{ $t(`buckets.month.${month}`) }}
+      </b-form-checkbox>
+    </div>
+    <div v-else class="items" :class="{ reduced: tooManyItems }">
       <div v-for="(item, idx) in filterItems" :key="idx" class="mt-2">
         <div v-if="includes(RangeFacets, type)">
           <FilterNumericRange
@@ -91,12 +101,7 @@
           </div>
         </div>
         <div v-else-if="type === 'embedding'">
-          <!-- Embedding filter item representation can go here -->
-
-          <pre
-            class="bg-light shadow-sm rounded-sm border p-1 very-small"
-            style="word-break: break-all; white-space: normal; max-height: 100px; overflow: scroll"
-            >{{ item.id }}</pre>
+          <EmbeddingFilterDetails :filter="{ label: filter.label, q: String(item.id) }" />
         </div>
         <b-form-checkbox
           v-else-if="isStringType(type) || isIntegerType(type)"
@@ -272,12 +277,14 @@ import FilterNumericRange from '@/components/modules/FilterNumericRange.vue'
 import ItemSelector from '@/components/modules/ItemSelector.vue'
 import ItemLabel from '@/components/modules/lists/ItemLabel.vue'
 import CollectionItem from '@/components/modules/lists/CollectionItem.vue'
+import EmbeddingFilterDetails from '@/components/modules/EmbeddingFilterDetails.vue'
 import EmbeddingsSearch from '@/components/modules/EmbeddingsSearch.vue'
 import EntitySuggester from '@/components/modals/EntitySuggesterModal.vue'
 import RadioGroup from '@/components/layout/RadioGroup.vue'
 import Icon from '@/components/base/Icon.vue'
 import { toCanonicalFilter, toSerializedFilter } from '@/logic/filters'
 import { NumericRangeFacets, RangeFacets } from '@/logic/facets'
+import { Months, toMonths } from '@/logic/months'
 import { includes } from '@/util/fn'
 
 const StringTypes = ['string', 'title'] as const
@@ -291,7 +298,7 @@ type FilterContext = NonNullable<FilterMonitorFilter['context']>
 type FilterOperator = NonNullable<FilterMonitorFilter['op']>
 type FilterPrecision = NonNullable<FilterMonitorFilter['precision']>
 
-const ExclusiveOperatorTypes: FacetType[] = ['year', 'page', 'daterange']
+const ExclusiveOperatorTypes: FacetType[] = ['year', 'month', 'page', 'daterange']
 
 interface OptionKey<T extends string> {
   value: T
@@ -373,7 +380,8 @@ const getInitialEditedFilter = (filter?: FilterMonitorFilter): FilterMonitorFilt
 const getFilterQueryAsArray = (filter: FilterMonitorFilter): string[] => {
   const { q } = filter
   if (Array.isArray(q)) return q
-  if (typeof q === 'string') return q.split(',').filter(Boolean)
+  // Commas are ordinary text in keywords and titles.
+  if (typeof q === 'string') return (isStringType(filter.type) ? [q] : q.split(',')).filter(Boolean)
   return []
 }
 
@@ -421,6 +429,8 @@ const type = computed(() => filter.value.type || '')
 const filterItems = computed<FilterMonitorItem[]>(() => {
   return filter.value && Array.isArray(filter.value.items) ? [...filter.value.items] : []
 })
+
+const selectedMonths = computed(() => toMonths(editedFilter.value.q))
 
 const availableItems = computed<FilterMonitorItem[]>(() => {
   const filterItemsValue = filter.value.items || []
@@ -576,7 +586,7 @@ function applyChanges(): void {
     }
     emit('changed', newFilter)
     stringsToAdd.value = []
-  } else if (!includes(RangeFacets, normalizedType)) {
+  } else if (normalizedType !== 'month' && !includes(RangeFacets, normalizedType)) {
     const combinedItems = filterItems.value.concat(itemsToAdd.value)
     const allItemsDictionary = combinedItems.reduce<Record<string, FilterMonitorItem>>(
       (acc, item) => {
@@ -647,6 +657,12 @@ function changeFilterItemAtIndex(value: string | number, idx: number): void {
   editedFilter.value = { ...editedFilter.value, q: changedQ }
 }
 
+function toggleMonth(month: string): void {
+  const months = new Set(selectedMonths.value)
+  if (!months.delete(month)) months.add(month)
+  editedFilter.value = { ...editedFilter.value, q: toMonths([...months]) }
+}
+
 function toggleFilterItem(selected: boolean, uid: string): void {
   console.info('[FilterMonitor] @toggleFilterItem', selected, uid)
   if (selected) {
@@ -712,6 +728,11 @@ watch(
 </script>
 
 <style>
+.FilterMonitor .months {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .FilterMonitor .items .form-control.accepted {
   color: #343a40;
 }

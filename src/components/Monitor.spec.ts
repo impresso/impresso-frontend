@@ -67,4 +67,17 @@ describe('Monitor', () => {
     ])
     expect(monitor.isActive).toBe(false)
   })
+
+  it.each(['newspaper', 'mediaSource'] as const)('links a %s to its media source page', type => {
+    const monitor = useMonitorStore()
+    monitor.isActive = true
+    monitor.item = { id: 'NZZ' }
+    monitor.type = type
+    const wrapper = mount(Monitor, { global })
+
+    expect(wrapper.getComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'mediaSourceMetadata',
+      params: { media_source_id: 'NZZ' }
+    })
+  })
 })

@@ -1,7 +1,10 @@
 <template>
   <div class="ContentItemCard">
     <div class="container-fluid">
-      <h3 class="font-weight-bold font-size-inherit mt-3">{{ $t('contentItemCard.citeAs') }}</h3>
+      <div class="d-flex align-items-baseline gap-2">
+        <h3 class="font-weight-bold font-size-inherit mt-3">{{ $t('contentItemCard.citeAs') }}</h3>
+        <InfoButton name="how-can-i-cite-impresso" teleport open-in-new-tab />
+      </div>
 
       <div class="row">
         <div class="col-12 col-lg-6 col-xl-4 mb-3">
@@ -75,6 +78,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import InfoButton from '@/components/base/InfoButton.vue'
 import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
 import ContentItemCitation from '../ContentItemCitation.vue'
 import { computed } from 'vue'

@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { vueRouter } from 'storybook-vue3-router'
 import type { Entity, FilterWithItems } from '@/models'
 import FilterLabel from './FilterLabel.vue'
 import type { FilterAsLabelProps } from './FilterLabel.vue'
 
 type FilterLabelStoryItem = Entity & {
   name?: string
+  start?: Date
+  end?: Date
 }
 
 const pageFilter: FilterWithItems<FilterLabelStoryItem> = {
@@ -30,6 +33,9 @@ const meta = {
   title: 'Modules/lists/FilterLabel',
   component: FilterLabel,
   tags: ['autodocs'],
+  decorators: [
+    vueRouter([{ path: '/collections/:collection_id', component: { template: '<div />' } }])
+  ],
   render: args => ({
     components: { FilterLabel },
     setup() {
@@ -57,6 +63,26 @@ export const ExcludedPageFilter: Story = {
     filter: excludedPageFilter
   } as FilterAsLabelProps
 }
+
+export const DateRangeFilter: Story = {
+  args: {
+    filter: {
+      context: 'include',
+      op: 'OR',
+      type: 'daterange',
+      q: ['1918-01-01T00:00:00Z TO 1920-01-01T23:59:59Z'],
+      items: [
+        {
+          id: '1918-01-01T00:00:00Z TO 1920-01-01T23:59:59Z',
+          label: '1918-01-01T00:00:00Z TO 1920-01-01T23:59:59Z',
+          start: new Date('1918-01-01T00:00:00Z'),
+          end: new Date('1920-01-01T23:59:59Z')
+        }
+      ]
+    } as FilterWithItems<FilterLabelStoryItem>
+  } as FilterAsLabelProps
+}
+
 export const WithManyItems: Story = {
   args: {
     filter: {
@@ -66,5 +92,38 @@ export const WithManyItems: Story = {
       q: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
     } as FilterWithItems<FilterLabelStoryItem>,
     limitNumberOfFilterItems: 5
+  } as FilterAsLabelProps
+}
+
+export const CollectionFilter: Story = {
+  args: {
+    filter: {
+      context: 'include',
+      op: 'OR',
+      type: 'collection',
+      q: ['coll1', 'coll2'],
+      items: [
+        { id: 'coll1', label: 'titanic-no-film', name: 'titanic-no-film' },
+        { id: 'coll2', label: 'Krebs', name: 'Krebs' }
+      ]
+    } as FilterWithItems<FilterLabelStoryItem>
+  } as FilterAsLabelProps
+}
+
+export const MonthFilter: Story = {
+  args: {
+    filter: { context: 'include', op: 'OR', type: 'month', q: ['12', '3'] }
+  } as FilterAsLabelProps
+}
+
+export const NonImageRegionFilter: Story = {
+  args: {
+    filter: {
+      context: 'include',
+      op: 'OR',
+      type: 'imageVisualContent',
+      q: ['not_image'],
+      items: [{ id: 'not_image', label: 'Non-image region' }]
+    }
   } as FilterAsLabelProps
 }

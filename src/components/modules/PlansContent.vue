@@ -5,13 +5,19 @@
       <div class="container">
         <div class="row my-3">
           {{ content }}
-          <p>
+          <div class="mb-3">
             Explore the data available in the
             <LinkToModal class="text-decoration-underline d-inline" :view="ViewCorpusOverview"
               >Impresso Corpus Catalogue
             </LinkToModal>
             {{ ' ' }} for each plan.
-          </p>
+            <InfoButton
+              name="what-can-i-access-with-each-user-plan"
+              class="ml-1"
+              teleport
+              open-in-new-tab
+            />
+          </div>
         </div>
       </div>
       <slot name="terms-of-use-status"></slot>
@@ -86,7 +92,10 @@
         </div>
         <div class="row">
           <div class="col">
-            <h3 class="font-size-inherit font-weight-medium mt-2">Data Accessibility</h3>
+            <div class="d-flex align-items-center gap-1 mt-2">
+              <h3 class="font-size-inherit font-weight-medium m-0">Data Accessibility</h3>
+              <InfoButton name="how-can-i-get-access" teleport open-in-new-tab />
+            </div>
           </div>
           <div class="col d-flex" v-for="plan in plans" :key="plan.id">
             <div class="w-50 border-right very-small mt-2 text-center">Access</div>
@@ -171,6 +180,7 @@
 </template>
 
 <script setup lang="ts">
+import InfoButton from '@/components/base/InfoButton.vue'
 import Icon from '../base/Icon.vue'
 import PlansModalFeatureRow from './PlansModalFeatureRow.vue'
 import type { Plan } from './PlansModalFeatureRow.vue'

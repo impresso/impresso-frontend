@@ -282,12 +282,18 @@ function handleClick({ bucket }: { bucket: Bucket }) {
   emit('clicked', rangeFilter)
 }
 
+// Responses can arrive in a different order than their requests: only the latest one counts.
+let latestRequest = 0
+
 watch(
   statsApiQueryParameters,
   async ({ query, hash }, previousValue) => {
     if (previousValue && previousValue.hash === hash) {
       return
     }
+
+    const request = ++latestRequest
+    const isOutdated = () => request !== latestRequest
 
     loading.value = true
     console.info(
@@ -298,6 +304,7 @@ watch(
     await props
       .statsProvider(props.facetType, { query })
       .then(response => {
+        if (isOutdated()) return
         start.value = parseInt(String(response.statistics.min), 10)
         end.value = parseInt(String(response.statistics.max), 10)
         total.value = parseInt(String(response.total), 10)
@@ -320,6 +327,8 @@ watch(
         console.error('[FilterDynamicRange] error', error)
       })
 
+    if (isOutdated()) return
+
     const facetSearchService = props.facetSearchProvider(props.index)
     const facetSearchServiceQuery = {
       filters: props.facetFilters,
@@ -340,6 +349,7 @@ watch(
       query: facetSearchServiceQuery
     })
       .then(response => {
+        if (isOutdated()) return
         buckets.value = response.buckets
           .sort((a, b) => {
             return (a.value as number) - (b.value as number)
@@ -360,6 +370,8 @@ watch(
       .catch(error => {
         console.error('[FilterDynamicRange] loadFacet error', error)
       })
+
+    if (isOutdated()) return
 
     loading.value = false
     loaded.value = true

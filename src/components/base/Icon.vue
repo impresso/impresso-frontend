@@ -1,5 +1,6 @@
 <template>
   <svg
+    :aria-hidden="ariaHidden"
     :width="width * scaleValue"
     :height="height * scaleValue"
     :viewBox="computedSvgViewbox"
@@ -54,6 +55,10 @@ const props = defineProps({
   name: {
     type: String,
     default: 'slack'
+  },
+  ariaHidden: {
+    type: Boolean,
+    default: true
   },
   scale: {
     type: [Number, String],
@@ -143,6 +148,14 @@ const Icons: Record<string, IconData> = {
       },
       {
         d: 'M2 15V9C2 6.79086 3.79086 5 6 5H18C20.2091 5 22 6.79086 22 9V15C22 17.2091 20.2091 19 18 19H6C3.79086 19 2 17.2091 2 15Z'
+      }
+    ]
+  },
+  cloudDownload: {
+    paths: [
+      { d: 'M12 13V22M12 22L15.5 18.5M12 22L8.5 18.5' },
+      {
+        d: 'M20 17.6073C21.4937 17.0221 23 15.6889 23 13C23 9 19.6667 8 18 8C18 6 18 2 12 2C6 2 6 6 6 8C4.33333 8 1 9 1 13C1 15.6889 2.50628 17.0221 4 17.6073'
       }
     ]
   },
@@ -389,6 +402,16 @@ const Icons: Record<string, IconData> = {
       },
       {
         d: 'M21 21.0101L21.01 20.999'
+      }
+    ]
+  },
+  pin: {
+    paths: [
+      {
+        d: 'M9.5 14.5L3 21'
+      },
+      {
+        d: 'M5.00007 9.48528L14.1925 18.6777L15.8895 16.9806L15.4974 13.1944L21.0065 8.5211L15.1568 2.67141L10.4834 8.18034L6.69713 7.78823L5.00007 9.48528Z'
       }
     ]
   },
@@ -693,15 +716,12 @@ const Icons: Record<string, IconData> = {
   info: {
     paths: [
       {
-        style: `stroke-width:${props.strokeWidth}px; stroke-linecap:round; stroke-linejoin:round;fill:transparent;`,
         d: 'M12 11.5V16.5'
       },
       {
-        style: `stroke-width:${props.strokeWidth}px; stroke-linecap:round; stroke-linejoin:round;fill:transparent;`,
         d: 'M12 7.51L12.01 7.49889'
       },
       {
-        style: `stroke-width:${props.strokeWidth}px; stroke-linecap:round; stroke-linejoin:round;fill:transparent;`,
         d: 'M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z'
       }
     ]
@@ -722,6 +742,23 @@ const Icons: Record<string, IconData> = {
       },
       {
         d: 'M2.62964 8.5H21.3704'
+      }
+    ]
+  },
+  refreshCircle: {
+    // color="#000000"><path d="M16.5829 9.66667C15.8095 8.09697 14.043 7 11.9876 7C9.38854 7 7.25148 8.75408 7 11" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M14.4939 9.72222H16.4001C16.7315 9.72222 17.0001 9.45359 17.0001 9.12222V7.5" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7.41707 13.6667C8.19054 15.6288 9.95698 17 12.0124 17C14.6115 17 16.7485 14.8074 17 12" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M9.5061 13.6222H7.59992C7.26855 13.6222 6.99992 13.8909 6.99992 14.2222V16.4" stroke="#000000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    paths: [
+      {
+        d: 'M16.5829 9.66667C15.8095 8.09697 14.043 7 11.9876 7C9.38854 7 7.25148 8.75408 7 11'
+      },
+      {
+        d: 'M14.4939 9.72222H16.4001C16.7315 9.72222 17.0001 9.45359 17.0001 9.12222V7.5'
+      },
+      {
+        d: 'M7.41707 13.6667C8.19054 15.6288 9.95698 17 12.0124 17C14.6115 17 16.7485 14.8074 17 12'
+      },
+      {
+        d: 'M9.5061 13.6222H7.59992C7.26855 13.6222 6.99992 13.8909 6.99992 14.2222V16.4'
       }
     ]
   },
@@ -985,6 +1022,7 @@ const IconAliases: Record<string, string> = {
   month: 'timer',
   newspaper: 'journal',
   mediaSource: 'journal',
+  issue: 'journal',
   partner: 'archive',
   type: 'label',
   country: 'position',
@@ -997,7 +1035,7 @@ const IconAliases: Record<string, string> = {
   sourceType: 'label',
   sourceMedium: 'sourceMedium',
   collection: 'boxIso',
-  embedding: 'codeBracketSquare',
+  embedding: 'brainElectricity',
   mention: 'mention',
   ocrQuality: 'flower',
   contentLength: 'rulerArrow',
