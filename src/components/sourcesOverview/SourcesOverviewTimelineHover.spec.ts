@@ -127,8 +127,10 @@ describe('SourcesOverviewTimeline hover', () => {
   })
 
   it('does not fail without data', async () => {
-    const { moveTo, isTooltipActive } = mountTimeline([])
+    const { moveTo, wrapper } = mountTimeline([])
     await moveTo(xOfYear(1860), yOfRow(0))
-    expect(isTooltipActive()).toBe(false)
+    // there is nothing to describe, so the tooltip is not drawn at all
+    expect(wrapper.find('.Tooltip').exists()).toBe(false)
+    expect(wrapper.emitted('tooltipMove')).toBeUndefined()
   })
 })

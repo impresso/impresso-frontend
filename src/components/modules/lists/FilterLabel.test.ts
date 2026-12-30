@@ -6,9 +6,31 @@ import datetimeFormats from '@/i18n/dateTimeFormats'
 import messages from '@/i18n/messages'
 import Daterange from '@/models/Daterange'
 import FilterFactory from '@/models/FilterFactory'
+import { Routes } from '@/router/routes'
 import FilterLabel from './FilterLabel.vue'
 
 describe('FilterLabel', () => {
+  it('links to the issue before the API has returned the filter items', () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/issue/:issue_id/viewer',
+          name: Routes.issuePage.children.viewer.name,
+          component: { template: '<div />' }
+        }
+      ]
+    })
+    const wrapper = mount(FilterLabel, {
+      props: { filter: FilterFactory.create({ type: 'issue', q: 'AS-2015-01-01-a' }) },
+      global: { plugins: [router], mocks: { $t: (key: string) => key } }
+    })
+
+    const link = wrapper.get('a')
+    expect(link.text()).toBe('AS-2015-01-01-a')
+    expect(link.attributes('href')).toBe('/issue/AS-2015-01-01-a/viewer')
+  })
+
   it('links a content-item embedding label to the item page without exposing the embedding', () => {
     const router = createRouter({
       history: createMemoryHistory(),
