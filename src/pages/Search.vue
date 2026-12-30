@@ -615,8 +615,8 @@ function handleFiltersChanged(newFilters: Filter[]) {
   })
 }
 
-function onSuggestion(filter: Filter) {
-  handleFiltersChanged(filters.value.concat([filter]))
+function onSuggestion(filter: Filter | Filter[]) {
+  handleFiltersChanged(filters.value.concat(filter))
 }
 
 function handleSemanticSearch({ text, embedding }: { text: string; embedding: string }) {
