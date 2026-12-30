@@ -96,6 +96,32 @@ export const Default: Story = {
   decorators: [withRoute('/search/images')]
 }
 
+const yearFacetHandler = http.get('/api/search-facets/images', ({ request }) => {
+  const { searchParams } = new URL(request.url)
+  if (![...searchParams.values()].includes('year')) return HttpResponse.json({ data: [] })
+  // Like the API: the years with the most images come first, 10 unless a limit is given.
+  const buckets = Array.from({ length: 200 }, (_, i) => 1820 + i)
+    .map(year => ({ value: year, count: 5000 - Math.abs(year - 1934) * 20, item: { y: year } }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, Number(searchParams.get('limit') ?? 10))
+  return HttpResponse.json({ data: [{ type: 'year', numBuckets: 200, buckets }] })
+})
+
+/**
+ * The publication date chart covers all years with images, not only the 10 years
+ * with the most images.
+ */
+export const AllYearsInTimeline: Story = {
+  parameters: {
+    msw: { handlers: [findImagesHandler, getImageHandler, yearFacetHandler] }
+  },
+  decorators: [withRoute('/search/images')],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('1820', {}, { timeout: 5000 })).toBeVisible()
+    await expect(canvas.getByText('2000')).toBeVisible()
+  }
+}
+
 /**
  * Empty results story: exercises the "no images found" state (empty grid and
  * hidden pagination footer).
