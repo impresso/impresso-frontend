@@ -21,10 +21,8 @@ import type { CSLJSON } from '@citation-js/core'
 import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
 import '@citation-js/plugin-csl'
 import '@citation-js/plugin-bibtex'
-import {
-  dataProviders as dataProvidersService,
-  mediaSources as mediaSourceService
-} from '@/services'
+import { mediaSources as mediaSourceService } from '@/services'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 import { getContentItemPermalink } from '@/logic/ids'
 
 export interface ContentItemCitationProps {
@@ -77,7 +75,7 @@ const generateCitation = async () => {
     ? [[date.getFullYear(), date.getMonth() + 1, date.getDate()]]
     : [0]
 
-  const archive: string = dataProvidersService.getDataProviderNameById(partnerId) ?? partnerId
+  const archive: string = getDataProviderLabel({ id: partnerId })
 
   const mediaName: string = mediaId
     ? await mediaSourceService.get(mediaId).then(media => media?.name ?? mediaId)

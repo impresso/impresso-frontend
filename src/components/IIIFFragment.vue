@@ -122,6 +122,28 @@ const sanitizeCoordinates = (coords: ICoords, imageWidth: number, imageHeight: n
   }
 }
 
+/**
+ * Sizes are chosen from the ones the server lists for the whole page. A region has another shape,
+ * so the same width can result in an image that is much higher than any listed size, and servers
+ * such as Scriptorium (BCUL) refuse it. This keeps both sides of the region within `maxSide`,
+ * and does not enlarge the region, which level1 servers may not support.
+ */
+const fitSizeToRegion = (size: string, region: ICoords, maxSide: number): string => {
+  const match = size.match(/^(\d*),(\d*)$/)
+  if (!match) return size
+
+  const requestedScales = [
+    match[1] ? Number(match[1]) / region.w : Infinity,
+    match[2] ? Number(match[2]) / region.h : Infinity
+  ]
+  const scale = Math.min(...requestedScales, maxSide / region.w, maxSide / region.h, 1)
+
+  // Only the longer side is sent: the server derives the other one and keeps the proportions.
+  return region.w >= region.h
+    ? `${Math.max(1, Math.floor(region.w * scale))},`
+    : `,${Math.max(1, Math.floor(region.h * scale))}`
+}
+
 export default defineComponent({
   name: 'IIIFFragment',
   data() {
@@ -135,6 +157,8 @@ export default defineComponent({
       isForbidden: false,
       errorMessage: null,
       adjustedSize: null,
+      /** Longest side of the sizes listed by a level1 server, if any. */
+      maxListedSide: null as number | null,
       isIiifReady: false
     }
   },
@@ -278,12 +302,13 @@ export default defineComponent({
         if (coords.w * coords.h < this.coordMinArea) {
           return `${iiif}/full/${size}/0/${format}`
         }
-        return `${iiif}/${coords.x},${coords.y},${coords.w},${coords.h}/${size}/0/${format}`
+        return `${iiif}/${coords.x},${coords.y},${coords.w},${coords.h}/${this.getRegionSize(size, coords)}/0/${format}`
       }
       if (this.coords) {
         // /125,15,120,140/max/0/default.jpg
-        const { x, y, w, h } = sanitizeCoordinates(this.coords, this.width, this.height)
-        return `${iiif}/${x},${y},${w},${h}/${size}/0/${format}`
+        const coords = sanitizeCoordinates(this.coords, this.width, this.height)
+        const { x, y, w, h } = coords
+        return `${iiif}/${x},${y},${w},${h}/${this.getRegionSize(size, coords)}/0/${format}`
       }
       return `${iiif}/full/${size}/0/${format}`
     },
@@ -385,6 +410,7 @@ export default defineComponent({
         this.width = response.data.width
         this.height = response.data.height
         this.adjustedSize = this.getBestSizeForProfile(this.parsedSize, response.data)
+        this.maxListedSide = this.getMaxListedSide(response.data)
         this.isIiifReady = true
       } catch (error) {
         this.onImageLoadError({
@@ -393,6 +419,15 @@ export default defineComponent({
         } as ImageLoadError)
         this.adjustedSize = this.size
       }
+    },
+    getMaxListedSide({ profile, sizes }: IIIIFProfile): number | null {
+      if (profile !== 'level1' || !sizes?.length) return null
+      return Math.max(...sizes.flatMap(({ width, height }) => [width, height]))
+    },
+    getRegionSize(size: string, region: ICoords): string {
+      // An exact size (w,h) is a deliberate choice of both sides.
+      if (this.maxListedSide == null || this.parsedSize.type === 'exact') return size
+      return fitSizeToRegion(size, region, this.maxListedSide)
     },
     /**
      * Determines the best possible IIIF size parameter based on parsed size and server capabilities

@@ -2,6 +2,7 @@
   <form @submit="submitHandler">
     <div class="input-group">
       <BFormInput
+        ref="inputRef"
         v-model="form.q"
         type="text"
         :debounce="debounce"
@@ -33,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { reactive, useTemplateRef } from 'vue'
 import { useVuelidate } from '@vuelidate/core'
 import {
   required as requiredValidator,
@@ -84,8 +85,13 @@ const validationRules = {
 
 const v$ = useVuelidate(validationRules, form)
 
+const inputRef = useTemplateRef<{ flush: () => void }>('inputRef')
+
 const submitHandler = async (event: Event) => {
   event.preventDefault()
+  // The input debounces its model: without this, submitting right after typing
+  // would send the value of the keystroke before last.
+  inputRef.value?.flush()
   await v$.value.$validate()
   if (v$.value.$error) {
     return

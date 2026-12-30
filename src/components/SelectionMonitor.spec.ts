@@ -1,7 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SelectionMonitor from '@/components/SelectionMonitor.vue'
+import type { Filter } from '@/models'
 import FilterFactory from '@/models/FilterFactory'
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 
@@ -17,6 +18,7 @@ const global = {
   stubs: {
     ModalDraggable: { template: '<div><slot name="header-actions" /><slot /></div>' },
     ItemLabel: true,
+    RouterLink: RouterLinkStub,
     EntityPreview: true,
     MediaSourcePreview: true,
     TopicPreview: true,
@@ -58,6 +60,43 @@ describe('SelectionMonitor search actions', () => {
       ])
     }
   )
+
+  it.each(['partner', 'mediaSource'])(
+    'does not repeat a %s that is already in the search',
+    async type => {
+      const inSearch = { type, q: 'x', context: 'include' } as Filter
+      useSelectionMonitorStore().show({
+        type,
+        item: { id: 'x' },
+        displayCurrentSearchFilters: true,
+        applyCurrentSearchFilters: true
+      })
+      const wrapper = mount(SelectionMonitor, { props: { filters: [inSearch] }, global })
+
+      const summary = wrapper.getComponent({ name: 'SearchQuerySummary' })
+      expect(summary.props('searchQuery').filters).toEqual([inSearch])
+
+      await wrapper
+        .findAll('button')
+        .find(button => button.text() === 'actions.addToCurrentFilters')!
+        .trigger('click')
+      expect(wrapper.emitted('change')?.[0]?.[0]).toEqual([inSearch])
+    }
+  )
+
+  it('links a provider to its page and closes when the link is followed', async () => {
+    const store = useSelectionMonitorStore()
+    store.show({ type: 'partner', item: { id: 'BNL' } })
+    const wrapper = mount(SelectionMonitor, { global })
+
+    const link = wrapper.getComponent(RouterLinkStub)
+    expect(link.props('to')).toEqual({
+      name: 'dataProviderOverview',
+      params: { provider_id: 'BNL' }
+    })
+    await link.trigger('click')
+    expect(store.isActive).toBe(false)
+  })
 
   it('replaces the whole search with only the selected item, even if it is already present', async () => {
     const person = FilterFactory.create({ type: 'person', q: ['person-1'] })
@@ -130,5 +169,26 @@ describe('SelectionMonitor total', () => {
     await open('CH')
     expect(wrapper.html()).toContain('itemStats 42')
     expect(findFacets).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('SelectionMonitor preview links', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it.each([
+    ['mediaSource', 'MediaSourcePreview'],
+    ['newspaper', 'MediaSourcePreview'],
+    ['topic', 'TopicPreview'],
+    ['person', 'EntityPreview']
+  ])('closes the %s preview when its page is opened', async (type, name) => {
+    const monitor = useSelectionMonitorStore()
+    monitor.show({ type, item: { id: 'item-1' } })
+    const wrapper = mount(SelectionMonitor, { global })
+
+    wrapper.getComponent({ name }).vm.$emit('more')
+    await wrapper.vm.$nextTick()
+
+    expect(monitor.isActive).toBe(false)
+    expect(wrapper.findComponent({ name }).exists()).toBe(false)
   })
 })

@@ -43,10 +43,10 @@ import Bucket from '@/models/Bucket'
 
 export default {
   name: 'FilterFacetBucket',
+  emits: ['toggle-bucket'],
   data: () => ({
     operators: ['or', 'and', 'not'],
-    operator: 'or',
-    checked: false
+    operator: 'or'
   }),
   props: {
     bucket: {
@@ -54,6 +54,11 @@ export default {
         IBucket & { checked?: boolean; operator?: string; item?: Bucket['item'] }
       >,
       required: true
+    },
+    /** The parent owns the selection, so that it can also clear it. */
+    checked: {
+      type: Boolean,
+      default: false
     },
     type: {
       type: String as PropType<string>
@@ -73,10 +78,7 @@ export default {
         return this.checked
       },
       set(checked) {
-        this.checked = checked
-        this.bucket.checked = checked // eslint-disable-line
-        this.bucket.operator = this.operator // eslint-disable-line
-        this.$emit('toggle-bucket', this.bucket)
+        this.$emit('toggle-bucket', { ...this.bucket, checked, operator: this.operator })
       }
     },
     selectedOperator() {
@@ -94,9 +96,6 @@ export default {
   components: {
     ItemSelector,
     ItemLabel
-  },
-  mounted() {
-    this.checked = !!this.bucket.checked
   }
 }
 </script>

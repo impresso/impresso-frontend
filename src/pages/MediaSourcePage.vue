@@ -1,87 +1,28 @@
 <template>
   <i-layout>
-    <i-layout-section collapsible width="380px">
-      <template #header>
-        <ul class="nav nav-pills mx-2 mt-1">
-          <li class="nav-item active">
-            <span class="nav-link">
-              {{ $t('mediaSources') }}
-            </span>
-          </li>
-        </ul>
+    <ListOfFindResponseItemsSidebar
+      :service="mediaSourcesService"
+      :title="$t('mediaSources')"
+      :searchPlaceholder="$t('label_filter_media_sources')"
+      :searchButtonLabel="$t('actions.search')"
+      :listIsEmptyMessage="$t('no_media_sources')"
+      :orderByOptions="OrderByOptions.map(value => ({ value, label: $t(`sort_${value}`) }))"
+    >
+      <template #count="{ total }">
+        <span v-html="$t('numbers.mediaSources', { n: $n(total) }, total)"></span>
       </template>
-
-      <ListOfFindResponseItems
-        :service="mediaSourcesService"
-        :params="listParams"
-        :list-is-empty-message="$t('no_media_sources')"
-      >
-        <template #header="{ total, isLoading }">
-          <div class="p-3">
-            <form @submit.prevent="handleSubmitSuggestionQuery">
-              <div class="input-group">
-                <b-form-input
-                  class="border border-dark"
-                  :style="{
-                    'border-top-left-radius': 'var(--border-radius-sm)',
-                    'border-bottom-left-radius': 'var(--border-radius-sm)',
-                    'background-color': 'transparent',
-                    'box-shadow': 'var(--bs-box-shadow-sm)',
-                    color: 'var(--impresso-color-black)'
-                  }"
-                  v-model.trim="suggestionQuery"
-                  :placeholder="$t('label_filter_media_sources')"
-                />
-                <div class="input-group-append">
-                  <button
-                    type="button"
-                    class="btn btn-outline-primary"
-                    :title="$t('placeholder.search')"
-                    @click="handleSubmitSuggestionQuery"
-                    :disabled="isLoading"
-                  >
-                    search
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-          <div class="d-flex justify-content-between align-items-center px-3 pb-3">
-            <h5
-              class="m-0 font-size-inherit"
-              v-html="$t('numbers.mediaSources', { n: $n(total || 0) }, total || 0)"
-            ></h5>
-            <div class="d-flex align-items-center gap-2">
-              <b-dropdown size="sm" variant="outline-primary" right>
-                <template #button-content>
-                  {{ $t(`sort_${orderBy}`) }}
-                </template>
-                <b-dropdown-item
-                  v-for="value in OrderByOptions"
-                  :key="value"
-                  @click="orderBy = value"
-                >
-                  {{ $t(`sort_${value}`) }}
-                </b-dropdown-item>
-              </b-dropdown>
-            </div>
-          </div>
-        </template>
-        <template #default="{ items = [] }">
-          <div ref="sidebarItemsContainerRef">
-            <MediaSourceItem
-              v-for="item in items"
-              show-type
-              show-medium
-              :mediaSourceItem="item"
-              :key="item.id"
-              class="m-3 p-2 rounded-md border shadow-sm mb-4"
-              :class="{ 'border-dark': item.id === mediaSource.id }"
-            />
-          </div>
-        </template>
-      </ListOfFindResponseItems>
-    </i-layout-section>
+      <template #default="{ items }">
+        <MediaSourceItem
+          v-for="item in items"
+          show-type
+          show-medium
+          :mediaSourceItem="item"
+          :key="item.id"
+          class="m-3 p-2 rounded-md border shadow-sm mb-4"
+          :class="{ 'border-dark': item.id === mediaSource?.id }"
+        />
+      </template>
+    </ListOfFindResponseItemsSidebar>
     <i-layout-section main width="auto">
       <template v-slot:header>
         <div class="container-xxl ml-0">
@@ -171,7 +112,7 @@ import { Filter } from '@/models'
 import SearchFacetTimeline from '@/components/SearchFacetTimeline.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 import OpenInSearchButton from '@/components/OpenInSearchButton.vue'
-import ListOfFindResponseItems from '@/components/ListOfFindResponseItems.vue'
+import ListOfFindResponseItemsSidebar from '@/components/ListOfFindResponseItemsSidebar.vue'
 import MediaSourceItem from '@/components/modules/lists/MediaSourceItem.vue'
 
 const route = useRoute()
@@ -180,8 +121,6 @@ const mediaSource = ref<MediaSource>()
 const loading = ref(true)
 const error = ref(false)
 const OrderByOptions = ['name', '-name', 'firstIssue', '-firstIssue', 'lastIssue', '-lastIssue']
-const OrderByDefault = 'name'
-const orderBy = ref(OrderByDefault)
 
 const props = withDefaults(defineProps<{ filtersWithItems: Filter[]; filters: Filter[] }>(), {
   filtersWithItems: () => [],
@@ -244,21 +183,6 @@ const title = computed(() => {
     (endYear ? ` - ${endYear})` : startYear ? ')' : '')
   )
 })
-
-const listParams = computed(() => ({
-  query: {
-    limit: 50,
-    offset: 0,
-    order_by: orderBy.value,
-    term: searchQuery.value ? searchQuery.value : undefined
-  }
-}))
-
-const suggestionQuery = ref('')
-const searchQuery = ref('')
-const handleSubmitSuggestionQuery = async () => {
-  searchQuery.value = suggestionQuery.value
-}
 
 async function fetchMediaSource(): Promise<MediaSource | void> {
   loading.value = true

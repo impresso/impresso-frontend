@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import IIIFFragment from './IIIFFragment.vue'
 import { defaultAuthCondition } from '@/util/imageAuth'
 import { http, HttpResponse } from 'msw'
+import { expect, waitFor } from 'storybook/test'
 
 // Define the component metadata
 const meta: Meta<typeof IIIFFragment> = {
@@ -121,6 +122,51 @@ export const Level1: Story = {
     size: '!496,480',
     scale: 1,
     authCondition: () => false
+  }
+}
+
+// A tall article on a level1 server that refuses images larger than 800 pixels per side
+export const Level1TallRegion: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/level1-page/info.json', () =>
+          HttpResponse.json({
+            width: 1261,
+            height: 2007,
+            sizes: [
+              { width: 150, height: 239 },
+              { width: 300, height: 477 },
+              { width: 450, height: 716 }
+            ],
+            profile: 'level1'
+          })
+        ),
+        http.get('/level1-page/:region/:size/0/default.jpg', ({ params }) => {
+          const [, , w, h] = String(params.region).split(',').map(Number)
+          const [width, height] = String(params.size).split(',').map(Number)
+          const scale = width ? width / w : height / h
+          const [outW, outH] = [Math.round(w * scale), Math.round(h * scale)]
+          if (outW > 800 || outH > 800) return new HttpResponse(null, { status: 400 })
+          return new HttpResponse(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}"><rect width="100%" height="100%" fill="#e8e2d0"/><text x="16" y="32">${outW} × ${outH}</text></svg>`,
+            { headers: { 'Content-Type': 'image/svg+xml' } }
+          )
+        })
+      ]
+    }
+  },
+  args: {
+    iiif: '/level1-page/info.json',
+    fitToRegions: true,
+    size: '250,',
+    scale: 1,
+    regions: [{ coords: { x: 313, y: 211, w: 681, h: 1526 } }],
+    authCondition: () => false
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('img')?.naturalHeight).toBe(716))
+    await expect(canvas.queryByText(/could not be loaded/)).not.toBeInTheDocument()
   }
 }
 
