@@ -18,6 +18,7 @@ import { AnalyticsObject } from '@/plugins/analytics'
 import { Views, ViewUserCollectionDisabled, WebAppBaseUrl } from '@/constants'
 import { useFeaturesStore } from '@/stores/features'
 import { Routes } from '@/router/routes'
+import { CommonQueryParameters } from '@/router/util'
 
 console.debug('[router] Router with BASE_URL set to:', WebAppBaseUrl)
 
@@ -291,6 +292,24 @@ const router = createRouter({
       meta: {
         requiresAuth: false,
         realm: 'issueviewer'
+      },
+      // Legacy links only have `articleId`: open the content item page instead.
+      // The viewer itself always sets `contentItemId`, so its own URLs stay here.
+      beforeEnter: to => {
+        const {
+          [CommonQueryParameters.LegacyArticleId]: articleId,
+          [CommonQueryParameters.ContentItemId]: contentItemId,
+          [CommonQueryParameters.PageNumber]: _page,
+          ...query
+        } = to.query
+        if (typeof articleId !== 'string' || !articleId || contentItemId) return true
+        return {
+          name: 'contentItem',
+          params: {
+            content_item_id: getLongArticleId(to.params.issue_id, getShortArticleId(articleId))
+          },
+          query
+        }
       }
     },
     {
