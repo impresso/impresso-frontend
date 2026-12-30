@@ -71,8 +71,8 @@
         <span
           class="small-caps"
           v-else-if="['imageContentType', 'imageVisualContent'].includes(filter.type)"
-          >{{ item.label }}</span
-        >
+          ><ImageTypeLabel :label="item.label ?? String(item.id)"
+        /></span>
         <template v-else-if="filter.type === 'topic'">
           <span class="small-caps" v-if="item.label">{{ item.label }}</span>
           <span class="small-caps" v-else-if="Array.isArray(item.excerpt) && item.excerpt.length">
@@ -109,6 +109,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import ImageTypeLabel from '@/components/ImageTypeLabel.vue'
 import ItemSelector from '../ItemSelector.vue'
 import type { Entity, FilterWithItems } from '@/models'
 import { isEntityWithDateRange } from '@/models/typeGuards'
