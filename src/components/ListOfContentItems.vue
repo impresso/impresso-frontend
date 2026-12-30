@@ -110,7 +110,7 @@ const emit = defineEmits<{
 }>()
 
 const orderBy = ref('-date')
-const orderByOptions = ['date', '-date', 'ocrQuality', '-ocrQuality']
+const orderByOptions = ['-date', 'date', '-ocrQuality', 'ocrQuality']
 
 const isSuccess = ref(false)
 const topOfListRef = ref<HTMLElement | null>(null)

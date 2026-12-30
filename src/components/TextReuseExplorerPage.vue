@@ -261,16 +261,16 @@ const supportedSearchIndexFilters = filter =>
   SupportedFiltersByContext.textReusePassages.includes(filter.type)
 
 const OrderByOptions = [
-  'date',
   '-date',
-  'clusterSize',
+  'date',
   '-clusterSize',
-  'timeDifferenceDay',
+  'clusterSize',
   '-timeDifferenceDay',
-  'lexicalOverlap',
+  'timeDifferenceDay',
   '-lexicalOverlap',
-  'size',
-  '-size'
+  'lexicalOverlap',
+  '-size',
+  'size'
 ]
 
 export default {

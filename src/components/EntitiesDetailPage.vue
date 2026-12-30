@@ -356,10 +356,10 @@ export default {
     }[] {
       if (this.tab.name === 'content-items') {
         return toOrderByOptions<NonNullable<FindContentItemsQuery['order_by']>>(this.$t, [
-          'date',
           '-date',
-          'relevance',
-          '-relevance'
+          'date',
+          '-relevance',
+          'relevance'
         ])
       }
 

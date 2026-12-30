@@ -74,7 +74,7 @@ export interface Props {
 const props = withDefaults(defineProps<Props>(), {
   item: null,
   filters: () => [],
-  orderByOptions: () => ['date', '-date', 'size', '-size']
+  orderByOptions: () => ['-date', 'date', '-size', 'size']
 })
 
 const totalItems = ref<number>(-1)

@@ -496,7 +496,7 @@ const selectedCollectableItems = computed<ItemWithCollections[]>(() =>
   }))
 )
 
-const orderByOptions = ['-ocrQuality', '-relevance', 'date', '-date'] as const
+const orderByOptions = ['-ocrQuality', '-relevance', '-date', 'date'] as const
 
 const orderBy = computed<FindQuery['order_by']>({
   get: () => {

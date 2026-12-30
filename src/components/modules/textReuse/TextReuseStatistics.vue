@@ -216,7 +216,7 @@ const StatsQueryParams = {
     facet: 'textReuseClusterSize',
     index: 'tr_passages',
     domain: 'newspaper',
-    orderByOptions: ['count asc', 'count desc', 'mean asc', 'mean desc', 'max asc', 'max desc'],
+    orderByOptions: ['count desc', 'count asc', 'mean desc', 'mean asc', 'max desc', 'max asc'],
     options: {
       bandwidth: 40,
       transformLabels: '',
@@ -229,7 +229,7 @@ const StatsQueryParams = {
     facet: 'textReuseClusterLexicalOverlap',
     index: 'tr_passages',
     domain: 'newspaper',
-    orderByOptions: ['count asc', 'count desc', 'mean asc', 'mean desc', 'max asc', 'max desc'],
+    orderByOptions: ['count desc', 'count asc', 'mean desc', 'mean asc', 'max desc', 'max asc'],
     options: {
       bandwidth: 40,
       transformLabels: '',
@@ -294,8 +294,7 @@ export default defineComponent({
   methods: {
     getOrderByLabel(value: string) {
       const [statistic, direction] = value.split(' ')
-      // The chart draws the newspapers from the bottom up, so "asc" shows the highest at the top.
-      return orderByLabel(this.$t, OrderByCriteria[statistic], direction === 'asc')
+      return orderByLabel(this.$t, OrderByCriteria[statistic], direction === 'desc')
     },
     handleMousemove(event: any) {
       // if it is term, get the right label.
@@ -453,6 +452,9 @@ export default defineComponent({
           const s: { meta?: any; items?: any[] } = await stats.find({ query })
           s.meta = s.meta || {}
           s.meta.horizontal = true
+          // The chart draws from the bottom up, so the first newspaper has to come last.
+          // Asking for the opposite order instead would lose it: only the first 100 are sent.
+          if (query.sort) s.items = s.items?.slice().reverse()
           this.stats = s
           // const statsResult = await stats.find({ query })
           // statsResult.meta = statsResult.meta || {}
@@ -481,12 +483,12 @@ export default defineComponent({
     "use_trc_vs_newspapers": "Number of text reuse clusters over time, by newspaper",
     "use_trc_vs_newspapers_description": "This graph shows the number of clusters of text reuse passages per year. Each line represents text reuse clusters in a single newspaper title.",
     "use_tr_vs_time": "Text Reuse over Time",
-    "use_trcsize_vs_newspaper": "Median, min and max cluster size, by newspaper",
+    "use_trcsize_vs_newspaper": "Mean, min and max cluster size, by newspaper",
     "use_trcsize_vs_newspaper_description": "This graph shows the <b class='color-label min'>minimum</b> (blue), <b class='color-label min'>mean</b> (green) and <b class='color-label min'>maximum</b> (orange) number of text reuse passages per cluster in a given newspaper title.",
-    "use_trcsize_vs_time": "Median, Min and Max cluster size over Time",
+    "use_trcsize_vs_time": "Mean, Min and Max cluster size over Time",
     "use_trcsize_vs_time_description": "This graph shows the <b class='color-label min'>minimum</b> (blue), <b class='color-label min'>mean</b> (green) and <b class='color-label min'>maximum</b> (orange) number of text reuse passages per cluster over time.",
     "use_troverlap_vs_newspapers": "Text Reuse lexical Overlap between Newspaper Titles",
-    "use_troverlap_vs_time": "Median, Min and Max lexical Overlap over Time",
+    "use_troverlap_vs_time": "Mean, Min and Max lexical Overlap over Time",
     "use_troverlap_vs_time_description": "This graph shows the <b class='color-label min'>minimum</b> (blue), <b class='color-label min'>mean</b> (green) and <b class='color-label min'>maximum</b> (orange) lexical overlap between text reuse passages over time.",
     "use_trdelta_vs_newspapers": "Publication Time Delta per Newspaper Title",
     "use_trcount_vs_newspapers": " Sum of Passages per Newspaper Title",

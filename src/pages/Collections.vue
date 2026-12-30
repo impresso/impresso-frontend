@@ -100,7 +100,7 @@ provide('updateCollectionsListItem', (itemId: string, patch: Record<string, unkn
 })
 
 const orderBy = ref('-date')
-const orderByOptions = ['date', '-date', 'creationDate', '-creationDate']
+const orderByOptions = ['-date', 'date', '-creationDate', 'creationDate']
 const searchTerm = ref('')
 
 const listParams = computed(() => {

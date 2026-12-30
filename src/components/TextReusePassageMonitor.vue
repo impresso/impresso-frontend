@@ -118,7 +118,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 // Constants
-const OrderByOptions = ['date', '-date', 'size', '-size'] as const
+const OrderByOptions = ['-date', 'date', '-size', 'size'] as const
 type OrderByOption = (typeof OrderByOptions)[number]
 
 // Reactive data

@@ -121,7 +121,7 @@ const route = useRoute()
 const mediaSource = ref<MediaSource>()
 const loading = ref(true)
 const error = ref(false)
-const OrderByOptions = ['name', '-name', 'firstIssue', '-firstIssue', 'lastIssue', '-lastIssue']
+const OrderByOptions = ['name', '-name', '-firstIssue', 'firstIssue', '-lastIssue', 'lastIssue']
 
 const props = withDefaults(defineProps<{ filtersWithItems: Filter[]; filters: Filter[] }>(), {
   filtersWithItems: () => [],

@@ -85,7 +85,7 @@ const QueryParameters = Object.freeze({
 
 const TabObservingList = 'obs'
 const TabBrowseList = 'list'
-const OrderByOptions = ['name', '-name', 'count', '-count', 'count-mentions', '-count-mentions']
+const OrderByOptions = ['name', '-name', '-count', 'count', '-count-mentions', 'count-mentions']
 const OrderByDefault = '-count'
 
 export default {
