@@ -98,3 +98,24 @@ export const withZeroes: Story = {
 export const Highlighted: Story = {
   args: { ...Default.args, highlighted: true }
 }
+
+export const ShortenedTitleWithCounter: Story = {
+  args: {
+    ...Default.args,
+    dataValue: {
+      ...Default.args!.dataValue!,
+      item: { name: 'Bulletin des séances de la Constituante', type: 'newspaper' }
+    },
+    height: 50,
+    maxLabelWidth: 120,
+    counter: '1 of 94'
+  },
+  render: args => ({
+    components: { SourcesOverviewDateValueItem },
+    setup() {
+      return { args }
+    },
+    template:
+      '<div style="height: 100px"><SourcesOverviewDateValueItem style="transform: translate(240px, 0)" v-bind="args" /></div>'
+  })
+}

@@ -12,18 +12,20 @@
     >
       <div
         class="label font-weight-bold small position-relative line-height-1"
-        :class="{ 'reduced-label': reducedLabel }"
-        :title="dataValue.label"
+        :style="{ maxWidth: maxLabelWidth + 'px' }"
+        :title="label"
       >
         {{ label }}
         <div class="font-weigh-normal very-small-caps">
           {{ $t(`buckets.sourceType.${dataValue.item?.type}`) }}
         </div>
       </div>
-      <div v-if="dataValue.dateRange" class="date-range text-no-wrap very-small">
-        {{ $d(dataValue.dateRange[0], 'month') }}
+      <div class="d-flex flex-column align-items-end very-small line-height-1">
+        <div v-if="counter" class="counter rounded-sm px-2 text-muted">{{ counter }}</div>
+        <div :class="dataValue.dateRange ? 'date-range' : 'date'">
+          {{ $d(dataValue.dateRange ? dataValue.dateRange[0] : dataValue.date, 'month') }}
+        </div>
       </div>
-      <div v-else class="date very-small">{{ $d(dataValue.date, 'month') }}</div>
     </div>
     <div
       class="position-absolute left-0"
@@ -98,7 +100,10 @@ export interface SourcesOverviewDateValueItemProps {
   dataValue: DataValue<any>
   /* frame the bar, for example while its tooltip is shown */
   highlighted?: boolean
-  reducedLabel?: boolean
+  /* maximum width of the title in pixels, longer titles are shortened */
+  maxLabelWidth?: number
+  /* position in the list, shown above the start date */
+  counter?: string
   width?: number
   height?: number
   barHeight?: number
@@ -113,7 +118,8 @@ export interface SourcesOverviewDateValueItemProps {
 
 const props = withDefaults(defineProps<SourcesOverviewDateValueItemProps>(), {
   highlighted: false,
-  reducedLabel: false,
+  maxLabelWidth: 200,
+  counter: undefined,
   width: 100,
   height: 30,
   barHeight: 1,
@@ -183,15 +189,13 @@ const onClick = (event: MouseEvent) => {
   outline: 1px solid var(--impresso-color-black);
 }
 .SourcesOverviewDateValueItem .label {
-  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.SourcesOverviewDateValueItem .reduced-label {
-  max-width: 50px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.SourcesOverviewDateValueItem .counter {
+  margin-bottom: 2px;
+  padding-block: 1px;
+  background-color: var(--clr-grey-100-rgba-10);
 }
 </style>
