@@ -1,13 +1,16 @@
 <template>
-  <Dropdown
-    :model-value="modelValue"
-    :options="options"
-    size="sm"
-    variant="outline-secondary"
-    right
-    data-testid="sources-order"
-    @update:model-value="emit('update:modelValue', $event)"
-  />
+  <div class="d-flex align-items-center gap-2">
+    <span class="small-caps text-nowrap">{{ $t('label_order') }}</span>
+    <Dropdown
+      :model-value="modelValue"
+      :options="options"
+      size="sm"
+      variant="outline-secondary"
+      right
+      data-testid="sources-order"
+      @update:model-value="emit('update:modelValue', $event)"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -27,13 +30,14 @@ const options = computed(() => SourcesOrders.map(value => ({ value, text: t(`ord
 <i18n lang="json">
 {
   "en": {
-    "order_firstDate": "Order by first date ↑",
-    "order_-firstDate": "Order by first date ↓",
-    "order_lastDate": "Order by last date ↑",
-    "order_-lastDate": "Order by last date ↓",
-    "order_title": "Order by title, A–Z",
-    "order_-title": "Order by title, Z–A",
-    "order_-contentItems": "Order by content items ↓"
+    "label_order": "Order by",
+    "order_firstDate": "First date (oldest first)",
+    "order_-firstDate": "First date (newest first)",
+    "order_lastDate": "Last date (oldest first)",
+    "order_-lastDate": "Last date (newest first)",
+    "order_title": "Title (A–Z)",
+    "order_-title": "Title (Z–A)",
+    "order_-contentItems": "Number of content items"
   }
 }
 </i18n>
