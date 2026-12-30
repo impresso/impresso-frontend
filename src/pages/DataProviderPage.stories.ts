@@ -4,6 +4,7 @@ import { expect, waitFor } from 'storybook/test'
 import { getCurrentInstance } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { MockContentItemPublicDomain } from '.storybook/mockData/contentItems'
+import { findDataProvidersHandler } from '.storybook/mswHandlers'
 import ItemOverview from '@/components/ItemOverview.vue'
 import ListOfContentItems from '@/components/ListOfContentItems.vue'
 import { getImpressoMetadata } from '@/models/ImpressoMetadata'
@@ -103,7 +104,9 @@ const meta = {
       metadata.impressoDataProviders = previous
     }
   },
-  parameters: { msw: { handlers: [facetsHandler(facets), contentItemsHandler] } }
+  parameters: {
+    msw: { handlers: [facetsHandler(facets), contentItemsHandler, findDataProvidersHandler] }
+  }
 } satisfies Meta<StoryArgs>
 
 export default meta
@@ -113,10 +116,14 @@ type Story = StoryObj<StoryArgs>
 export const Overview: Story = {
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole('heading', { name: 'Swiss Radio Television (RTS)' })
+      await canvas.findByRole('heading', { level: 3, name: 'Swiss Radio Television (RTS)' })
     ).toBeVisible()
     await expect(await canvas.findByText('Miroir du monde')).toBeVisible()
     await expect(canvas.getByRole('link', { name: 'Overview' })).toHaveClass('active')
+    // The sidebar lists the other providers to move on to.
+    await expect(
+      await canvas.findByRole('link', { name: 'National Library of Luxembourg' })
+    ).toBeVisible()
   }
 }
 
@@ -131,7 +138,9 @@ export const ContentItems: Story = {
 /** A provider from the list that has no content in Impresso yet. */
 export const NoContentItems: Story = {
   args: { providerId: 'DLR' },
-  parameters: { msw: { handlers: [facetsHandler([]), contentItemsHandler] } },
+  parameters: {
+    msw: { handlers: [facetsHandler([]), contentItemsHandler, findDataProvidersHandler] }
+  },
   play: async ({ canvas }) => {
     await waitFor(() =>
       expect(canvas.getAllByText(/no content items from this provider/i)).toHaveLength(1)

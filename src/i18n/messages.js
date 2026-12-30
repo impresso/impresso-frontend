@@ -253,6 +253,8 @@ export default {
         'no collections | <span class="number">1</span> collection | <span class="number">{n}</span> collections',
       mediaSources:
         'no media sources | <span class="number">1</span> media source | <span class="number">{n}</span> media sources',
+      dataProviders:
+        'no data providers | <span class="number">1</span> data provider | <span class="number">{n}</span> data providers',
       articles:
         'no content items | <span class="number">1</span> content item | <span class="number">{n}</span> content items',
       articlesInCommon:

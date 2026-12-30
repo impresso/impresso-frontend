@@ -12,6 +12,7 @@ import {
   MockUserSpecialMembershipRequestReviews,
   MockUserSpecialMembershipRequests
 } from './mockData/specialMembership'
+import { MockDataProviders } from './mockData/dataProviders'
 import { MockMediaSources } from './mockData/mediaSources'
 import { MockTopic } from './mockData/topics'
 import { MockAudioContentItem, MockContentItemPublicDomain } from './mockData/contentItems'
@@ -271,6 +272,40 @@ export const findMediaSourcesHandler = http.get('/api/media-sources', async ({ r
     data: items,
     pagination: {
       total: MockMediaSources.length,
+      offset: offset,
+      limit: limit
+    }
+  } satisfies BaseFindResponse)
+})
+
+const asDataProvider = (provider: (typeof MockDataProviders)[number]) => ({
+  ...provider,
+  name: provider.names[0]?.name ?? provider.id
+})
+
+export const getDataProviderHandler = http.get('/api/data-providers/:id', async ({ params }) => {
+  const { id } = params
+  await new Promise(resolve => setTimeout(resolve, 500)) // Simulate network delay
+  const provider = MockDataProviders.find(({ id: providerId }) => providerId === id)
+  return provider ? HttpResponse.json(asDataProvider(provider)) : HttpResponse.json(null)
+})
+
+export const findDataProvidersHandler = http.get('/api/data-providers', async ({ request }) => {
+  const url = new URL(request.url)
+  const limit = parseInt(url.searchParams.get('limit') || '20')
+  const offset = parseInt(url.searchParams.get('offset') || '0')
+  const term = url.searchParams.get('term')?.toLowerCase()
+  await new Promise(resolve => setTimeout(resolve, 500)) // Simulate network delay
+  const matching = MockDataProviders.map(asDataProvider).filter(
+    provider =>
+      term == null ||
+      provider.id.toLowerCase().includes(term) ||
+      provider.names.some(({ name }) => name.toLowerCase().includes(term))
+  )
+  return HttpResponse.json({
+    data: matching.slice(offset, offset + limit),
+    pagination: {
+      total: matching.length,
       offset: offset,
       limit: limit
     }

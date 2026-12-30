@@ -9,7 +9,9 @@ const { route } = vi.hoisted(() => ({
 }))
 const currentRoute = reactive(route)
 vi.mock('vue-router', () => ({ useRoute: () => currentRoute }))
-vi.mock('@/services', () => ({}))
+vi.mock('@/services', () => ({
+  dataProviders: { path: 'data-providers', find: vi.fn() }
+}))
 
 const RouterView = {
   name: 'RouterView',
@@ -24,7 +26,9 @@ const mountPage = (provider_id: string, name = 'dataProviderOverview') => {
     global: {
       mocks: { $t: (key: string) => key, $n: String, $d: String },
       stubs: {
+        'i-layout': { template: '<div><slot /></div>' },
         'i-layout-section': { template: '<div><slot name="header" /><slot /></div>' },
+        ListOfFindResponseItemsSidebar: stub('ListOfFindResponseItemsSidebar', ['service', 'title']),
         PageNavbarHeading: {
           name: 'PageNavbarHeading',
           props: ['label', 'title'],

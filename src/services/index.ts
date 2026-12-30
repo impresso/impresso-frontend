@@ -11,7 +11,7 @@ import imagesHooks from './hooks/images'
 import uploadedImagesHooks from './hooks/uploadedImages'
 import { configureRestTransport, configureSocketIoTransport } from './transport'
 import type { EmailVerificationService, EmailVerificationResendService, Services } from './types'
-import { DataProvidersService } from './local/dataProviders'
+import { DataProvidersService as LocalDataProvidersService } from './local/dataProviders'
 
 export const app = feathers<Services>()
 
@@ -232,7 +232,13 @@ export const datalabSupport = app.service('datalab-support')
 export const barista = app.service('barista-proxy')
 export const baristaConversations = app.service('barista-conversations')
 export const mediaSources = app.service('media-sources')
-export const dataProviders = new DataProvidersService()
+export const dataProviders = app.service('data-providers')
+/**
+ * @deprecated Reads the data providers from `window.impressoDataProviders`.
+ * Use the `dataProviders` API service above, or `getDataProviderLabel` when you
+ * only need the name to display.
+ */
+export const dataProvidersLocal = new LocalDataProvidersService()
 
 export const embedderTextTool = app.service('/tools/embedder/text')
 
