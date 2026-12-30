@@ -94,6 +94,16 @@ export const PageFilter: Story = {
   } as StoryProps
 }
 
+export const IssueFilter: Story = {
+  args: {
+    filters: [{ type: 'issue', q: ['AS-2015-01-01-a'], items: [{ id: 'AS-2015-01-01-a' }] }]
+  } as StoryProps,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /AS-2015-01-01-a/ }))
+    await expect(await canvas.findByText('Issue')).toBeVisible()
+  }
+}
+
 export const ManyPagesFilter: Story = {
   args: {
     filters: [

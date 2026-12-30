@@ -635,6 +635,7 @@ watch(
     "tabs_mention_overview": "mention",
     "tabs_collection_overview": "collection",
     "tabs_mediaSource_overview": "media source",
+    "tabs_issue_overview": "issue",
     "tabs_string_overview": "Text search",
     "tabs_permissionExplore_overview": "permission to explore in Web App",
     "tabs_permissionGetTranscript_overview": "permission to get transcript",
