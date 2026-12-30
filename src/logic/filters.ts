@@ -141,6 +141,27 @@ export const containsFilter = expectedFilter => filter => {
   return expectedMergeKey === mergeKey && noramlisedQA === noramlisedQB
 }
 
+const getFilterIdentity = (filter: Filter): string => {
+  const { type, context = 'include', precision = 'exact', op = 'OR', q, uids } = filter
+  const values = [q ?? []].flat()
+  // the operator only matters between several values
+  return JSON.stringify([type, context, precision, values.length > 1 ? op : null, values, uids])
+}
+
+/**
+ * Add filters to a list, leaving out those that are already in it.
+ */
+export function appendFilters(filters: Filter[], added: Filter | Filter[]): Filter[] {
+  const known = new Set(filters.map(getFilterIdentity))
+  const newFilters = [added].flat().filter(filter => {
+    const identity = getFilterIdentity(filter)
+    if (known.has(identity)) return false
+    known.add(identity)
+    return true
+  })
+  return filters.concat(newFilters)
+}
+
 /**
  * Facets and filters by context.
  * Usually there are more facets than filters (some filters are hidden)

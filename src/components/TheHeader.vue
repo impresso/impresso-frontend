@@ -68,7 +68,7 @@
           </li>
           <li class="px-2">
             <RouterLink
-              :to="{ name: 'compare', query: { left: searchQueryHash } }"
+              :to="{ name: 'compare', query: compareRouteQuery }"
               active-class="active"
               title="Inspect & Compare"
               class="nav-link"
@@ -227,6 +227,7 @@ import Logo from '@/components/Logo.vue'
 import LinkToModal from './LinkToModal.vue'
 import TasksDropdownPreview from '@/components/TasksDropdownPreview.vue'
 import { getLatestSerializedSearchQuery } from '@/logic/storage'
+import { getCompareRouteQuery, recordVisitedRoute } from '@/logic/latestComparison'
 import { useJobsStore } from '@/stores/jobs'
 import { useFeaturesStore } from '@/stores/features'
 import { useUserStore } from '@/stores/user'
@@ -244,7 +245,7 @@ import { RouterLink } from 'vue-router'
 import SwitchBetweenAppDatalab from 'impresso-ui-components/components/logos/SwitchBetweenAppDatalab.vue'
 import { Routes } from '@/router/routes'
 import type { RouteLocationRaw } from 'vue-router'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import InfoButton from './base/InfoButton.vue'
 import { triggerClickOutside } from '@/composables/useClickOutside'
 
@@ -256,12 +257,20 @@ const notificationsStore = useNotificationsStore()
 
 const jobsPaginationPerPage = 4
 
+// `sync`: the links below read the stored queries as soon as the route changes.
+watch(useRouter().currentRoute, (to, from) => recordVisitedRoute(to, from), {
+  immediate: true,
+  flush: 'sync'
+})
+
 const searchQueryHash = computed(() => {
   const sq = route.query.sq
   if (Array.isArray(sq) && sq[0] != null) return sq[0]
   if (!Array.isArray(sq) && sq != null) return String(sq)
   return getLatestSerializedSearchQuery() ?? ''
 })
+
+const compareRouteQuery = computed(() => getCompareRouteQuery(searchQueryHash.value))
 
 const loginRouteParams = computed(() => ({
   name: 'login',
