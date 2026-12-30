@@ -13,7 +13,6 @@
         :default-current-page-index="pageIndex"
         :article="selectedArticle"
         :marginalia-sections="[]"
-        class="show-outlines"
         @page-changed="changePage"
         @article-selected="selectArticle"
       />

@@ -52,6 +52,7 @@
               :item="monitor.item"
               :itemType="monitor.type"
               class="mx-3 mb-2 text-muted"
+              @more="hide"
             >
             </MediaSourcePreview>
 
