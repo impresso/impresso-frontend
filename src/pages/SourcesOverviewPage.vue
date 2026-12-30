@@ -8,7 +8,14 @@ import SourcesOverviewTimeline, {
 } from '@/components/sourcesOverview/SourcesOverviewTimeline.vue'
 import { buildEmptyFacets, SearchDecimalFacetTypes, SearchDynamicFacetTypes } from '@/logic/facets'
 import { serializeFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
+import {
+  DefaultSourcesOrder,
+  sortSources,
+  toSourcesOrder,
+  type SourcesOrder
+} from '@/logic/sourcesOrder'
 import FacetModel from '@/models/Facet'
+import { CommonQueryParameters } from '@/router/util'
 import {
   searchFacets as searchFacetsService,
   stats as statsService,
@@ -21,6 +28,7 @@ import type { DataValue } from '@/components/sourcesOverview/SourcesOverviewDate
 import type { MediaSource } from '@/models/generated/canonical'
 import InfoButton from '@/components/base/InfoButton.vue'
 import SourceOverviewLegend from '@/components/sourcesOverview/SourceOverviewLegend.vue'
+import SourceOverviewOrder from '@/components/sourcesOverview/SourceOverviewOrder.vue'
 import SourceOverviewNavigator from '@/components/sourcesOverview/SourceOverviewNavigator.vue'
 import SourcesOverviewModal from '@/components/sourcesOverview/SourcesOverviewModal.vue'
 import SourceOverviewMiniTimeline from '@/components/sourcesOverview/SourceOverviewMiniTimeline.vue'
@@ -111,6 +119,34 @@ const loadCollectionsFlag = computed({
   }
 })
 
+const sourcesOrder = computed<SourcesOrder>({
+  get() {
+    return toSourcesOrder(route.query[CommonQueryParameters.VisualisationOrderBy])
+  },
+  set(order) {
+    router.push({
+      query: {
+        ...route.query,
+        [CommonQueryParameters.VisualisationOrderBy]:
+          order === DefaultSourcesOrder ? undefined : order
+      }
+    })
+  }
+})
+
+const sortedDataValues = computed(() => sortSources(dataValues.value, sourcesOrder.value))
+
+// `post`: the timeline must have drawn the new order before it can scroll to it
+watch(
+  [sourcesOrder, dataValues],
+  ([order], [previousOrder]) => {
+    if (order !== previousOrder || order !== DefaultSourcesOrder) {
+      timelineRef.value?.scrollToFirstRows()
+    }
+  },
+  { flush: 'post' }
+)
+
 const shouldLoadCollections = computed(() => userStore.isLoggedIn && loadCollectionsFlag.value)
 
 const visualisationSettingsDefaults = {
@@ -129,7 +165,11 @@ const minimumVerticalGap = ref<number>(visualisationSettingsDefaults.minimumVert
 const minimumVerticalHeight = ref<number>(visualisationSettingsDefaults.minimumVerticalHeight)
 const withPowerScale = ref(visualisationSettingsDefaults.withPowerScale)
 const timelineViewport = ref<TimelineViewport | null>(null)
-const selectedIdx = ref<number | null>(null)
+const selectedId = ref<string | null>(null)
+const selectedIdx = computed<number | null>(() => {
+  const idx = sortedDataValues.value.findIndex(({ id }) => id === selectedId.value)
+  return idx === -1 ? null : idx
+})
 const timelineRef = ref<InstanceType<typeof SourcesOverviewTimeline>>()
 const mediaType = ref<MediaType>('radio_broadcast')
 
@@ -149,9 +189,9 @@ const isNavigatorReduced = computed({
 const selectionMonitorStore = useSelectionMonitorStore()
 
 const handleTooltipClick = (pos: TooltipPosition) => {
-  const item = dataValues.value[pos.idx]
+  const item = sortedDataValues.value[pos.idx]
   if (item) {
-    selectedIdx.value = pos.idx
+    selectedId.value = item.id
     selectionMonitorStore.show({
       item,
       searchIndex: 'search',
@@ -194,14 +234,16 @@ const initializeMediaTypeFromFilters = () => {
 }
 
 watch(
-  [allowedFilters, shouldLoadCollections],
-  async ([newVal], _, onCleanup) => {
+  // compared as text, because every change of the address creates new filter objects
+  [() => serializeFilters(allowedFilters.value), shouldLoadCollections],
+  async (_newValues, _oldValues, onCleanup) => {
+    const newVal = allowedFilters.value
     // a slow response must not replace the results of newer filters
     let isStale = false
     onCleanup(() => {
       isStale = true
     })
-    selectedIdx.value = null
+    selectedId.value = null
     selectionMonitorStore.hide()
     isLoading.value = true
     totalResults.value = 0
@@ -433,6 +475,7 @@ onMounted(() => {
               :normalize-locally="normalize"
               :with-power-scale="withPowerScale"
             />
+            <SourceOverviewOrder v-model="sourcesOrder" class="mr-2" />
             <b-dropdown
               size="sm"
               variant="outline-secondary"
@@ -570,7 +613,7 @@ onMounted(() => {
         :fitToContainerWidth="fitToContainerWidth"
         :startDate="minStartDate"
         :endDate="maxEndDate"
-        :dataValues="dataValues"
+        :dataValues="sortedDataValues"
         :minimumGap="minimumGap"
         :minimumVerticalGap="minimumVerticalGap"
         :minimumVerticalHeight="minimumVerticalHeight"
@@ -599,7 +642,7 @@ onMounted(() => {
             <SourceOverviewMiniTimeline
               :startDate="minStartDate"
               :endDate="maxEndDate"
-              :dataValues="dataValues"
+              :dataValues="sortedDataValues"
               :containerWidth="250"
               :height="200"
             />
