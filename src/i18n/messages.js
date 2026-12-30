@@ -542,7 +542,7 @@ export default {
         }
       },
       country: {
-        title: 'Country | Country | Countries',
+        title: 'Country of publication | Country of publication | Countries of publication',
         filterTitle: 'country of publication',
         filtered: 'results are filtered when:',
         selected:
@@ -684,7 +684,7 @@ export default {
         filterTitle: 'person',
         filterBy: 'filter by person mentioned (experimental)',
         filtered: 'results are filtered when:',
-        selected: 'filter results if <b>one of {count} selected</b> people are mentioned',
+        selected: 'filter results if <b>one of {count} selected</b> persons is mentioned',
         description: 'check one or more persons to filter results',
         empty: 'No person has been recognized in results'
       },
@@ -714,10 +714,10 @@ export default {
       textReuseCluster: {
         filterBy: 'filter by text reuse cluster',
         item: 'Text reuse cluster id',
-        title: 'Text reuse clusters',
+        title: 'Text reuse cluster | Text reuse cluster | Text reuse clusters',
         description: 'check one or more text reuse cluster to filter results',
         selected: 'filter results if <b>one of {count} selected</b> text reuse cluster applies',
-        filterTitle: 'text reuse clusters',
+        filterTitle: 'text reuse cluster',
         filtered: 'results are filtered when:',
         empty: '(no results)',
         context: {
@@ -729,7 +729,7 @@ export default {
         title: 'title'
       },
       type: {
-        title: 'Item type | Item types | Item types',
+        title: 'Item type | Item type | Item types',
         optionsTitle: 'Article content type',
         filterTitle: 'item type',
         filtered: 'results are filtered when:',

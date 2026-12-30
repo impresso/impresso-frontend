@@ -32,8 +32,8 @@ const meta: Meta<ComponentProps> = {
         const handleLoadMoreItems = (facet: FacetContainer) => {
           console.log('Load more items for facet:', facet.id)
         }
-        
-        return { 
+
+        return {
           args,
           handleLoadMoreItems
         }
@@ -49,16 +49,62 @@ type Story = StoryObj<typeof meta>
 // Helper function to generate mock facet items
 const generateFacetItems = (facetType: string, count: number): FacetItem[] => {
   const baseNames = {
-    newspaper: ['The Times', 'Le Monde', 'Corriere della Sera', 'El País', 'Frankfurter Allgemeine', 'The Guardian', 'La Repubblica', 'Die Zeit'],
-    language: ['English', 'French', 'German', 'Italian', 'Spanish', 'Portuguese', 'Dutch', 'Russian'],
-    country: ['United Kingdom', 'France', 'Germany', 'Italy', 'Spain', 'Netherlands', 'Switzerland', 'Austria'],
-    topic: ['Politics', 'Economy', 'Culture', 'Science', 'Sports', 'Technology', 'Health', 'Education'],
-    person: ['Napoleon Bonaparte', 'Marie Curie', 'Albert Einstein', 'Winston Churchill', 'Charles Darwin', 'Leonardo da Vinci', 'Shakespeare', 'Beethoven'],
+    newspaper: [
+      'The Times',
+      'Le Monde',
+      'Corriere della Sera',
+      'El País',
+      'Frankfurter Allgemeine',
+      'The Guardian',
+      'La Repubblica',
+      'Die Zeit'
+    ],
+    language: [
+      'English',
+      'French',
+      'German',
+      'Italian',
+      'Spanish',
+      'Portuguese',
+      'Dutch',
+      'Russian'
+    ],
+    country: [
+      'United Kingdom',
+      'France',
+      'Germany',
+      'Italy',
+      'Spain',
+      'Netherlands',
+      'Switzerland',
+      'Austria'
+    ],
+    topic: [
+      'Politics',
+      'Economy',
+      'Culture',
+      'Science',
+      'Sports',
+      'Technology',
+      'Health',
+      'Education'
+    ],
+    person: [
+      'Napoleon Bonaparte',
+      'Marie Curie',
+      'Albert Einstein',
+      'Winston Churchill',
+      'Charles Darwin',
+      'Leonardo da Vinci',
+      'Shakespeare',
+      'Beethoven'
+    ],
     location: ['Paris', 'London', 'Berlin', 'Rome', 'Madrid', 'Amsterdam', 'Vienna', 'Zurich']
   }
-  
-  const names = baseNames[facetType] || Array.from({ length: count }, (_, i) => `${facetType} ${i + 1}`)
-  
+
+  const names =
+    baseNames[facetType] || Array.from({ length: count }, (_, i) => `${facetType} ${i + 1}`)
+
   return Array.from({ length: Math.min(count, names.length) }, (_, i) => ({
     label: names[i],
     left: Math.floor(Math.random() * 500) + 100,
@@ -68,7 +114,11 @@ const generateFacetItems = (facetType: string, count: number): FacetItem[] => {
 }
 
 // Helper function to generate mock facet containers
-const generateFacetContainer = (facetId: string, itemCount: number, totalBuckets?: number): FacetContainer => ({
+const generateFacetContainer = (
+  facetId: string,
+  itemCount: number,
+  totalBuckets?: number
+): FacetContainer => ({
   id: facetId,
   items: generateFacetItems(facetId, itemCount),
   numBuckets: totalBuckets || itemCount
@@ -136,10 +186,7 @@ export const LargeFacetSet: Story = {
 
 export const SquareRootScale: Story = {
   args: {
-    facets: [
-      generateFacetContainer('newspaper', 4),
-      generateFacetContainer('language', 3)
-    ],
+    facets: [generateFacetContainer('newspaper', 4), generateFacetContainer('language', 3)],
     scale: 'sqrt',
     roundValueFn: defaultRoundValueFn
   }
@@ -223,7 +270,7 @@ export const RealWorldExample: Story = {
           { label: 'Journal de Genève', left: 2341, right: 1876, intersection: 432 },
           { label: 'Le Temps', left: 1987, right: 2156, intersection: 389 },
           { label: 'Gazette de Lausanne', left: 1654, right: 1432, intersection: 287 },
-          { label: 'Feuille d\'Avis de Lausanne', left: 1234, right: 1567, intersection: 201 },
+          { label: "Feuille d'Avis de Lausanne", left: 1234, right: 1567, intersection: 201 },
           { label: 'Tribune de Genève', left: 967, right: 1123, intersection: 156 }
         ]
       },
@@ -239,7 +286,10 @@ export const RealWorldExample: Story = {
       }
     ],
     roundValueFn: (value: number) => {
-      return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+      return new Intl.NumberFormat('en-US', {
+        notation: 'compact',
+        maximumFractionDigits: 1
+      }).format(value)
     }
   }
 }
@@ -288,5 +338,21 @@ export const MediaSources: Story = {
   }),
   play: async ({ canvas }) => {
     for (const [, name] of sources) await expect(canvas.getByText(name)).toBeVisible()
+  }
+}
+
+export const FacetNames: Story = {
+  args: {
+    facets: [
+      generateFacetContainer('type', 3),
+      generateFacetContainer('country', 3),
+      generateFacetContainer('nag', 3)
+    ],
+    roundValueFn: defaultRoundValueFn
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Item type')).toBeVisible()
+    await expect(canvas.getByText('Country of publication')).toBeVisible()
+    await expect(canvas.getByText('News Agency')).toBeVisible()
   }
 }

@@ -30,19 +30,18 @@ import type { FacetContainer } from '@/components/modules/searchQueriesCompariso
 
 const CompareFacetItemsLimit = 10
 
+/** In the same order as in the sidebar of the search page, see `TextContentItemFacets`. */
 export const ComparisonFacets: [FacetContainer['id'], FacetContainer['visualisationType']][] = [
-  // lightweight
   ['year', 'timeline'],
-  ['mediaSource', 'bars'],
-  ['country', 'bars'],
   ['language', 'bars'],
+  ['mediaSource', 'bars'],
   ['type', 'bars'],
-  // heavyweight
-  ['topic', 'bars'],
+  ['country', 'bars'],
   ['person', 'bars'],
   ['location', 'bars'],
+  ['nag', 'bars'],
   ['organisation', 'bars'],
-  ['nag', 'bars']
+  ['topic', 'bars']
 ]
 
 const deepEqual = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
