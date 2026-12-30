@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SelectionMonitor from '@/components/SelectionMonitor.vue'
+import type { Filter } from '@/models'
 import FilterFactory from '@/models/FilterFactory'
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 
@@ -56,6 +57,29 @@ describe('SelectionMonitor search actions', () => {
         context,
         expect.objectContaining({ type: 'person', q: ['person-1'] })
       ])
+    }
+  )
+
+  it.each(['partner', 'mediaSource'])(
+    'does not repeat a %s that is already in the search',
+    async type => {
+      const inSearch = { type, q: 'x', context: 'include' } as Filter
+      useSelectionMonitorStore().show({
+        type,
+        item: { id: 'x' },
+        displayCurrentSearchFilters: true,
+        applyCurrentSearchFilters: true
+      })
+      const wrapper = mount(SelectionMonitor, { props: { filters: [inSearch] }, global })
+
+      const summary = wrapper.getComponent({ name: 'SearchQuerySummary' })
+      expect(summary.props('searchQuery').filters).toEqual([inSearch])
+
+      await wrapper
+        .findAll('button')
+        .find(button => button.text() === 'actions.addToCurrentFilters')!
+        .trigger('click')
+      expect(wrapper.emitted('change')?.[0]?.[0]).toEqual([inSearch])
     }
   )
 

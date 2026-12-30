@@ -40,6 +40,7 @@
 <script setup lang="ts">
 import { FacetType } from '@/models'
 import { Topic } from '@/models/generated/canonical'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 import { computed } from 'vue'
 import ImageTypeLabel from '@/components/ImageTypeLabel.vue'
 import TextReuseClusterLabel from './TextReuseClusterLabel.vue'
@@ -86,6 +87,7 @@ const isCluster = computed(
 const isPassage = computed(() => !props.item.label && props.type === 'textReusePassage')
 
 function resolveLabel(item: Record<string, any>, type: string) {
+  if (type === 'partner') return getDataProviderLabel(item)
   if (item.label) return item.label
   if (type === 'textReuseCluster') return item.id // cluster without clusterSize
   if (PERMISSION_TYPES.has(type)) return item.title
