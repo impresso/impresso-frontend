@@ -122,8 +122,12 @@
                   v-if="['topic', 'mention'].includes(type)"
                   v-html="s.h"
                 />
-                <span v-if="s.type === 'daterange'">
-                  {{ $d(s.daterange?.start, 'short') }} - {{ $d(s.daterange?.end, 'short') }}
+                <span v-if="type === 'month'">{{ $t(`buckets.month.${s.item?.id}`) }}</span>
+                <span v-if="type === 'daterange' && s.daterange">
+                  {{ $d(s.daterange.start, 'compactUtc') }}
+                  <template v-if="!isSingleDay(s.daterange)">
+                    – {{ $d(s.daterange.end, 'compactUtc') }}
+                  </template>
                 </span>
               </div>
             </div>
@@ -139,6 +143,8 @@ import { computed, nextTick, ref } from 'vue'
 import FilterFactory from '@/models/FilterFactory'
 import { useAutocompleteStore } from '@/stores/autocomplete'
 import { useUserStore } from '@/stores/user'
+import { findMonths } from '@/logic/months'
+import type Daterange from '@/models/Daterange'
 import type { FacetType, Filter } from '@/models'
 import { useClickOutside } from '@/composables/useClickOutside'
 import InfoButton from './base/InfoButton.vue'
@@ -148,6 +154,8 @@ import SearchModeSwitch from './SearchModeSwitch.vue'
 import type { SearchMode } from './SearchModeSwitch.vue'
 
 const AVAILABLE_TYPES = [
+  'month',
+  'daterange',
   'newspaper',
   'topic',
   'location',
@@ -159,8 +167,19 @@ const AVAILABLE_TYPES = [
   'mention'
 ] as const
 
+// Suggestion types without a "more like this" row that opens the explorer.
+const TypesWithoutExplorer: string[] = [
+  'month',
+  'daterange',
+  'mention',
+  'newsagency',
+  'radiostation'
+]
+
 // Maps suggestion types to corresponding Icon component names
 const typeIconMap: Record<string, string> = {
+  month: 'month',
+  daterange: 'daterange',
   newspaper: 'newspaper',
   topic: 'label',
   location: 'position',
@@ -192,14 +211,12 @@ interface Suggestion extends Record<string, any> {
   fake?: boolean
   h?: string
   item?: Record<string, any>
-  daterange?: {
-    start: Date
-    end: Date
-  }
+  daterange?: Daterange
 }
 
 interface SubmitPayload {
   type?: string
+  daterange?: Daterange
   item?: Record<string, any>
   q?: string
   fake?: boolean
@@ -245,7 +262,14 @@ const selectedIndex = ref(0)
 const recentSuggestions = ref<InitialSuggestion[]>([])
 const collectionSuggestions = ref<Suggestion[]>([])
 const generalSuggestions = ref<Suggestion[]>([])
-const suggestions = computed(() => [...generalSuggestions.value, ...collectionSuggestions.value])
+const monthSuggestions = computed<Suggestion[]>(() =>
+  findMonths(q.value).map(id => ({ type: 'month', item: { id } }))
+)
+const suggestions = computed(() => [
+  ...monthSuggestions.value,
+  ...generalSuggestions.value,
+  ...collectionSuggestions.value
+])
 let searchSequence = 0
 
 const autocomplete = ref<HTMLElement>()
@@ -292,7 +316,7 @@ const suggestionData = computed(() => {
         }
       })
 
-      if (type !== 'mention') {
+      if (!TypesWithoutExplorer.includes(type)) {
         idx += 1
         index[type].push({
           type,
@@ -320,12 +344,6 @@ const suggestionTypes = computed(() => {
   return AVAILABLE_TYPES.filter(type => !!suggestionIndex.value[type])
 })
 
-const suggestionType = computed<FacetType>(() => {
-  if (!selectableSuggestions.value[selectedIndex.value]) {
-    return 'string' as FacetType
-  }
-  return (selectableSuggestions.value[selectedIndex.value].type || 'string') as FacetType
-})
 const searchModeIcon = computed(() => {
   const icons = {
     keyword: 'search',
@@ -424,12 +442,12 @@ const submitStaticSuggestion = (suggestion: Suggestion) => {
 const submit = (payload?: SubmitPayload) => {
   if (!payload) return
 
-  const { type, item = {}, q: queryStr, fake = false } = payload
+  const { type, daterange, item = daterange ?? {}, q: queryStr, fake = false } = payload
 
   if (fake) {
     emit('openExplorer', {
-      initialQ: q.value,
-      initialType: suggestionType.value
+      initialQ: q.value.trim(),
+      initialType: suggestionToFilterType[type as string] ?? (type as FacetType)
     })
     q.value = ''
   } else if (['string', 'title', 'mention'].includes(type || '')) {
@@ -463,6 +481,9 @@ const submit = (payload?: SubmitPayload) => {
 
   hideSuggestions()
 }
+
+const isSingleDay = ({ start, end }: Daterange) =>
+  start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10)
 
 const select = (suggestion: Suggestion) => {
   selectedIndex.value = suggestion.idx ?? 0
@@ -610,11 +631,13 @@ defineExpose({ focus })
   color: #ffffff;
 }
 
+.bg-dark.Autocomplete > .d-flex > button,
 .bg-dark.Autocomplete .input-group-append button {
   border-color: var(--impresso-color-white-alpha-50, #ffffff) !important;
   color: var(--impresso-color-white-alpha-50, #ffffff);
   background-color: transparent;
 }
+.bg-dark.Autocomplete > .d-flex > button:hover,
 .bg-dark.Autocomplete .input-group-append button:hover {
   border-color: var(--impresso-color-yellow, #fef08a) !important;
   color: var(--impresso-color-yellow, #fef08a);
@@ -665,6 +688,9 @@ defineExpose({ focus })
       },
       "title": {
         "title": "Search in article titles"
+      },
+      "month": {
+        "title": "Month of publication (any year)"
       },
       "topic": {
         "title": "Suggested Topics",

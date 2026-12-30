@@ -24,6 +24,7 @@
         tabindex="-1"
         class="info-button-popover popover b-popover bs-popover-right drop-shadow bg-dark font-weight-inherit"
         :style="floatingStyles"
+        @keydown.esc="onEscape"
       >
         <div class="position-absolute" ref="floatingArrow" :style="floatingArrowStyles"></div>
         <h3 class="popover-header" v-if="content.title">
@@ -67,7 +68,7 @@ type MiddlewareData = {
 
 const closeInfoButtonPopoversEvent = 'close-info-button-popovers'
 
-const reference = ref(null)
+const reference = ref<HTMLElement | null>(null)
 const floating = ref(null)
 const floatingArrow = ref(null)
 
@@ -151,6 +152,8 @@ const onEscape = (event: KeyboardEvent) => {
   if (show.value) {
     event.stopPropagation()
     closePopover()
+    // The focused link disappears with the popover, so return focus to the trigger.
+    reference.value?.focus()
   }
 }
 
@@ -185,9 +188,39 @@ onBeforeUnmount(() => {
   font-size: 15px;
   color: var(--clr-grey-300);
   cursor: pointer;
+  transition: color 0.15s ease-in-out;
 }
 .info-button-trigger:hover {
   color: var(--clr-grey-100);
+}
+
+/* The (i) icons use the colours of the (+) buttons (.btn-outline-icon):
+   light grey, and dark on hover, on keyboard focus and while the help is open. */
+.info-button-trigger:has(.Icon_info, .dripicons-information) {
+  color: var(--clr-grey-600);
+}
+.info-button-trigger:has(.Icon_info, .dripicons-information):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded='true']
+  ) {
+  color: var(--impresso-color-black-deeper);
+}
+.info-button-trigger .dripicons-information:hover {
+  color: inherit;
+}
+
+/* On dark backgrounds, such as the header, the icon gets lighter instead. */
+.bg-dark .info-button-trigger:has(.Icon_info, .dripicons-information) {
+  color: var(--clr-grey-300);
+}
+.bg-dark
+  .info-button-trigger:has(.Icon_info, .dripicons-information):is(
+    :hover,
+    :focus-visible,
+    [aria-expanded='true']
+  ) {
+  color: var(--clr-white);
 }
 
 .InfoButton .popover,

@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, fn } from 'storybook/test'
 import type { FilterWithItems } from '@/models'
 import SearchPills from './SearchPills.vue'
 import type { PillItem, SearchPillsProps } from './SearchPills.vue'
 
 interface StoryProps extends SearchPillsProps {
   filters?: FilterWithItems<PillItem>[]
+  onChanged?: (filters: FilterWithItems<PillItem>[]) => void
 }
 
 const meta: Meta<typeof SearchPills> = {
@@ -83,4 +85,23 @@ export const ManyPagesFilter: Story = {
       }
     ]
   } as StoryProps
+}
+
+export const MonthFilter: Story = {
+  args: {
+    filters: [{ context: 'include', op: 'OR', type: 'month', q: ['12', '3'] }],
+    onChanged: fn()
+  } as StoryProps,
+  play: async ({ canvas, userEvent, args }) => {
+    const pill = canvas.getByRole('button', { name: /March\s*or\s*December/i })
+    await userEvent.click(pill)
+    await expect(canvas.getByRole('checkbox', { name: 'March' })).toBeChecked()
+    await expect(canvas.getByRole('checkbox', { name: 'April' })).not.toBeChecked()
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'December' }))
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'April' }))
+    await userEvent.click(canvas.getByRole('button', { name: /apply/i }))
+    await expect((args as StoryProps).onChanged).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'month', q: ['3', '4'] })
+    ])
+  }
 }

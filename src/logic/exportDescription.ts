@@ -7,6 +7,7 @@
  * synchronously at export time - so the description is guaranteed to be
  * accurate even if the on-screen `SearchQuerySummary` hasn't updated yet.
  */
+import { getEnglishMonthName } from '@/logic/months'
 import type { Filter } from '@/models'
 
 type FilterLike = Pick<Filter, 'type' | 'q' | 'op' | 'precision' | 'context'>
@@ -29,6 +30,7 @@ const FilterTypeLabels: Record<string, string> = {
   partner: 'partner',
   daterange: 'date range',
   year: 'year',
+  month: 'month',
   collection: 'collection',
   person: 'person',
   location: 'location',
@@ -62,7 +64,8 @@ function describeFilter(filter: FilterLike): string {
   const label = FilterTypeLabels[filter.type] ?? filter.type
   const negated = filter.context === 'exclude'
   const prefix = negated ? `not ${label}` : label
-  const values = toArray(filter.q)
+  const rawValues = toArray(filter.q)
+  const values = filter.type === 'month' ? rawValues.map(getEnglishMonthName) : rawValues
   if (filter.type === 'daterange') {
     const [range] = values
     if (range && range.includes(' TO ')) {

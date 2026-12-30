@@ -25,6 +25,7 @@ import SourceOverviewMiniTimeline from '@/components/sourcesOverview/SourceOverv
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
 import Autocomplete from '@/components/Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import { Filter } from '@/models'
 import type { FacetType } from '@/models'
 import { useSettingsStore } from '@/stores/settings'
@@ -49,6 +50,8 @@ const emit = defineEmits<{
   (e: 'filtersChanged', newFilters: Array<Filter>): void
 }>()
 
+const refineFiltersButtonRef = ref<InstanceType<typeof RefineFiltersButton> | null>(null)
+
 const onSuggestion = (suggestion: Filter) => {
   console.log('Suggestion submitted:', suggestion)
   emit('filtersChanged', [...props.filters, suggestion])
@@ -56,6 +59,10 @@ const onSuggestion = (suggestion: Filter) => {
 
 const allowedFilters = computed(() => {
   return props.filters.filter(({ type }) => SupportedFiltersByContext.search.includes(type))
+})
+const pageTitleKey = computed(() => {
+  if (isLoading.value) return 'pageTitle-loading'
+  return allowedFilters.value.length ? 'pageTitle-filtered' : 'pageTitle'
 })
 const allowedFiltersWithItems = computed(() => {
   return props.filtersWithItems.filter(({ type }) =>
@@ -365,10 +372,18 @@ onMounted(() => {
       <template v-slot:header="{ focusHandler }">
         <Autocomplete
           @submit="onSuggestion"
-          @filters-changed="emit('filtersChanged', $event)"
+          @open-explorer="refineFiltersButtonRef?.openExplorer($event)"
           @input-focus="focusHandler"
           :filters="filters"
-        />
+        >
+          <template #extra-actions>
+            <RefineFiltersButton
+              ref="refineFiltersButtonRef"
+              :filters="filters"
+              @filters-changed="emit('filtersChanged', $event)"
+            />
+          </template>
+        </Autocomplete>
       </template>
       <template v-slot:after-facets>
         <div class="p-3">
@@ -380,10 +395,7 @@ onMounted(() => {
     </SearchSidebar>
     <i-layout-section main>
       <template v-slot:header>
-        <PageNavbarHeading
-          :label="$t('pageLabel' + (isLoading ? '-loading' : ''))"
-          :title="$t('pageTitle' + (isLoading ? '-loading' : ''))"
-        >
+        <PageNavbarHeading :label="$t('sectionLabel')" :title="$t(pageTitleKey)">
           <template #actions>
             <li>
               <div
@@ -588,7 +600,9 @@ onMounted(() => {
 {
   "en": {
     "pageLabel": "Corpus overview",
-    "pageTitle": "Explore Impresso's newspaper and radio collection",
+    "sectionLabel": "Explore",
+    "pageTitle": "Corpus overview",
+    "pageTitle-filtered": "Corpus overview of your search",
     "pageLabel-loading": "Loading...",
     "pageTitle-loading": "Loading...",
     "sources_overview_page_summary": "0 media sources | in 1 media source | in {total} media sources",

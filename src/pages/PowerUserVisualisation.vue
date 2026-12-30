@@ -16,7 +16,15 @@
         </b-tabs>
       </template>
       <template v-slot:header>
-        <autocomplete v-on:submit="handleAutocompleteSubmit" />
+        <autocomplete v-on:submit="handleAutocompleteSubmit" @open-explorer="openExplorer">
+          <template #extra-actions>
+            <RefineFiltersButton
+              ref="refineFiltersButtonRef"
+              :filters="filters"
+              @filters-changed="handleFiltersChanged"
+            />
+          </template>
+        </autocomplete>
       </template>
     </search-sidebar>
 
@@ -97,6 +105,7 @@ import { mapStores } from 'pinia'
 
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import Autocomplete from '@/components/Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import PowerVisBase, { MetricsByFacetType } from '@/components/modules/vis/PowerVisBase.vue'
 import Modal from 'impresso-ui-components/components/legacy/BModal.vue'
 
@@ -207,6 +216,10 @@ export default {
     handleAutocompleteSubmit(filter) {
       this.handleFiltersChanged(this.filters.concat([filter]))
     },
+    openExplorer(options) {
+      const button = this.$refs.refineFiltersButtonRef as InstanceType<typeof RefineFiltersButton>
+      button?.openExplorer(options)
+    },
     /** @param {Filter[]} filters */
     handleFiltersChanged(filters) {
       this.$navigation.updateQueryParameters({
@@ -241,6 +254,7 @@ export default {
   components: {
     SearchSidebar,
     Autocomplete,
+    RefineFiltersButton,
     PowerVisBase,
     Modal
   },

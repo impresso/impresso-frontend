@@ -52,6 +52,7 @@ const AvailableFilterTypes = [
   'partner',
   'daterange',
   'year',
+  'month',
   'collection',
   'person',
   'location',
@@ -70,10 +71,10 @@ const AvailableFilterTypes = [
   'topic',
   'permissionExplore',
   'permissionGetTranscript',
-    'permissionGetImage',
-    'imageContentType',
-    'imageVisualContent',
-    'embedding'
+  'permissionGetImage',
+  'imageContentType',
+  'imageVisualContent',
+  'embedding'
 ]
 
 const summaryRef = ref<HTMLElement | null>(null)
