@@ -637,6 +637,28 @@ const router = createRouter({
       ]
     },
     {
+      path: Routes.dataProvider.path,
+      component: () => import('@/pages/DataProviderPage.vue'),
+      children: [
+        {
+          path: Routes.dataProvider.children.overview.path,
+          name: Routes.dataProvider.children.overview.name,
+          component: () => import('@/components/ItemOverview.vue'),
+          meta: {
+            requiresAuth: false
+          }
+        },
+        {
+          path: Routes.dataProvider.children.contentItems.path,
+          name: Routes.dataProvider.children.contentItems.name,
+          component: () => import('@/components/ListOfContentItems.vue'),
+          meta: {
+            requiresAuth: false
+          }
+        }
+      ]
+    },
+    {
       path: '/:catchAll(.*)',
       name: 'catchAll',
 

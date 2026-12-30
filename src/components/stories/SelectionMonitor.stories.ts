@@ -71,6 +71,11 @@ const meta: Meta<SelectionMonitorProps> = {
         redirect: '/nothing'
       },
       {
+        name: 'dataProviderOverview',
+        path: '/provider/:provider_id',
+        component: { template: '<div />' }
+      },
+      {
         name: Routes.mediaSource.children.metadata.name,
         path: Routes.mediaSource.path,
         component: { template: '<div />' }
@@ -148,6 +153,10 @@ export const ProviderAlreadyInSearch: Story = {
       canvas.getByRole('heading', { name: 'National Library of Luxembourg (BNL)' })
     ).toBeVisible()
     await expect(canvas.getAllByRole('button', { name: /BNL/ })).toHaveLength(1)
+    await expect(canvas.getByRole('link', { name: /explore this provider/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/provider/BNL')
+    )
   }
 }
 

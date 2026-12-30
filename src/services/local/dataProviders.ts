@@ -10,6 +10,12 @@ type DataProviderItem = { id?: string | number; name?: string; title?: string }
 export const getDataProviderLabel = ({ id, name, title }: DataProviderItem): string =>
   new DataProvidersService().getDataProviderNameById(String(id)) || title || name || String(id)
 
+/**
+ * @deprecated The middle layer serves the data providers on `data-providers`:
+ * use the `dataProviders` service of `@/services` to list or get them. This class
+ * only remains as the source of `getDataProviderLabel`, which reads the names
+ * already loaded in `window.impressoDataProviders` and so needs no request.
+ */
 export class DataProvidersService {
   /**
    * Return data provider name by its id.
