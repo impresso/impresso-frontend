@@ -122,6 +122,7 @@
                   v-if="['topic', 'mention'].includes(type)"
                   v-html="s.h"
                 />
+                <span v-if="type === 'month'">{{ $t(`buckets.month.${s.item?.id}`) }}</span>
                 <span v-if="s.type === 'daterange'">
                   {{ $d(s.daterange?.start, 'short') }} - {{ $d(s.daterange?.end, 'short') }}
                 </span>
@@ -139,6 +140,7 @@ import { computed, nextTick, ref } from 'vue'
 import FilterFactory from '@/models/FilterFactory'
 import { useAutocompleteStore } from '@/stores/autocomplete'
 import { useUserStore } from '@/stores/user'
+import { findMonths } from '@/logic/months'
 import type { FacetType, Filter } from '@/models'
 import { useClickOutside } from '@/composables/useClickOutside'
 import InfoButton from './base/InfoButton.vue'
@@ -148,6 +150,7 @@ import SearchModeSwitch from './SearchModeSwitch.vue'
 import type { SearchMode } from './SearchModeSwitch.vue'
 
 const AVAILABLE_TYPES = [
+  'month',
   'newspaper',
   'topic',
   'location',
@@ -159,8 +162,12 @@ const AVAILABLE_TYPES = [
   'mention'
 ] as const
 
+// Suggestion types without a "more like this" row that opens the explorer.
+const TypesWithoutExplorer: string[] = ['month', 'mention']
+
 // Maps suggestion types to corresponding Icon component names
 const typeIconMap: Record<string, string> = {
+  month: 'month',
   newspaper: 'newspaper',
   topic: 'label',
   location: 'position',
@@ -245,7 +252,14 @@ const selectedIndex = ref(0)
 const recentSuggestions = ref<InitialSuggestion[]>([])
 const collectionSuggestions = ref<Suggestion[]>([])
 const generalSuggestions = ref<Suggestion[]>([])
-const suggestions = computed(() => [...generalSuggestions.value, ...collectionSuggestions.value])
+const monthSuggestions = computed<Suggestion[]>(() =>
+  findMonths(q.value).map(id => ({ type: 'month', item: { id } }))
+)
+const suggestions = computed(() => [
+  ...monthSuggestions.value,
+  ...generalSuggestions.value,
+  ...collectionSuggestions.value
+])
 let searchSequence = 0
 
 const autocomplete = ref<HTMLElement>()
@@ -292,7 +306,7 @@ const suggestionData = computed(() => {
         }
       })
 
-      if (type !== 'mention') {
+      if (!TypesWithoutExplorer.includes(type)) {
         idx += 1
         index[type].push({
           type,
@@ -665,6 +679,9 @@ defineExpose({ focus })
       },
       "title": {
         "title": "Search in article titles"
+      },
+      "month": {
+        "title": "Month of publication (any year)"
       },
       "topic": {
         "title": "Suggested Topics",

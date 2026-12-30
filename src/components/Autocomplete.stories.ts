@@ -239,3 +239,19 @@ export const CollectionSuggestions: Story = {
     )
   }
 }
+
+export const MonthSuggestions: Story = {
+  args: defaultArgs,
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByTestId('autocomplete-input')
+    await userEvent.type(input, 'jui')
+    await expect(canvas.getByText('Month of publication (any year)')).toBeVisible()
+    await expect(canvas.getByText('June')).toBeVisible()
+    await userEvent.click(canvas.getByText('July'))
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'month', q: ['7'] })
+    )
+    await userEvent.type(input, '3')
+    await expect(canvas.getByText('March')).toBeVisible()
+  }
+}

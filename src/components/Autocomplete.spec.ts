@@ -97,3 +97,25 @@ describe('collection suggestions', () => {
     wrapper.unmount()
   })
 })
+
+describe('month suggestions', () => {
+  it('suggests a month without waiting for the server and submits it as a filter', async () => {
+    const { wrapper, type } = setup()
+    type('mars')
+    await flushPromises()
+    const month = wrapper.findAll('.suggestion').find(row => row.text() === 'buckets.month.3')
+    await month?.trigger('click')
+    expect(wrapper.emitted('submit')).toEqual([
+      [expect.objectContaining({ type: 'month', q: ['3'] })]
+    ])
+    wrapper.unmount()
+  })
+
+  it('suggests no month for a month with a year', async () => {
+    const { wrapper, type } = setup()
+    type('March 1910')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('buckets.month')
+    wrapper.unmount()
+  })
+})
