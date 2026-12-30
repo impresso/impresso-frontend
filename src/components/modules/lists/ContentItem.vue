@@ -32,6 +32,7 @@
         :showSpecs="props.showSpecs"
         :showContentItemAccess="props.showContentItemAccess"
         :showSemanticEnrichments="props.showSemanticEnrichments"
+        :showSimilarityScore="props.showSimilarityScore"
         :contentItemTopicClasses="props.contentItemTopicClasses"
       ></ContentItemCommon>
 
