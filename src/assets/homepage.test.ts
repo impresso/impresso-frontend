@@ -52,5 +52,7 @@ describe('example searches on the home page', () => {
     const { pathname, searchParams } = new URL(query!, 'https://example.org')
     expect(pathname).toBe('/app/search/images')
     expect(searchParams.get('similarTo')).toBe('grandechonord-1897-01-25-a-i0079')
+    // without it, the page adds the filters of the last search
+    expect(searchParams.get('sq')).toBe('')
   })
 })
