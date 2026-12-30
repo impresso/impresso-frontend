@@ -148,3 +148,16 @@ export function parseKeywordQuery(text: string): KeywordQueryResult {
     throw error
   }
 }
+
+/**
+ * The words of a query that is searched as an exact phrase, although the user may not expect it:
+ * several words without operators or double quotes. Empty for all other queries.
+ */
+export function getImplicitPhraseWords(text: string): string[] {
+  const words = text.trim().split(/\s+/)
+  return words.length > 1 &&
+    !text.includes('"') &&
+    !tokenize(text).some(({ type }) => type !== 'text')
+    ? words
+    : []
+}

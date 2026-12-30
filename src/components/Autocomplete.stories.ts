@@ -203,6 +203,32 @@ export const TypedOperators: Story = {
   }
 }
 
+/** Several words are searched as a phrase, so the search box explains how to find any of them. */
+export const PhraseHint: Story = {
+  args: defaultArgs,
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByTestId('autocomplete-input')
+    await userEvent.type(input, 'vente')
+    await expect(canvas.queryByTestId('phrase-hint')).not.toBeInTheDocument()
+    await userEvent.type(input, ' vins')
+    await expect(canvas.getByTestId('phrase-hint')).toHaveTextContent(
+      'To find either word, type vente OR vins.'
+    )
+    await expect(args.onSubmit).not.toHaveBeenCalled()
+  }
+}
+
+/** Longer phrases show the explanation without an example. */
+export const PhraseHintLongPhrase: Story = {
+  args: defaultArgs,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByTestId('autocomplete-input'), 'Swiss federal council')
+    await expect(canvas.getByTestId('phrase-hint')).toHaveTextContent(
+      /in capital letters between them\.$/
+    )
+  }
+}
+
 export const UnsupportedOperators: Story = {
   args: defaultArgs,
   play: async ({ canvas, userEvent, args }) => {
