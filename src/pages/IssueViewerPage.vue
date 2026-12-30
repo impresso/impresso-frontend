@@ -28,6 +28,7 @@
                 right
                 :items="contentItemAsCollectableItems"
                 :text="$t('add_to_collection')"
+                @change="onCollectionChange"
               />
             </div>
           </template>
@@ -72,7 +73,7 @@
         <IssueViewerText
           v-if="viewMode === IIIFViewerTranscriptMode"
           :article_id="contentItemId"
-          v-model:content-item="contentItemOriginal"
+          :content-item="contentItemOriginal"
           withIIIFViewer
         />
         <IssueViewerText v-if="viewMode === RegionTranscriptMode" :article_id="contentItemId" />
@@ -107,6 +108,7 @@
                   showSpecs
                   showSnippet
                   showSemanticEnrichments
+                  showSimilarityScore
                 />
               </div>
             </div>
@@ -151,6 +153,7 @@ import IssueViewerBookmarker from '@/components/IssueViewerBookmarker.vue'
 import CollectionAddTo from '@/components/modules/CollectionAddTo.vue'
 import ListOfTextReusePassages from '@/components/ListOfContentItemTextReusePassages.vue'
 import ListOfSimilarContentItems from '@/components/ListOfSimilarContentItems.vue'
+import { applyCollectionChange, type CollectionChange } from '@/logic/contentItemCollections'
 import ContentItem from '@/components/modules/lists/ContentItem.vue'
 import ContentItemCard from '@/components/contentItem/ContentItemCard.vue'
 import { useUserStore } from '@/stores/user'
@@ -258,6 +261,12 @@ const contentItemAsCollectableItems = computed(() => {
     }
   ]
 })
+
+function onCollectionChange(change: CollectionChange) {
+  if (!contentItemOriginal.value) return
+  contentItemOriginal.value = applyCollectionChange(contentItemOriginal.value, change)
+  contentItem.value = Article.fromContentItem(contentItemOriginal.value)
+}
 
 export interface IssueViewerPageProps {
   filtersWithItems: Filter[]

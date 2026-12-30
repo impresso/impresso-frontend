@@ -261,6 +261,8 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
   border-radius: var(--impresso-border-radius-sm, 0.25rem);
 }
 #faq-items {
+  overflow-wrap: anywhere;
+
   .accordion-toggle {
     cursor: n-resize;
     &.collapsed {
@@ -286,6 +288,21 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
     &.show {
       max-height: 1000px;
       transition: max-height 0.3s ease-in-out;
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  #faq-items table {
+    /* keep words whole and scroll a table that is still too wide */
+    display: block;
+    overflow-x: auto;
+    overflow-wrap: break-word;
+    font-size: 0.875rem;
+
+    th,
+    td {
+      padding: 0.2rem;
     }
   }
 }

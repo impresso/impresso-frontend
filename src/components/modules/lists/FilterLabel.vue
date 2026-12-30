@@ -12,7 +12,9 @@
       >{{ contentItemId }}</RouterLink
     >
   </template>
-  <template v-else-if="embeddingLabel">{{ ' ' }}{{ embeddingLabel }}</template>
+  <template v-else-if="embedding"
+    >{{ ' ' }}{{ embedding.text ?? $t('label.embedding.unnamed') }}</template
+  >
   <template v-if="filter.type !== 'embedding' && visibleItems.length"
     >{{ ' ' }}
     <template v-for="(item, index) in visibleItems" :key="item.id ?? index">
@@ -28,16 +30,12 @@
         v-else-if="filter.type === 'daterange' && isEntityWithDateRange(item)"
         v-html="
           $t('dates.fromTo', {
-            from: $d(toDate(item.start), 'short'),
-            to: $d(toDate(item.end), 'short')
+            from: $d(toDate(item.start), 'shortUtc'),
+            to: $d(toDate(item.end), 'shortUtc')
           })
         "
       />
-      <RouterLink
-        class="collection"
-        v-else-if="filter.type === 'collection'"
-        :to="`/collections/${item.id}`"
-      >
+      <RouterLink v-else-if="filter.type === 'collection'" :to="`/collections/${item.id}`">
         {{ item.name }}
       </RouterLink>
       <ItemSelector
@@ -111,12 +109,12 @@ import ImageTypeLabel from '@/components/ImageTypeLabel.vue'
 import ItemSelector from '../ItemSelector.vue'
 import type { Entity, FilterWithItems } from '@/models'
 import { isEntityWithDateRange } from '@/models/typeGuards'
-import { RouterLink } from 'vue-router'
 import { Routes } from '@/router/routes'
 import { getDataProviderLabel } from '@/services/local/dataProviders'
 import { NumericRangeFacets } from '@/logic/facets'
 import { toMonths } from '@/logic/months'
 import { includes } from '@/util/fn.js'
+import { describeEmbeddingFilter } from '@/logic/embeddingFilter'
 
 type FilterLabelItem = Entity & {
   name?: string
@@ -145,18 +143,10 @@ const props = withDefaults(defineProps<FilterAsLabelProps>(), {
   limitNumberOfFilterItems: 5
 })
 
-const contentItemLabelPrefix = 'content-item/'
-const contentItemId = computed(() => {
-  const label = props.filter.label
-  if (props.filter.type !== 'embedding' || !label?.startsWith(contentItemLabelPrefix)) return null
-  return label.slice(contentItemLabelPrefix.length)
-})
-const embeddingLabel = computed(() => {
-  const label = props.filter.label
-  if (props.filter.type !== 'embedding' || !label || label.startsWith(contentItemLabelPrefix))
-    return null
-  return label
-})
+const embedding = computed(() =>
+  props.filter.type === 'embedding' ? describeEmbeddingFilter(props.filter) : null
+)
+const contentItemId = computed(() => embedding.value?.contentItemId)
 
 const contextTranslationKey = computed(
   () => `${props.filter.context ?? 'include'}.${props.filter.type}`
@@ -287,15 +277,3 @@ const hiddenCount = computed(() => filterItems.value.length - visibleItems.value
   }
 }
 </i18n>
-<style scoped>
-a.collection {
-  --impresso-text-decoration-color: currentColor;
-  font-family: var(--bs-font-sans-serif);
-
-  background-color: var(--impresso-color-pastel-blue-alpha-50);
-
-  padding: 2px 7px 4px;
-  border-radius: 3px;
-  white-space: nowrap;
-}
-</style>

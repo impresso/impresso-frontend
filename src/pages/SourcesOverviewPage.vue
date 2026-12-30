@@ -3,7 +3,8 @@ import Ellipsis from '@/components/modules/Ellipsis.vue'
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 import SourcesOverviewTimeline, {
-  TooltipPosition
+  type TimelineViewport,
+  type TooltipPosition
 } from '@/components/sourcesOverview/SourcesOverviewTimeline.vue'
 import { buildEmptyFacets, SearchDecimalFacetTypes, SearchDynamicFacetTypes } from '@/logic/facets'
 import { serializeFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
@@ -19,12 +20,14 @@ import { useRoute, useRouter } from 'vue-router'
 import type { DataValue } from '@/components/sourcesOverview/SourcesOverviewDateValueItem.vue'
 import type { MediaSource } from '@/models/generated/canonical'
 import InfoButton from '@/components/base/InfoButton.vue'
+import SourceOverviewLegend from '@/components/sourcesOverview/SourceOverviewLegend.vue'
 import SourceOverviewNavigator from '@/components/sourcesOverview/SourceOverviewNavigator.vue'
 import SourcesOverviewModal from '@/components/sourcesOverview/SourcesOverviewModal.vue'
 import SourceOverviewMiniTimeline from '@/components/sourcesOverview/SourceOverviewMiniTimeline.vue'
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
 import Autocomplete from '@/components/Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import { Filter } from '@/models'
 import type { FacetType } from '@/models'
 import { useSettingsStore } from '@/stores/settings'
@@ -49,9 +52,11 @@ const emit = defineEmits<{
   (e: 'filtersChanged', newFilters: Array<Filter>): void
 }>()
 
-const onSuggestion = (suggestion: Filter) => {
+const refineFiltersButtonRef = ref<InstanceType<typeof RefineFiltersButton> | null>(null)
+
+const onSuggestion = (suggestion: Filter | Filter[]) => {
   console.log('Suggestion submitted:', suggestion)
-  emit('filtersChanged', [...props.filters, suggestion])
+  emit('filtersChanged', props.filters.concat(suggestion))
 }
 
 const allowedFilters = computed(() => {
@@ -123,7 +128,7 @@ const minimumGap = ref<number>(visualisationSettingsDefaults.minimumGap)
 const minimumVerticalGap = ref<number>(visualisationSettingsDefaults.minimumVerticalGap)
 const minimumVerticalHeight = ref<number>(visualisationSettingsDefaults.minimumVerticalHeight)
 const withPowerScale = ref(visualisationSettingsDefaults.withPowerScale)
-const tooltipPosition = ref<TooltipPosition | null>(null)
+const timelineViewport = ref<TimelineViewport | null>(null)
 const selectedIdx = ref<number | null>(null)
 const timelineRef = ref<InstanceType<typeof SourcesOverviewTimeline>>()
 const mediaType = ref<MediaType>('radio_broadcast')
@@ -137,9 +142,10 @@ const resetVisualisationSettings = () => {
   withPowerScale.value = visualisationSettingsDefaults.withPowerScale
 }
 
-const handleTooltipMove = (pos: TooltipPosition) => {
-  tooltipPosition.value = pos
-}
+const isNavigatorReduced = computed({
+  get: () => settingsStore.sourcesOverviewNavigatorReduced,
+  set: (reduced: boolean) => settingsStore.setSourcesOverviewNavigatorReduced(reduced)
+})
 const selectionMonitorStore = useSelectionMonitorStore()
 
 const handleTooltipClick = (pos: TooltipPosition) => {
@@ -156,8 +162,8 @@ const handleTooltipClick = (pos: TooltipPosition) => {
   }
 }
 
-const handleScrollUpdate = (updated: TooltipPosition) => {
-  tooltipPosition.value = updated
+const handleScrollUpdate = (updated: TimelineViewport) => {
+  timelineViewport.value = updated
   timelineRef.value?.scrollTo(updated.scrollLeft, updated.scrollTop)
 }
 
@@ -189,7 +195,12 @@ const initializeMediaTypeFromFilters = () => {
 
 watch(
   [allowedFilters, shouldLoadCollections],
-  async ([newVal]) => {
+  async ([newVal], _, onCleanup) => {
+    // a slow response must not replace the results of newer filters
+    let isStale = false
+    onCleanup(() => {
+      isStale = true
+    })
     selectedIdx.value = null
     selectionMonitorStore.hide()
     isLoading.value = true
@@ -227,6 +238,7 @@ watch(
             .then(response => response.data.map(f => new FacetModel(f as any)))
         : Promise.resolve([])
     ])
+    if (isStale) return
     facets.value = [
       ...timelineFacets,
       ...dynamicFacets,
@@ -242,6 +254,7 @@ watch(
         filters: serializeFilters(newVal)
       }
     })
+    if (isStale) return
     // for each Media Source, get the item fom filter itm service to be used in the timeline
     const mediaSourceIds = Object.keys(statsItems.itemsDictionary)
     const mediaSources = await filterItemsService
@@ -254,6 +267,7 @@ watch(
         }
         return []
       })
+    if (isStale) return
 
     const mediaSourcesById = mediaSources.reduce(
       (acc: Record<string, MediaSource>, item: MediaSource) => {
@@ -369,10 +383,18 @@ onMounted(() => {
       <template v-slot:header="{ focusHandler }">
         <Autocomplete
           @submit="onSuggestion"
-          @filters-changed="emit('filtersChanged', $event)"
+          @open-explorer="refineFiltersButtonRef?.openExplorer($event)"
           @input-focus="focusHandler"
           :filters="filters"
-        />
+        >
+          <template #extra-actions>
+            <RefineFiltersButton
+              ref="refineFiltersButtonRef"
+              :filters="filters"
+              @filters-changed="emit('filtersChanged', $event)"
+            />
+          </template>
+        </Autocomplete>
       </template>
       <template v-slot:after-facets>
         <div class="p-3">
@@ -404,6 +426,11 @@ onMounted(() => {
             </li>
           </template>
           <template #summaryActions>
+            <SourceOverviewLegend
+              class="align-self-center mr-2"
+              :normalize-locally="normalize"
+              :with-power-scale="withPowerScale"
+            />
             <b-dropdown
               size="sm"
               variant="outline-secondary"
@@ -545,15 +572,16 @@ onMounted(() => {
         :minimumVerticalGap="minimumVerticalGap"
         :minimumVerticalHeight="minimumVerticalHeight"
         :scaleExponent="withPowerScale ? 4 : 1"
-        @tooltip-move="handleTooltipMove"
+        @viewport-change="timelineViewport = $event"
         @tooltip-click="handleTooltipClick"
         :selected-idx="selectedIdx"
       />
       <div class="position-absolute top-0 right-0 left-0 bottom-0 pointer-events-none">
         <SourceOverviewNavigator
           @update:tooltipPosition="handleScrollUpdate"
-          :tooltip-position="tooltipPosition"
-          :z-index="1040"
+          :tooltip-position="dataValues.length ? timelineViewport : null"
+          v-model:reduced="isNavigatorReduced"
+          :z-index="900"
         >
           <footer class="m-2">
             <button
@@ -607,7 +635,7 @@ onMounted(() => {
     "minimumVerticalHeight": "Minimum height for lower values (px)",
     "withPowerScale": "Apply Power Scale",
     "withPowerScaleInfoTitle": "Apply Power Scale",
-    "withPowerScaleInfoDescription": "When enabled, the vertical scaling of the bars will use a power scale, enhancing the visibility of sources with lower content volumes.",
+    "withPowerScaleInfoDescription": "When enabled, bar heights use a power scale: peaks stand out, and low values look almost flat. Disable it to compare lower values.",
     "resetVisualisationSettings": "Reset visualisation settings",
     "gettingStarted": "Open Getting Started Guide",
     "label_loadCollection": "Enable Collections",
