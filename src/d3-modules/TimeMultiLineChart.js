@@ -1,5 +1,13 @@
 import * as d3 from 'd3'
 
+/**
+ * Keeps the index of every set, because the default colors depend on it.
+ *
+ * @param {ItemsSet[]} data
+ */
+const withoutEmptySets = data =>
+  data.map((itemsSet, index) => ({ ...itemsSet, index })).filter(({ items }) => items.length > 0)
+
 export default class TimeMultiLineChart {
   constructor({
     element = null,
@@ -33,7 +41,7 @@ export default class TimeMultiLineChart {
 
     this._interactionActive = false
     this._lastColorPalette = {}
-    /** @type {{ label: string, item: Item }[]} */
+    /** @type {{ label: string, item: Item, index: number }[]} */
     this._lastNearestItems = []
     this._lastMousePosition = [0, 0]
 
@@ -64,6 +72,11 @@ export default class TimeMultiLineChart {
     this._lastColorPalette = colorPalette
 
     this.svg.attr('viewBox', [0, 0, width, height].join(' '))
+
+    if (data.every(({ items }) => items.length === 0)) {
+      this._clear()
+      return
+    }
 
     // X
     const times = data.flatMap(({ items }) => items.map(({ time }) => time))
@@ -172,10 +185,11 @@ export default class TimeMultiLineChart {
 
     this.labels
       .selectAll('text')
-      .data(data)
+      // A line without items has no last value to put its label next to.
+      .data(withoutEmptySets(data))
       .join('text')
       .attr('font-size', this.labelFontSize)
-      .attr('fill', ({ label }, index) => this._getColor(label, index))
+      .attr('fill', ({ label, index }) => this._getColor(label, index))
       .attr('transform', ({ items }) => {
         // last (rightmost) value of the line
         const lastValue = items[items.length - 1].value
@@ -193,8 +207,20 @@ export default class TimeMultiLineChart {
     this._renderInteractionLayer()
   }
 
+  /** Removes everything drawn, and hides the tooltip. The next `render` with items draws it again. */
+  _clear() {
+    for (const layer of [this.axes, this.lines, this.peak, this.labels, this.interaction]) {
+      layer.selectAll('*').remove()
+    }
+    this._lastNearestItems = []
+    this.element.dispatchEvent(new CustomEvent('tooltip', { detail: this.tooltipData() }))
+  }
+
   _renderInteractionLayer(event) {
     if (!event) return
+
+    const data = withoutEmptySets(/** @type {ItemsSet[]} */ (this.lines.selectAll('g').data()))
+    if (data.length === 0) return
 
     let [mouseX, mouseY] = d3.pointer(event)
 
@@ -223,9 +249,7 @@ export default class TimeMultiLineChart {
       .attr('y1', () => this.y.range()[0])
       .attr('y2', () => this.y.range()[1])
 
-    const data = /** @type {ItemsSet[]} */ (this.lines.selectAll('g').data())
-
-    const nearestItems = data.map(({ items, label }) => {
+    const nearestItems = data.map(({ items, label, index }) => {
       const distances = items.map(({ time }) =>
         Math.abs(time.getTime() - currentMouseTimeValue.getTime())
       )
@@ -234,7 +258,7 @@ export default class TimeMultiLineChart {
 
       const nearestItem =
         nearestIndex < items.length ? items[nearestIndex] : items[items.length - 1]
-      return { label, item: nearestItem }
+      return { label, item: nearestItem, index }
     })
 
     this._lastNearestItems = nearestItems
@@ -249,7 +273,7 @@ export default class TimeMultiLineChart {
         ({ item: { time, value } }) => `translate(${this.x(time)}, ${this.y(value)})`
       )
       .attr('r', 4)
-      .attr('fill', ({ label }, index) => this._getColor(label, index))
+      .attr('fill', ({ label, index }) => this._getColor(label, index))
 
     this.element.dispatchEvent(new CustomEvent('tooltip', { detail: this.tooltipData() }))
   }
@@ -277,10 +301,10 @@ export default class TimeMultiLineChart {
     return {
       x,
       y,
-      isActive: this._interactionActive,
+      isActive: this._interactionActive && this._lastNearestItems.length > 0,
       item: {
         items: this._lastNearestItems,
-        colors: this._lastNearestItems.map(({ label }, index) => this._getColor(label, index))
+        colors: this._lastNearestItems.map(({ label, index }) => this._getColor(label, index))
       }
     }
   }

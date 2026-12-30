@@ -130,6 +130,9 @@
               </div>
             </div>
           </template>
+          <template v-slot:empty>
+            <em v-if="!isLoading">{{ $t('noContentItems') }}</em>
+          </template>
         </multi-line-plot>
         <div class="loading-overlay" v-if="isLoading">
           <em>{{ $t('loading') }}</em>
@@ -595,6 +598,7 @@ function handleSuggestedTermSelected(term: string) {
       "addSimilar": "add similar words"
     },
     "loading": "Loading ...",
+    "noContentItems": "No content items match your filters.",
     "tooltipValueUnit": "per 1 million",
     "downloadVisualisationData": "download data as JSON",
     "tooltipAbsoluteValue": "{count} tokens",
