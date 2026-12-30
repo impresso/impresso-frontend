@@ -85,7 +85,7 @@
           class="small-caps"
           style="margin-top: 2px"
         >
-          {{ imageType }}
+          <ImageTypeLabel :label="imageType" />
         </div>
       </template>
       {{ '  ' }}
@@ -108,6 +108,7 @@ import { useI18n } from 'vue-i18n'
 import { IImage } from '@/models'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import Icon from '@/components/base/Icon.vue'
+import ImageTypeLabel from '@/components/ImageTypeLabel.vue'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
 import ContentItemIdLabel from '@/components/ContentItemIdLabel.vue'
 import ContentItemAccess from '../ContentItemAccess.vue'
