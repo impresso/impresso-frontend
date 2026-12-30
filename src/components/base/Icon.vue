@@ -405,6 +405,16 @@ const Icons: Record<string, IconData> = {
       }
     ]
   },
+  pin: {
+    paths: [
+      {
+        d: 'M9.5 14.5L3 21'
+      },
+      {
+        d: 'M5.00007 9.48528L14.1925 18.6777L15.8895 16.9806L15.4974 13.1944L21.0065 8.5211L15.1568 2.67141L10.4834 8.18034L6.69713 7.78823L5.00007 9.48528Z'
+      }
+    ]
+  },
   dots: {
     paths: [
       {
@@ -1012,6 +1022,7 @@ const IconAliases: Record<string, string> = {
   month: 'timer',
   newspaper: 'journal',
   mediaSource: 'journal',
+  issue: 'journal',
   partner: 'archive',
   type: 'label',
   country: 'position',
@@ -1024,7 +1035,7 @@ const IconAliases: Record<string, string> = {
   sourceType: 'label',
   sourceMedium: 'sourceMedium',
   collection: 'boxIso',
-  embedding: 'codeBracketSquare',
+  embedding: 'brainElectricity',
   mention: 'mention',
   ocrQuality: 'flower',
   contentLength: 'rulerArrow',

@@ -214,7 +214,7 @@ export default {
     },
     /** @param {Filter} filter */
     handleAutocompleteSubmit(filter) {
-      this.handleFiltersChanged(this.filters.concat([filter]))
+      this.handleFiltersChanged(this.filters.concat(filter))
     },
     openExplorer(options) {
       const button = this.$refs.refineFiltersButtonRef as InstanceType<typeof RefineFiltersButton>

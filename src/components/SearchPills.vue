@@ -188,7 +188,9 @@ import SearchPillsItemLabel from '@/components/SearchPillsItemLabel.vue'
 import { NumericRangeFacets, RangeFacets } from '@/logic/facets'
 import { labelByItems, labelByQs } from '@/components/SearchPills.logic'
 import type { LabelByItemsResult, LabelByQsResult } from '@/components/SearchPills.logic'
+import { describeEmbeddingFilter } from '@/logic/embeddingFilter'
 import FilterFactory from '@/models/FilterFactory'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 import type { Entity, FilterWithItems, FacetType } from '@/models'
 import { computed, ref, toRefs } from 'vue'
 import Icon from './base/Icon.vue'
@@ -199,6 +201,7 @@ import FilterMonitorPermission from './modules/FilterMonitorPermission.vue'
 
 export type PillItem = Entity & {
   name?: string
+  title?: string
   htmlExcerpt?: string
   start?: string | number | Date
   end?: string | number | Date
@@ -372,6 +375,17 @@ const getItemLabel = (filter: FilterWithItems<PillItem>): ItemLabelResult | null
     }
   }
 
+  if (filter.type === 'partner') {
+    return {
+      ...labelByItems({
+        items: filter.items?.map(item => ({ name: getDataProviderLabel(item) })),
+        max: 2,
+        op: filter.op
+      }),
+      classNames: []
+    }
+  }
+
   if (
     [
       'language',
@@ -380,7 +394,6 @@ const getItemLabel = (filter: FilterWithItems<PillItem>): ItemLabelResult | null
       'copyright',
       'copyright',
       'dataDomain',
-      'partner',
       'sourceType',
       'sourceMedium',
       'mention'
@@ -491,7 +504,7 @@ const getQLabel = (filter: FilterWithItems<PillItem>): QFilterLabelResult | null
     }
   }
 
-  if (filter.type === 'textReuseCluster') {
+  if (filter.type === 'issue' || filter.type === 'textReuseCluster') {
     return {
       ...labelByQs({ q: filter.q, max: 3, keepTailOnTruncate: true }),
       classNames: []
@@ -499,9 +512,14 @@ const getQLabel = (filter: FilterWithItems<PillItem>): QFilterLabelResult | null
   }
 
   if (filter.type === 'embedding') {
+    const { contentItemId, text } = describeEmbeddingFilter(filter)
     return {
-      ...labelByQs({ q: filter.label ?? '', max: 1 }),
-      classNames: []
+      ...labelByQs({
+        q: contentItemId ?? (text ? `“${text}”` : ''),
+        max: 1,
+        translationKey: contentItemId || text ? undefined : 'label.embedding.unnamed'
+      }),
+      classNames: ['sp-embedding']
     }
   }
 
@@ -591,35 +609,16 @@ const handleExplorerHide = (): void => {
       text-overflow: ellipsis;
       display: inline-flex;
 
+      &.sp-embedding {
+        display: inline-block;
+        max-width: 240px;
+        vertical-align: bottom;
+        white-space: nowrap;
+      }
+
       &.sp-string,
       & > .sp-string {
         background-color: #ffeb78;
-      }
-
-      &.sp-string.exact::before,
-      &.sp-string.exact::after,
-      & > .sp-string.exact::before,
-      & > .sp-string.exact::after {
-        content: '"';
-        font-weight: bold;
-      }
-
-      &.sp-string.fuzzy::after,
-      & > .sp-string.fuzzy::after {
-        content: '~';
-        font-weight: bold;
-      }
-
-      &.sp-string.soft::before,
-      & > .sp-string.soft::before {
-        content: '[';
-        font-weight: bold;
-      }
-
-      &.sp-string.soft::after,
-      & > .sp-string.soft::after {
-        content: ']';
-        font-weight: bold;
       }
     }
 

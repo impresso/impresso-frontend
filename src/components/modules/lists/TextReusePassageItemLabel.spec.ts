@@ -31,11 +31,25 @@ const global = {
 const mediaSourceLink = (wrapper: ReturnType<typeof mount>) =>
   wrapper.findAll('a').find(a => a.attributes('href')?.includes('/media-source/'))
 
+const viewerLink = /\/issue\/NZZ-1953-02-12-a\/viewer\?contentItemId=i0012&p=2$/
+
 describe('TextReusePassageItemLabel', () => {
   const mountLabel = (newspaper?: { id: string; name?: string }, article = item.article) =>
     mount(TextReusePassageItemLabel, { props: { item: { ...item, newspaper, article } }, global })
 
   afterEach(() => vi.restoreAllMocks())
+
+  it('links the title to the content item in the issue viewer', () => {
+    expect(mountLabel(item.newspaper).find('h3 a').attributes('href')).toMatch(viewerLink)
+  })
+
+  it('leaves out an unknown page', () => {
+    const wrapper = mount(TextReusePassageItemLabel, {
+      props: { item: { ...item, pageNumbers: [] } },
+      global
+    })
+    expect(wrapper.find('h3 a').attributes('href')).toMatch(/\/viewer\?contentItemId=i0012$/)
+  })
 
   it('links the name sent with the passage without loading the media source', () => {
     const get = vi.spyOn(mediaSources, 'get')
@@ -94,5 +108,6 @@ describe('PassageDetailsPanel', () => {
     const link = mediaSourceLink(wrapper)
     expect(link?.text()).toBe(expected)
     expect(link?.attributes('href')).toMatch(/\/media-source\/NZZ\/?$/)
+    expect(wrapper.find('h2 a').attributes('href')).toMatch(viewerLink)
   })
 })

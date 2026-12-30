@@ -133,12 +133,6 @@ export default {
 
         BNF: 'Bibliothèque nationale de France',
         SFA: 'Swiss Federal Archives'
-      },
-      partner: {
-        SNL: 'Swiss National Library',
-        BNL: 'Luxembourg National Library',
-        NZZ: 'NZZ',
-        Migros: 'Migros'
       }
     },
     op: {
@@ -194,7 +188,7 @@ export default {
       select_collection: 'Select a collection',
       login: 'log in',
       generatePattern: 'Generate Pattern',
-      getSimilarImages: 'view similar images ...',
+      getSimilarImages: 'retrieve similar images ...',
       previewFilter: 'Preview filter',
       requestNewPassword: 'Apply changes',
       requestAccount: 'Request User Account',
@@ -259,6 +253,8 @@ export default {
         'no collections | <span class="number">1</span> collection | <span class="number">{n}</span> collections',
       mediaSources:
         'no media sources | <span class="number">1</span> media source | <span class="number">{n}</span> media sources',
+      dataProviders:
+        'no data providers | <span class="number">1</span> data provider | <span class="number">{n}</span> data providers',
       articles:
         'no content items | <span class="number">1</span> content item | <span class="number">{n}</span> content items',
       articlesInCommon:
@@ -403,6 +399,19 @@ export default {
           exclude: 'content <b>NOT</b> available on selected pages'
         }
       },
+      issue: {
+        title: 'Issue | Issue | Issues',
+        filterTitle: 'issue',
+        filtered: 'results are filtered when:',
+        selected: 'filter results if they appear in <b>one of {count} selected</b> issues',
+        description: 'check one or more issues to filter results',
+        empty: '(no results)',
+        item: 'Issue',
+        context: {
+          include: 'published in selected issues',
+          exclude: '<b>NOT</b> published in selected issues'
+        }
+      },
       permissionExplore: {
         ...availabilityFilter,
         title: 'available in Web App | available in Web App | available in Web App',
@@ -448,8 +457,9 @@ export default {
       },
 
       embedding: {
-        title: 'Embedding | Embedding | Embeddings',
-        filterTitle: 'embedding',
+        title: 'Semantic similarity',
+        filterTitle: 'semantic similarity',
+        unnamed: 'Unnamed vector',
         filtered: 'Results are filtered when:',
         selected: 'Filter results if <b>one of {count} selected</b> embeddings applies',
         description: 'Check one or more embeddings to filter results',
