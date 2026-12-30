@@ -395,6 +395,24 @@ export const WithManyPagesAndCompleteWithCollections: Story = {
   }
 }
 
+/** The OCR quality stands with type and reading time, apart from the access icons. */
+export const WithOcrQuality: Story = {
+  args: {
+    contentItem: MockContentItem,
+    enableAddToCollection: true,
+    enableShare: true,
+    showContentItemAccess: true,
+    showDate: true,
+    showIcon: true,
+    showLink: true,
+    showMediaSource: true,
+    showOcrQuality: true,
+    showProvider: true,
+    showSnippet: true,
+    showSpecs: true
+  }
+}
+
 export const WithCollections: Story = {
   args: {
     contentItem: {
@@ -471,7 +489,7 @@ export const SemanticSearchResult: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('0.873')).toBeVisible()
-    await expect(canvas.getByText('93%')).toBeVisible()
+    await expect(canvas.getByText('OCR quality: 93%')).toBeVisible()
   }
 }
 
@@ -482,7 +500,7 @@ export const KeywordSearchResult: Story = {
     showOcrQuality: true
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('93%')).toBeVisible()
+    await expect(canvas.getByText('OCR quality: 93%')).toBeVisible()
     await expect(canvas.queryByText('Similarity')).not.toBeInTheDocument()
   }
 }
