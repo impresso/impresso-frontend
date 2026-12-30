@@ -11,9 +11,12 @@
     >
       <template v-slot:header>
         <div class="mb-2">
+          <filter-image-upload v-if="enableUpload" />
+          <search-input ref="searchInputRef" @submit="onSearchQuery" />
+          <!-- next to the filter pills, because it is combined with them -->
           <div
             v-if="similarToImage"
-            class="ImageItemSimilar p-1 mb-3 bg-white rounded drop-shadow d-flex gap-3"
+            class="ImageItemSimilar p-1 mt-2 bg-white rounded drop-shadow d-flex gap-3"
           >
             <div class="flex-shrink-1">
               <auth-img
@@ -53,8 +56,6 @@
               </button>
             </div>
           </div>
-          <filter-image-upload v-if="enableUpload" />
-          <search-input ref="searchInputRef" @submit="onSearchQuery" />
         </div>
       </template>
       <b-form-group class="mx-3">
@@ -232,6 +233,7 @@ import SearchQuery from '@/models/SearchQuery'
 import FacetModel from '@/models/Facet'
 import { useUserStore } from '@/stores/user'
 import { Navigation } from '@/plugins/Navigation'
+import { CommonQueryParameters } from '@/router/util'
 import type { IImage, Filter, FilterType, FacetType } from '@/models'
 import { includes } from '@/util/fn'
 import Icon from '@/components/base/Icon.vue'
@@ -452,8 +454,20 @@ function isChecked(item: IImage): boolean {
   return selectedItems.value.some(c => c.id === item.id)
 }
 
+/**
+ * Similar images rarely share the caption of the selected image, so the caption
+ * query is removed. All other filters stay, also those not supported on this page.
+ */
 function onClickSearch(image: IImage) {
-  similarToImageId.value = image.id
+  const filters = props.filters ?? props.filtersWithItems
+  const query: Record<string, unknown> = { p: 1, similarTo: image.id }
+  if (filters.some(({ type }) => type === 'title')) {
+    query[CommonQueryParameters.SearchFilters] = serializeFilters(
+      filters.filter(({ type }) => type !== 'title')
+    )
+  }
+  // A single navigation, so that "Back" restores the caption query.
+  new Navigation(proxy).updateQueryParametersWithHistory(query)
 }
 
 function onRemoveSimilarTo() {
