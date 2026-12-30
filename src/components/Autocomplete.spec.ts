@@ -140,3 +140,77 @@ describe('date suggestions', () => {
     wrapper.unmount()
   })
 })
+
+describe('"More ..." rows', () => {
+  const suggest = async (type: string) => {
+    const { wrapper } = setup()
+    collections.find.mockResolvedValue({ data: [] })
+    suggestions.find.mockResolvedValue({ data: [{ type, item: { id: '1', name: 'A' }, h: 'A' }] })
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', ' express ')
+    await flushPromises()
+    return wrapper
+  }
+
+  it.each([
+    ['newspaper', 'mediaSource'],
+    ['topic', 'topic']
+  ])('opens the explorer for %s with the typed text', async (type, initialType) => {
+    const wrapper = await suggest(type)
+    await wrapper.get(`[title="label.${type}.moreLikeThis"]`).trigger('click')
+    expect(wrapper.emitted('openExplorer')).toEqual([[{ initialQ: 'express', initialType }]])
+    wrapper.unmount()
+  })
+
+  it.each(['mention', 'newsagency', 'radiostation'])('has no row for %s', async type => {
+    const wrapper = await suggest(type)
+    expect(wrapper.text()).toContain(`label.${type}.title`)
+    expect(wrapper.find('[title$="moreLikeThis"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('typed operators', () => {
+  const submit = (type: string, text: string) => {
+    suggestions.find.mockResolvedValue({ data: [] })
+    collections.find.mockResolvedValue({ data: [] })
+    const { wrapper } = setup()
+    const input = wrapper.findComponent({ name: 'SearchInput' })
+    input.vm.$emit('update:modelValue', text)
+    if (type === 'string') input.vm.$emit('submit')
+    else (wrapper.vm as any).submit({ type, q: text })
+    return wrapper
+  }
+
+  it('emits one filter for a plain phrase and several for combined conditions', () => {
+    expect(submit('string', 'vente, vins').emitted('submit')).toMatchObject([
+      [{ type: 'string', q: ['vente, vins'] }]
+    ])
+    expect(submit('string', 'vente NOT vins').emitted('submit')).toMatchObject([
+      [
+        [
+          { type: 'string', q: ['vente'], context: 'include' },
+          { type: 'string', q: ['vins'], context: 'exclude' }
+        ]
+      ]
+    ])
+  })
+
+  it('keeps the text and shows a hint when the query is not supported', async () => {
+    const wrapper = submit('string', 'a AND b OR c')
+    await flushPromises()
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.find('[role=alert]').text()).toBe('queryHint.mixed')
+    expect(wrapper.findComponent({ name: 'SearchInput' }).props('modelValue')).toBe('a AND b OR c')
+  })
+
+  it('does not merge two groups of alternatives in titles', () => {
+    expect(submit('title', '(a OR b) AND (c OR d)').emitted('submit')).toBeUndefined()
+    expect(submit('title', '(a OR b) AND c').emitted('submit')).toHaveLength(1)
+  })
+
+  it('reads the name of a mention literally', () => {
+    expect(submit('mention', 'NOT AND').emitted('submit')).toMatchObject([
+      [{ type: 'mention', q: ['NOT AND'] }]
+    ])
+  })
+})

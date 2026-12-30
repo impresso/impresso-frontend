@@ -34,6 +34,9 @@
       <slot name="extra-actions"></slot>
     </div>
     <div class="suggestions position-absolute pb-2" v-show="showSuggestions">
+      <p v-if="queryProblem" class="query-hint small m-0 px-2 py-2 border-bottom" role="alert">
+        {{ $t(`queryHint.${queryProblem}`) }}
+      </p>
       <!-- Static Search Actions -->
       <div
         class="suggestion d-flex align-items-center justify-content-between px-2 py-1"
@@ -141,6 +144,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import FilterFactory from '@/models/FilterFactory'
+import { parseKeywordQuery } from '@/logic/keywordQuery'
+import type { KeywordQueryProblem, KeywordQueryResult } from '@/logic/keywordQuery'
 import { useAutocompleteStore } from '@/stores/autocomplete'
 import { useUserStore } from '@/stores/user'
 import { findMonths } from '@/logic/months'
@@ -168,7 +173,13 @@ const AVAILABLE_TYPES = [
 ] as const
 
 // Suggestion types without a "more like this" row that opens the explorer.
-const TypesWithoutExplorer: string[] = ['month', 'daterange', 'mention']
+const TypesWithoutExplorer: string[] = [
+  'month',
+  'daterange',
+  'mention',
+  'newsagency',
+  'radiostation'
+]
 
 // Maps suggestion types to corresponding Icon component names
 const typeIconMap: Record<string, string> = {
@@ -236,7 +247,7 @@ const props = withDefaults(defineProps<AutocompleteProps>(), {
 })
 
 const emit = defineEmits<{
-  (e: 'submit', filter: unknown): void
+  (e: 'submit', filter: Filter | Filter[]): void
   (e: 'submitEmpty'): void
   (e: 'input-focus', focused: boolean): void
   (e: 'openExplorer', options: { initialQ: string; initialType: FacetType }): void
@@ -253,6 +264,7 @@ const userStore = useUserStore()
 const q = ref('')
 const showSuggestions = ref(false)
 const selectedIndex = ref(0)
+const queryProblem = ref<KeywordQueryProblem>()
 const recentSuggestions = ref<InitialSuggestion[]>([])
 const collectionSuggestions = ref<Suggestion[]>([])
 const generalSuggestions = ref<Suggestion[]>([])
@@ -338,12 +350,6 @@ const suggestionTypes = computed(() => {
   return AVAILABLE_TYPES.filter(type => !!suggestionIndex.value[type])
 })
 
-const suggestionType = computed<FacetType>(() => {
-  if (!selectableSuggestions.value[selectedIndex.value]) {
-    return 'string' as FacetType
-  }
-  return (selectableSuggestions.value[selectedIndex.value].type || 'string') as FacetType
-})
 const searchModeIcon = computed(() => {
   const icons = {
     keyword: 'search',
@@ -360,6 +366,7 @@ const search = () => {
   generalSuggestions.value = []
   collectionSuggestions.value = []
   selectedIndex.value = 0
+  queryProblem.value = undefined
   if (props.searchMode !== 'keyword') {
     hideSuggestions()
     return
@@ -435,8 +442,21 @@ const submitStaticSuggestion = (suggestion: Suggestion) => {
       type: suggestion.type,
       q: sq
     })
-    q.value = ''
   }
+}
+
+const readQuery = (type: string, text: string): KeywordQueryResult => {
+  // The name of a mention is not typed, so it has no operators.
+  if (type === 'mention') return { filters: [{ q: [text], op: 'OR', context: 'include' }] }
+
+  const result = parseKeywordQuery(text)
+  // Title filters with the same operator and context are merged into one (see `optimizeFilters`),
+  // which would turn `(a OR b) AND (c OR d)` into `a OR b OR c OR d`.
+  const alternatives = result.filters?.filter(
+    ({ op, context }) => op === 'OR' && context === 'include'
+  )
+  if (type === 'title' && alternatives && alternatives.length > 1) return { problem: 'mixed' }
+  return result
 }
 
 const submit = (payload?: SubmitPayload) => {
@@ -446,22 +466,23 @@ const submit = (payload?: SubmitPayload) => {
 
   if (fake) {
     emit('openExplorer', {
-      initialQ: q.value,
-      initialType: suggestionType.value
+      initialQ: q.value.trim(),
+      initialType: suggestionToFilterType[type as string] ?? (type as FacetType)
     })
     q.value = ''
   } else if (['string', 'title', 'mention'].includes(type || '')) {
     const sq = String(queryStr || (item as any).name || q.value || '').trim()
     if (sq.length) {
+      const { filters, problem } = readQuery(type!, sq)
+      if (problem) {
+        // Keep the text, so that it can be corrected.
+        queryProblem.value = problem
+        showSuggestions.value = true
+        return
+      }
       autocompleteStore.saveRecentQuery(sq)
-      emit(
-        'submit',
-        FilterFactory.create({
-          type,
-          q: [sq],
-          op: 'OR'
-        })
-      )
+      const submitted = filters.map(filter => FilterFactory.create({ type: type!, ...filter }))
+      emit('submit', submitted.length === 1 ? submitted[0] : submitted)
       q.value = ''
     } else {
       emit('submitEmpty')
@@ -594,6 +615,11 @@ defineExpose({ focus })
   overflow: hidden;
 }
 
+.Autocomplete .query-hint {
+  color: inherit;
+  white-space: normal;
+}
+
 .Autocomplete .suggestion {
   cursor: pointer;
 }
@@ -631,11 +657,13 @@ defineExpose({ focus })
   color: #ffffff;
 }
 
+.bg-dark.Autocomplete > .d-flex > button,
 .bg-dark.Autocomplete .input-group-append button {
   border-color: var(--impresso-color-white-alpha-50, #ffffff) !important;
   color: var(--impresso-color-white-alpha-50, #ffffff);
   background-color: transparent;
 }
+.bg-dark.Autocomplete > .d-flex > button:hover,
 .bg-dark.Autocomplete .input-group-append button:hover {
   border-color: var(--impresso-color-yellow, #fef08a) !important;
   color: var(--impresso-color-yellow, #fef08a);
@@ -660,6 +688,10 @@ defineExpose({ focus })
 {
   "en": {
     "mentionHelp": "About mentions and linked entities",
+    "queryHint": {
+      "mixed": "This combination of AND, OR and NOT is not supported. Use parentheses to group alternatives, for example (vente OR vins) AND prix. To search for these words literally, put the text in double quotes.",
+      "incomplete": "A word or a parenthesis is missing. To search for AND, OR or NOT as a word, put the text in double quotes."
+    },
     "searchModes": {
       "keyword": {
         "placeholder": "Search by keyword",
