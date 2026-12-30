@@ -27,6 +27,19 @@
           {{ $t(`actions.reset`) }}
         </b-button>
         <b-button
+          v-if="pinnable"
+          size="sm"
+          variant="outline-icon"
+          class="filter-facet__pin mr-1"
+          :class="{ 'filter-facet__pin--active': pinned }"
+          :aria-pressed="pinned"
+          :aria-label="$t('pinFacet', { facet: $t(`label.${facet.type}.filterTitle`) })"
+          :title="$t(pinned ? 'unpin' : 'pinToTop')"
+          @click="$emit('togglePin')"
+        >
+          <Icon name="pin" :scale="0.6" :stroke-width="2" />
+        </b-button>
+        <b-button
           v-if="isCollapsible"
           size="sm"
           variant="outline-icon"
@@ -141,6 +154,7 @@
 
 <script lang="ts">
 import BaseTitleBar from '@/components/base/BaseTitleBar.vue'
+import Icon from '@/components/base/Icon.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
 import FilterFacetBucket from '@/components/modules/FilterFacetBucket.vue'
 import FilterMonitor from '@/components/modules/FilterMonitor.vue'
@@ -189,7 +203,8 @@ export interface IData {
 export default defineComponent({
   name: 'FilterFacet',
   emits: {
-    changed: (filters: Filter[]) => true
+    changed: (filters: Filter[]) => true,
+    togglePin: () => true
   },
   /**
    * Model is a list of 0 or more filters of the same type (type
@@ -235,6 +250,9 @@ export default defineComponent({
     },
     isLoading: Boolean,
     collapsible: Boolean,
+    /* show a button to pin the facet to the top of the list */
+    pinnable: Boolean,
+    pinned: Boolean,
     infoButtonId: String
   },
   computed: {
@@ -509,6 +527,7 @@ export default defineComponent({
   },
   components: {
     BaseTitleBar,
+    Icon,
     InfoButton,
     FilterMonitor,
     FilterFacetBucket,
@@ -521,13 +540,28 @@ export default defineComponent({
 .filter-facet :deep([data-testid='expand-collapse-button'] .dripicons-plus::before) {
   transform: translate(0.02em, 0.02em);
 }
+
+.filter-facet__pin:not(.filter-facet__pin--active, :hover, :focus-visible) {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.filter-facet__pin--active,
+.filter-facet__pin--active:hover {
+  background-color: var(--impresso-color-black);
+  border-color: var(--impresso-color-black);
+  color: white;
+}
 </style>
 
 <i18n lang="json">
 {
   "en": {
     "clearSelection": "Clear selection ({selected})",
-    "selectAll": "Select all ({count})"
+    "selectAll": "Select all ({count})",
+    "pinFacet": "Pin {facet} to the top",
+    "pinToTop": "Pin to top",
+    "unpin": "Unpin"
   }
 }
 </i18n>
