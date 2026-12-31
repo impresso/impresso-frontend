@@ -225,6 +225,7 @@
 
 <script>
 import { mapActions } from 'pinia'
+import { useJobsStore } from '@/stores/jobs'
 import { useNotificationsStore } from '@/stores/notifications'
 import InfoButton from '@/components/base/InfoButton.vue'
 import Ellipsis from '@/components/modules/Ellipsis.vue'
@@ -332,6 +333,7 @@ export default {
       this.isCreateCollectionModalVisible = false
     },
     ...mapActions(useNotificationsStore, ['addNotification']),
+    ...mapActions(useJobsStore, ['trackAddition']),
     summaryUpdatedHandler(summary) {
       this.summary = summary
     },
@@ -443,8 +445,8 @@ export default {
             route: { collection_id: this.selectedCollection.id }
           }
         )
-        .then(() => {
-          console.debug('[TextReuseExplorer]  success')
+        .then(result => {
+          this.trackAddition(result?.job)
         })
         .catch(err => {
           console.error('[TextReuseExplorer] handleCreateCollection', err)
