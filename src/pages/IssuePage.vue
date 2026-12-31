@@ -89,9 +89,6 @@
                   </template>
                 </div>
                 <div v-if="firstContentItem.access || firstContentItem.meta.partnerId">
-                  <span v-if="firstContentItem.access">
-                    {{ $t(`buckets.copyright.${firstContentItem.access.copyright}`) }}
-                  </span>
                   <DataProviderLabel
                     v-if="firstContentItem.meta.partnerId"
                     :item="{
@@ -99,8 +96,14 @@
                       name: firstContentItem.meta.partnerId
                     }"
                     show-link
+                    as-label
                     class="d-inline-block"
                   />
+                  <template v-if="firstContentItem.access?.copyright">
+                    {{ ' ' }}
+                    {{ firstContentItem.meta.partnerId ? '&mdash;' : '' }}
+                    <RightsLabel :copyright="firstContentItem.access.copyright" />
+                  </template>
                 </div>
               </div>
 
@@ -155,6 +158,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import RightsLabel from '@/components/contentItem/RightsLabel.vue'
 import DataProviderLabel from '@/components/modules/lists/DataProviderLabel.vue'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'

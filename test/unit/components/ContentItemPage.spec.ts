@@ -40,7 +40,9 @@ describe('ContentItemPage issue link', () => {
       }
     })
     const issueLink = () =>
-      wrapper.findAllComponents(RouterLinkStub).find(link => link.text().includes('actions.viewInIssue'))
+      wrapper
+        .findAllComponents(RouterLinkStub)
+        .find(link => link.text().includes('actions.viewInIssue'))
 
     expect(issueLink()?.props('to')).toEqual({
       name: 'issuePageViewer',
@@ -59,6 +61,28 @@ describe('ContentItemPage issue link', () => {
     contentItem.value = { id: 'no-issue', text: { title: 'No issue' } }
     await wrapper.vm.$nextTick()
     expect(issueLink()).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('names the type instead of the ID when there is no title', async () => {
+    contentItem.value = { id: 'issue-1-i0001', text: { itemType: 'ad' } }
+    const wrapper = shallowMount(ContentItemPage, {
+      props: { showSidebar: false },
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: {
+          'i-layout': { template: '<div><slot /></div>' },
+          'i-layout-section': { template: '<section><slot name="header" /><slot /></section>' },
+          'b-navbar': { template: '<nav><slot /></nav>' },
+          RouterLink: RouterLinkStub
+        }
+      }
+    })
+    expect(wrapper.get('h3').text()).toBe('untitledContentItem.ad')
+
+    contentItem.value = { id: 'issue-1-i0001', text: { itemType: 'ad', title: 'A title' } }
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('h3').text()).toBe('A title')
     wrapper.unmount()
   })
 })

@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
-import { expect } from 'storybook/test'
+import { expect, screen, waitFor } from 'storybook/test'
 import { getCurrentInstance, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import CollectionDetailPage from './CollectionDetailPage.vue'
 import { deserializeFilters } from '@/logic/filters'
 import { getImpressoMetadata } from '@/models/ImpressoMetadata'
+import { useUserStore } from '@/stores/user'
 
 const collectionId = 'user-collection-123'
 
@@ -83,9 +84,7 @@ const meta = {
             total: types.length
           })
         }),
-        http.get('/api/datalab-support/:id', () =>
-          HttpResponse.json({ code: 'impresso.collections.items()' })
-        ),
+        http.get('/api/datalab-support/:id', () => HttpResponse.json({ functionCall: '' })),
         http.get('/api/content-items', () =>
           HttpResponse.json({ data: [], pagination: { total: 0, offset: 0, limit: 10 } })
         )
@@ -129,5 +128,32 @@ export const Overview: Story = {
       Boolean(element?.classList.contains('tb-title') && order.includes(text))
     )
     await expect(labels.map(label => label.textContent)).toEqual(order)
+  }
+}
+
+/** The owner can change or delete the collection, and has to confirm the deletion. */
+export const EditCollection: Story = {
+  decorators: [
+    withTab('articles'),
+    () => ({
+      setup() {
+        useUserStore().userData = {
+          username: 'ada',
+          uid: 'user-collection',
+          groups: []
+        } as unknown as ReturnType<typeof useUserStore>['userData']
+      },
+      template: '<story />'
+    })
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Edit collection' }))
+    await expect(
+      await canvas.findByRole('button', { name: 'Update Collection Description' })
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Collection' }))
+    const question = "Are you sure you want to delete collection 'My collection'?"
+    // the dialog fades in
+    await waitFor(() => expect(screen.getByText(question)).toBeVisible())
   }
 }

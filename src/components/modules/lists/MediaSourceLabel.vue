@@ -1,5 +1,7 @@
 <template>
   <div class="MediaSourceLabel">
+    <span class="small-caps" v-if="showType">{{ $t(item.type.toLowerCase() + '_label') }}</span>
+    {{ ' ' }}
     <ItemSelector
       v-if="showLink"
       :id="item.id"
@@ -11,8 +13,6 @@
       hideIcon
     />
     <span v-else :class="titleClass">{{ title }}</span>
-    {{ ' ' }}
-    <span class="small-caps" v-if="showType">{{ $t(item.type.toLowerCase() + '_label') }}</span>
     <slot />
   </div>
 </template>

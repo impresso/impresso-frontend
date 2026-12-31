@@ -127,7 +127,7 @@
 
         <Modal
           id="confirmDelete"
-          :title="$t('delete_collection_no_option')"
+          :title="$t('delete_collection')"
           centered
           :show="isConfirmDeleteModalVisible"
           @ok="
@@ -822,9 +822,8 @@ export default defineComponent({
     "sort_asc": "Ascending",
     "sort_desc": "Descending",
     "edit_collection": "Edit collection",
-    "update_collection": "Update Collection Note",
-    "delete_collection": "Delete Collection [alt/option to bypass confirmation]",
-    "delete_collection_no_option": "Delete Collection",
+    "update_collection": "Update Collection Description",
+    "delete_collection": "Delete Collection",
     "compare_collection": "Compare with ...",
     "share_link": "Share link",
     "share_link_copied": "Link copied!",

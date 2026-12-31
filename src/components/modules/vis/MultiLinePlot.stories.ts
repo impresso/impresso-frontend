@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
+import { ref } from 'vue'
 import MultiLinePlot, { type ItemsSet } from './MultiLinePlot.vue'
 
 const meta: Meta<typeof MultiLinePlot> = {
@@ -57,5 +59,60 @@ export const TallChart: Story = {
   args: {
     itemsSets: defaultItemsSets,
     height: 500
+  }
+}
+
+const emptyMessage = 'No content items match your filters.'
+
+/** A line without items, as for filters that match no content items. */
+export const Empty: Story = {
+  args: {
+    itemsSets: [{ label: 'europa', items: [] }],
+    height: 300
+  },
+  render: args => ({
+    components: { MultiLinePlot },
+    setup: () => ({ args, emptyMessage }),
+    template: `
+      <MultiLinePlot v-bind="args">
+        <template #empty><em>{{ emptyMessage }}</em></template>
+      </MultiLinePlot>
+    `
+  }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(emptyMessage)).toBeVisible()
+    await expect(canvas.queryByText('europa')).not.toBeInTheDocument()
+  }
+}
+
+/** The filters change: the plot goes from data to empty, and back. */
+export const DataToEmptyAndBack: Story = {
+  args: {
+    itemsSets: [makeYearlyData('europa', 400)],
+    height: 300
+  },
+  render: args => ({
+    components: { MultiLinePlot },
+    setup: () => ({ args, emptyMessage, isEmpty: ref(false) }),
+    template: `
+      <button class="btn btn-outline-primary btn-sm" @click="isEmpty = !isEmpty">
+        {{ isEmpty ? 'Show data' : 'Remove data' }}
+      </button>
+      <MultiLinePlot
+        v-bind="args"
+        :items-sets="isEmpty ? [{ label: 'europa', items: [] }] : args.itemsSets"
+      >
+        <template #empty><em>{{ emptyMessage }}</em></template>
+      </MultiLinePlot>
+    `
+  }),
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText('europa')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove data' }))
+    await expect(await canvas.findByText(emptyMessage)).toBeVisible()
+    await expect(canvas.queryByText('europa')).not.toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Show data' }))
+    await expect(await canvas.findByText('europa')).toBeVisible()
+    await expect(canvas.queryByText(emptyMessage)).not.toBeInTheDocument()
   }
 }

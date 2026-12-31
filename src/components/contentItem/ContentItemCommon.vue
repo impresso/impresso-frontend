@@ -11,8 +11,11 @@
       </h2>
     </div>
 
-    <!-- mediaSource -->
-    <div v-if="shouldShowMediaSource || shouldShowDate || shouldShowPages" class="pt-1">
+    <!-- mediaSource: where was it published, and whose collection is it from? -->
+    <div
+      v-if="shouldShowMediaSource || shouldShowDate || shouldShowPages || shouldShowProvider"
+      class="pt-1"
+    >
       <MediaSourceLabel
         v-if="shouldShowMediaSource"
         :item="{
@@ -34,12 +37,27 @@
         {{ shouldShowMediaSource || shouldShowDate ? '&mdash;' : '' }}
         <span v-html="$t('pp', { pages }, contentItem.facsimile.pagesCount)"> </span>
       </template>
+      <template v-if="shouldShowProvider">
+        {{ ' ' }}
+        <span class="d-inline-block">
+          {{ shouldShowMediaSource || shouldShowDate || shouldShowPages ? '&mdash;' : '' }}
+          <DataProviderLabel
+            :item="{ id: contentItem.meta.partnerId, name: contentItem.meta.partnerId }"
+            show-link
+            as-label
+          />
+        </span>
+      </template>
     </div>
 
-    <!-- date and type -->
+    <!-- type and text: what is it? -->
     <div
       v-if="
-        shouldShowType || showProvider || props.showSpecs || props.showOcrQuality || props.showId
+        shouldShowType ||
+        props.showSpecs ||
+        props.showOcrQuality ||
+        props.showId ||
+        rightsInTypeLine
       "
     >
       <span v-if="shouldShowType" class="small-caps">
@@ -64,27 +82,32 @@
       <!-- OCR or ASR quality: describes the text, like the reading time -->
       <template v-if="props.showOcrQuality">
         {{ ' ' }}
-        {{ shouldShowType || props.showSpecs ? '&mdash;' : '' }}
-        <ContentItemOcrQuality :contentItem="props.contentItem" />
-      </template>
-
-      <!-- copyright and provider -->
-      <template v-if="props.showProvider">
-        &mdash;
-        <span>{{ $t(`buckets.copyright.${contentItem.access.copyright}`) }}</span>
-        {{ ' ' }}
-        <DataProviderLabel
-          v-if="contentItem.meta.partnerId"
-          :item="{ id: contentItem.meta.partnerId, name: contentItem.meta.partnerId }"
-          show-link
-          class="d-inline-block"
-        ></DataProviderLabel>
+        <span class="d-inline-block">
+          {{ shouldShowType || props.showSpecs ? '&mdash;' : '' }}
+          <ContentItemOcrQuality :contentItem="props.contentItem" />
+        </span>
       </template>
 
       <!-- ID -->
       <template v-if="props.showId">
-        &mdash;
-        <ContentItemIdLabel :id="contentItem.id" />
+        {{ ' ' }}
+        <span class="d-inline-block">
+          {{ shouldShowType || props.showSpecs || props.showOcrQuality ? '&mdash;' : '' }}
+          <ContentItemIdLabel :id="contentItem.id" />
+        </span>
+      </template>
+
+      <!-- rights, in lists that don't show the access status -->
+      <template v-if="rightsInTypeLine">
+        {{ ' ' }}
+        <span class="d-inline-block">
+          {{
+            shouldShowType || props.showSpecs || props.showOcrQuality || props.showId
+              ? '&mdash;'
+              : ''
+          }}
+          <RightsLabel :copyright="contentItem.access.copyright" />
+        </span>
       </template>
     </div>
 
@@ -151,8 +174,12 @@
     />
     <!-- add to collection! -->
     <div class="d-flex justify-content-between flex-wrap align-items-center gap-2">
-      <!-- content item access -->
-      <div class="d-flex flex-wrap align-items-center gap-3">
+      <!-- rights and content item access: what may I do with it? -->
+      <div class="ContentItemCommon__access d-flex flex-wrap align-items-center">
+        <RightsLabel
+          v-if="shouldShowRights && props.showContentItemAccess"
+          :copyright="contentItem.access.copyright"
+        />
         <ContentItemAccess
           v-if="props.showContentItemAccess"
           :item="props.contentItem"
@@ -186,6 +213,7 @@ import type {
 import { Routes } from '@/router/routes'
 import { computed, shallowRef, watch } from 'vue'
 import { RouteLocationRaw } from 'vue-router'
+import RightsLabel from './RightsLabel.vue'
 import DataProviderLabel from '@/components/modules/lists/DataProviderLabel.vue'
 import Icon from '@/components/base/Icon.vue'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
@@ -318,8 +346,20 @@ const shouldShowTopics = computed(() => {
 })
 
 const shouldShowType = computed(() => {
-  return props.showType && !!props.contentItem.text?.itemType
+  const itemType = props.contentItem.text?.itemType
+  // "No type provided" would only add noise
+  return props.showType && !!itemType && itemType !== 'no-type'
 })
+
+const shouldShowProvider = computed(() => {
+  return props.showProvider && !!props.contentItem.meta?.partnerId
+})
+
+const shouldShowRights = computed(() => {
+  return props.showProvider && !!props.contentItem.access?.copyright
+})
+
+const rightsInTypeLine = computed(() => shouldShowRights.value && !props.showContentItemAccess)
 
 const shouldShowPages = computed(() => {
   return props.showSpecs && !isAudioContentItem.value && !!props.contentItem.facsimile?.pagesCount
@@ -402,6 +442,9 @@ const formattedReadingTimeParams = computed<{
 }
 </i18n>
 <style>
+.ContentItemCommon__access {
+  gap: 0.25rem 1.25rem;
+}
 .ContentItemCommon ul.ContentItemCommon__textMatches {
   list-style-type: none;
 }

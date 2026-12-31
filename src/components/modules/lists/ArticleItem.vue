@@ -21,17 +21,22 @@
         data-testid="article-access-rights"
         v-if="item.dataProvider != null && item.dataProvider.length"
       >
-        {{ $t(`buckets.copyright.${item.accessRight}`) }}
         <DataProviderLabel
-          v-if="item.dataProvider"
           :item="{ id: item.dataProvider, name: item.dataProvider }"
           show-link
+          as-label
           class="d-inline"
         ></DataProviderLabel>
+        <template v-if="item.accessRight">
+          {{ ' ' }}
+          &mdash; <RightsLabel :copyright="item.accessRight" />
+        </template>
       </div>
     </div>
     <div class="article-meta">
-      <span v-if="showType && !showMeta">{{ $t(`buckets.type.${item.type}`) }}</span>
+      <span v-if="showType && !showMeta && item.type !== 'no-type'">{{
+        $t(`buckets.type.${item.type}`)
+      }}</span>
       <span v-if="showPages && !showMeta"> – {{ pages }} </span>
     </div>
     <div
@@ -121,6 +126,7 @@ import Ellipsis from '../Ellipsis.vue'
 import { defineComponent, PropType } from 'vue'
 import { ArticleInterface } from '@/models/Article'
 import { RouterLink } from 'vue-router'
+import RightsLabel from '@/components/contentItem/RightsLabel.vue'
 import DataProviderLabel from './DataProviderLabel.vue'
 
 export interface LinkParams {
@@ -237,7 +243,8 @@ export default defineComponent({
     MediaSourceLabel,
     Ellipsis,
     RouterLink,
-    DataProviderLabel
+    DataProviderLabel,
+    RightsLabel
   }
 })
 </script>

@@ -8,7 +8,14 @@ import SourcesOverviewTimeline, {
 } from '@/components/sourcesOverview/SourcesOverviewTimeline.vue'
 import { buildEmptyFacets, SearchDecimalFacetTypes, SearchDynamicFacetTypes } from '@/logic/facets'
 import { serializeFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
+import {
+  DefaultSourcesOrder,
+  sortSources,
+  toSourcesOrder,
+  type SourcesOrder
+} from '@/logic/sourcesOrder'
 import FacetModel from '@/models/Facet'
+import { CommonQueryParameters } from '@/router/util'
 import {
   searchFacets as searchFacetsService,
   stats as statsService,
@@ -21,6 +28,7 @@ import type { DataValue } from '@/components/sourcesOverview/SourcesOverviewDate
 import type { MediaSource } from '@/models/generated/canonical'
 import InfoButton from '@/components/base/InfoButton.vue'
 import SourceOverviewLegend from '@/components/sourcesOverview/SourceOverviewLegend.vue'
+import SourceOverviewOrder from '@/components/sourcesOverview/SourceOverviewOrder.vue'
 import SourceOverviewNavigator from '@/components/sourcesOverview/SourceOverviewNavigator.vue'
 import SourcesOverviewModal from '@/components/sourcesOverview/SourcesOverviewModal.vue'
 import SourceOverviewMiniTimeline from '@/components/sourcesOverview/SourceOverviewMiniTimeline.vue'
@@ -111,6 +119,34 @@ const loadCollectionsFlag = computed({
   }
 })
 
+const sourcesOrder = computed<SourcesOrder>({
+  get() {
+    return toSourcesOrder(route.query[CommonQueryParameters.VisualisationOrderBy])
+  },
+  set(order) {
+    router.push({
+      query: {
+        ...route.query,
+        [CommonQueryParameters.VisualisationOrderBy]:
+          order === DefaultSourcesOrder ? undefined : order
+      }
+    })
+  }
+})
+
+const sortedDataValues = computed(() => sortSources(dataValues.value, sourcesOrder.value))
+
+// `post`: the timeline must have drawn the new order before it can scroll to it
+watch(
+  [sourcesOrder, dataValues],
+  ([order], [previousOrder]) => {
+    if (order !== previousOrder || order !== DefaultSourcesOrder) {
+      timelineRef.value?.scrollToFirstRows()
+    }
+  },
+  { flush: 'post' }
+)
+
 const shouldLoadCollections = computed(() => userStore.isLoggedIn && loadCollectionsFlag.value)
 
 const visualisationSettingsDefaults = {
@@ -129,7 +165,11 @@ const minimumVerticalGap = ref<number>(visualisationSettingsDefaults.minimumVert
 const minimumVerticalHeight = ref<number>(visualisationSettingsDefaults.minimumVerticalHeight)
 const withPowerScale = ref(visualisationSettingsDefaults.withPowerScale)
 const timelineViewport = ref<TimelineViewport | null>(null)
-const selectedIdx = ref<number | null>(null)
+const selectedId = ref<string | null>(null)
+const selectedIdx = computed<number | null>(() => {
+  const idx = sortedDataValues.value.findIndex(({ id }) => id === selectedId.value)
+  return idx === -1 ? null : idx
+})
 const timelineRef = ref<InstanceType<typeof SourcesOverviewTimeline>>()
 const mediaType = ref<MediaType>('radio_broadcast')
 
@@ -149,9 +189,9 @@ const isNavigatorReduced = computed({
 const selectionMonitorStore = useSelectionMonitorStore()
 
 const handleTooltipClick = (pos: TooltipPosition) => {
-  const item = dataValues.value[pos.idx]
+  const item = sortedDataValues.value[pos.idx]
   if (item) {
-    selectedIdx.value = pos.idx
+    selectedId.value = item.id
     selectionMonitorStore.show({
       item,
       searchIndex: 'search',
@@ -169,6 +209,8 @@ const handleScrollUpdate = (updated: TimelineViewport) => {
 
 const toggleOpenHelperModal = (isOpen: boolean) => {
   isHelperModalVisible.value = isOpen
+  // The guide opens by itself until the user closes it for the first time.
+  if (!isOpen) settingsStore.setShowGettingStartedInSourcesOverview(false)
 }
 
 const initializeMediaTypeFromFilters = () => {
@@ -194,14 +236,16 @@ const initializeMediaTypeFromFilters = () => {
 }
 
 watch(
-  [allowedFilters, shouldLoadCollections],
-  async ([newVal], _, onCleanup) => {
+  // compared as text, because every change of the address creates new filter objects
+  [() => serializeFilters(allowedFilters.value), shouldLoadCollections],
+  async (_newValues, _oldValues, onCleanup) => {
+    const newVal = allowedFilters.value
     // a slow response must not replace the results of newer filters
     let isStale = false
     onCleanup(() => {
       isStale = true
     })
-    selectedIdx.value = null
+    selectedId.value = null
     selectionMonitorStore.hide()
     isLoading.value = true
     totalResults.value = 0
@@ -428,99 +472,98 @@ onMounted(() => {
             </li>
           </template>
           <template #summaryActions>
-            <SourceOverviewLegend
-              class="align-self-center mr-2"
-              :normalize-locally="normalize"
-              :with-power-scale="withPowerScale"
-            />
-            <b-dropdown
-              size="sm"
-              variant="outline-secondary"
-              right
-              containsForm
-              initialIsOpen
-              class="mr-3"
-            >
-              <template #button-content> {{ $t('visualisationSettings') }}</template>
-              <section class="py-2">
-                <div
-                  class="d-flex align-items-center justify-content-between mx-3 py-2 gap-2 border-bottom"
-                >
-                  <b-form-checkbox v-model="normalize" switch>
-                    <span class="no-small-caps">{{ $t('normalizeLocally') }}</span>
-                  </b-form-checkbox>
-                  <InfoButton
-                    :name="$t('normalizeLocallyInfoTitle')"
-                    :defaultContent="$t('normalizeLocallyInfoDescription')"
-                  >
-                  </InfoButton>
-                </div>
+            <div class="d-flex flex-column gap-2">
+              <div class="d-flex align-items-center justify-content-end gap-2">
+                <SourceOverviewLegend
+                  :normalize-locally="normalize"
+                  :with-power-scale="withPowerScale"
+                />
+                <b-dropdown size="sm" variant="outline-secondary" right containsForm>
+                  <template #button-content> {{ $t('visualisationSettings') }}</template>
+                  <section class="py-2">
+                    <div
+                      class="d-flex align-items-center justify-content-between mx-3 py-2 gap-2 border-bottom"
+                    >
+                      <b-form-checkbox v-model="normalize" switch>
+                        <span class="no-small-caps">{{ $t('normalizeLocally') }}</span>
+                      </b-form-checkbox>
+                      <InfoButton
+                        :name="$t('normalizeLocallyInfoTitle')"
+                        :defaultContent="$t('normalizeLocallyInfoDescription')"
+                      >
+                      </InfoButton>
+                    </div>
 
-                <div class="d-flex align-items-center justify-content-between px-3 py-2 gap-2">
-                  <b-form-checkbox v-model="fitToContainerWidth" switch>
-                    <span class="no-small-caps">{{ $t('fitToContainerWidth') }}</span>
-                  </b-form-checkbox>
-                  <InfoButton
-                    :name="$t('fitToContainerWidthInfoTitle')"
-                    :defaultContent="$t('fitToContainerWidthInfoDescription')"
-                  >
-                  </InfoButton>
-                </div>
+                    <div class="d-flex align-items-center justify-content-between px-3 py-2 gap-2">
+                      <b-form-checkbox v-model="fitToContainerWidth" switch>
+                        <span class="no-small-caps">{{ $t('fitToContainerWidth') }}</span>
+                      </b-form-checkbox>
+                      <InfoButton
+                        :name="$t('fitToContainerWidthInfoTitle')"
+                        :defaultContent="$t('fitToContainerWidthInfoDescription')"
+                      >
+                      </InfoButton>
+                    </div>
 
-                <div class="mx-3 my-2 pb-3 border-bottom">
-                  <span class="text-muted small">{{ $t('minimumGap') }}</span>
-                  <b-form-input
-                    type="number"
-                    v-model.number="minimumGap"
-                    min="10"
-                    step="1"
-                    :disabled="fitToContainerWidth"
-                    class="rounded-sm form-control-sm"
-                  ></b-form-input>
-                </div>
-                <div class="mx-3 my-2">
-                  <span class="text-muted small">{{ $t('minimumVerticalGap') }}</span>
-                  <b-form-input
-                    type="number"
-                    v-model.number="minimumVerticalGap"
-                    min="15"
-                    step="1"
-                    class="rounded-sm form-control-sm"
-                  ></b-form-input>
-                </div>
-                <div class="mx-3 my-2">
-                  <span class="text-muted small">{{ $t('minimumVerticalHeight') }}</span>
-                  <b-form-input
-                    type="number"
-                    v-model.number="minimumVerticalHeight"
-                    :min="1"
-                    :max="minimumVerticalGap"
-                    step="1"
-                    class="rounded-sm form-control-sm"
-                  ></b-form-input>
-                </div>
-                <div class="d-flex align-items-center justify-content-between mx-3 py-2 gap-2">
-                  <b-form-checkbox v-model="withPowerScale" switch>
-                    <span class="no-small-caps">{{ $t('withPowerScale') }}</span>
-                  </b-form-checkbox>
-                  <InfoButton
-                    :name="$t('withPowerScaleInfoTitle')"
-                    :defaultContent="$t('withPowerScaleInfoDescription')"
-                  >
-                  </InfoButton>
-                </div>
-                <div class="border-top px-3 pt-3">
-                  <b-button
-                    size="sm"
-                    variant="outline-secondary"
-                    type="button"
-                    @click="resetVisualisationSettings"
-                  >
-                    {{ $t('resetVisualisationSettings') }}
-                  </b-button>
-                </div>
-              </section>
-            </b-dropdown>
+                    <div class="mx-3 my-2 pb-3 border-bottom">
+                      <span class="text-muted small">{{ $t('minimumGap') }}</span>
+                      <b-form-input
+                        type="number"
+                        v-model.number="minimumGap"
+                        min="10"
+                        step="1"
+                        :disabled="fitToContainerWidth"
+                        class="rounded-sm form-control-sm"
+                      ></b-form-input>
+                    </div>
+                    <div class="mx-3 my-2">
+                      <span class="text-muted small">{{ $t('minimumVerticalGap') }}</span>
+                      <b-form-input
+                        type="number"
+                        v-model.number="minimumVerticalGap"
+                        min="15"
+                        step="1"
+                        class="rounded-sm form-control-sm"
+                      ></b-form-input>
+                    </div>
+                    <div class="mx-3 my-2">
+                      <span class="text-muted small">{{ $t('minimumVerticalHeight') }}</span>
+                      <b-form-input
+                        type="number"
+                        v-model.number="minimumVerticalHeight"
+                        :min="1"
+                        :max="minimumVerticalGap"
+                        step="1"
+                        class="rounded-sm form-control-sm"
+                      ></b-form-input>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mx-3 py-2 gap-2">
+                      <b-form-checkbox v-model="withPowerScale" switch>
+                        <span class="no-small-caps">{{ $t('withPowerScale') }}</span>
+                      </b-form-checkbox>
+                      <InfoButton
+                        :name="$t('withPowerScaleInfoTitle')"
+                        :defaultContent="$t('withPowerScaleInfoDescription')"
+                      >
+                      </InfoButton>
+                    </div>
+                    <div class="border-top px-3 pt-3">
+                      <b-button
+                        size="sm"
+                        variant="outline-secondary"
+                        type="button"
+                        @click="resetVisualisationSettings"
+                      >
+                        {{ $t('resetVisualisationSettings') }}
+                      </b-button>
+                    </div>
+                  </section>
+                </b-dropdown>
+              </div>
+              <div>
+                <SourceOverviewOrder v-model="sourcesOrder" />
+              </div>
+            </div>
           </template>
           <template #summary>
             <Ellipsis v-bind:initialHeight="70" :additional-height="50">
@@ -570,7 +613,7 @@ onMounted(() => {
         :fitToContainerWidth="fitToContainerWidth"
         :startDate="minStartDate"
         :endDate="maxEndDate"
-        :dataValues="dataValues"
+        :dataValues="sortedDataValues"
         :minimumGap="minimumGap"
         :minimumVerticalGap="minimumVerticalGap"
         :minimumVerticalHeight="minimumVerticalHeight"
@@ -599,7 +642,7 @@ onMounted(() => {
             <SourceOverviewMiniTimeline
               :startDate="minStartDate"
               :endDate="maxEndDate"
-              :dataValues="dataValues"
+              :dataValues="sortedDataValues"
               :containerWidth="250"
               :height="200"
             />
@@ -609,7 +652,7 @@ onMounted(() => {
 
       <SourcesOverviewModal
         :isVisible="isHelperModalVisible"
-        :filters="filtersWithItems"
+        :filters="allowedFiltersWithItems"
         @dismiss="toggleOpenHelperModal(false)"
       ></SourcesOverviewModal>
     </i-layout-section>

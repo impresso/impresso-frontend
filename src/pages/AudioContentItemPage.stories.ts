@@ -142,3 +142,23 @@ export const WithoutTranscriptLocators: Story = {
     })
   ]
 }
+
+/** Without a title, the heading names the type. The ID is only in the details. */
+export const Untitled: Story = {
+  decorators: [
+    story => ({
+      components: { Story: story() },
+      async setup() {
+        ;(contentItemsService.get as unknown as (id: string) => Promise<ContentItem>) =
+          async id => {
+            const item = createAudioContentItem()
+            return { ...item, id, text: { ...item.text, title: undefined, itemType: 'dsc' } }
+          }
+
+        const router = await installRouterForContentItem('srf-2023-04-08-a-i0001')
+        return { router }
+      },
+      template: '<Story />'
+    })
+  ]
+}

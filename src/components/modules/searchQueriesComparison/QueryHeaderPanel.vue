@@ -138,7 +138,7 @@ import Autocomplete from '@/components/Autocomplete.vue'
 import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import InfoIgnoredFilters from '@/components/base/InfoIgnoredFilters.vue'
 import { ComparableTypes, comparableToQuery, type Comparable } from '@/logic/queryComparison'
-import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
+import { appendFilters, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import type { FacetType, Filter } from '@/models'
 
 const props = withDefaults(
@@ -209,7 +209,7 @@ const handleFiltersChanged = (filters: Filter[]) => {
 }
 
 const onSuggestion = (filter: Filter | Filter[]) => {
-  handleFiltersChanged(queryFilters.value.concat(filter))
+  handleFiltersChanged(appendFilters(queryFilters.value, filter))
 }
 </script>
 
@@ -327,7 +327,7 @@ const onSuggestion = (filter: Filter | Filter[]) => {
         "intersection": "inspect <div class='side left'>A</div> &amp; <div class='side right'>B</div>",
         "diffA": "<div class='side left'>A</div> not in <div class='side right'>B</div>",
         "diffB": "<div class='side right'>B</div> not in <div class='side left'>A</div>",
-        "inspect": "inspect <div class='side left'>A</div> + <div class='side right'>B</div>",
+        "inspect": "inspect <div class='side left'>A</div> &amp; <div class='side right'>B</div>",
         "compare": "compare <div class='side left'>A</div> &amp; <div class='side right'>B</div>"
       },
       "titles": {
@@ -337,8 +337,8 @@ const onSuggestion = (filter: Filter | Filter[]) => {
       },
       "descriptions": {
         "intersection": {
-          "inspect": "Lists of newspapers, named entities and topics for results for <div class='side left'>A</div>, <div class='side right'>B</div> and in both <div class='side left'>A</div> and <div class='side right'>B</div>",
-          "compare": "Distribution of newspapers, named entities and topics for articles which appear both in <div class='side left'>A</div> and <div class='side right'>B</div>."
+          "inspect": "Three separate lists: results of <div class='side left'>A</div>, results in both <div class='side left'>A</div> and <div class='side right'>B</div>, and results of <div class='side right'>B</div>",
+          "compare": "One chart for each category: results of <div class='side left'>A</div> next to results of <div class='side right'>B</div>, with the results in both striped"
         }
       }
     },

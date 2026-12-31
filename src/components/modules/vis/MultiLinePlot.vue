@@ -7,12 +7,17 @@
         </div>
       </slot>
     </tooltip>
-    <div ref="chartEl" :style="{ height: `${height}px` }" />
+    <div class="position-relative">
+      <div ref="chartEl" :style="{ height: `${height}px` }" />
+      <div v-if="isEmpty" class="empty-message">
+        <slot name="empty" />
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import TimeMultiLineChart from '@/d3-modules/TimeMultiLineChart'
 import Tooltip from '../tooltips/Tooltip.vue'
 
@@ -51,7 +56,14 @@ const props = withDefaults(
 
 defineSlots<{
   default(props: { tooltip: TooltipState }): unknown
+  /** Shown over the plot when there are lines, but none of them has items. */
+  empty(): unknown
 }>()
+
+// Without any lines there is nothing to report yet, for example during the first request.
+const isEmpty = computed(
+  () => props.itemsSets.length > 0 && props.itemsSets.every(({ items }) => items.length === 0)
+)
 
 const chartEl = ref<HTMLElement | null>(null)
 const tooltip = ref<TooltipState>({
@@ -90,5 +102,14 @@ watch(() => props.itemsSets, render, { deep: true })
 <style lang="scss">
 .crosshair {
   cursor: crosshair;
+
+  .empty-message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+  }
 }
 </style>

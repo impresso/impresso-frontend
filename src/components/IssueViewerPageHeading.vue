@@ -39,9 +39,11 @@
         <InfoButton v-if="infoButtonRef" :name="infoButtonRef" />
         <div class="d-flex align-items-center">
           <div class="d-flex align-items-center gap-2 flex-wrap">
-            <div v-if="article" class="small-caps">{{ $t('buckets.type.' + article.type) }}</div>
+            <div v-if="article && article.type !== 'no-type'" class="small-caps">
+              {{ $t('buckets.type.' + article.type) }}
+            </div>
             <div
-              v-else-if="issue"
+              v-else-if="issue && !article"
               v-html="
                 $t('label_stats', {
                   countArticles: issue.countArticles,
@@ -49,11 +51,9 @@
                 })
               "
             ></div>
-            <div v-if="article && article.copyright">
-              {{ $t('buckets.copyright.' + article.copyright) }}{{ ' ' }}
-            </div>
-            <DataProviderLabel v-if="dataProvider" :item="dataProvider" class="mb-1" />
+            <DataProviderLabel v-if="dataProvider" :item="dataProvider" as-label />
             <ContentItemIdLabel v-if="contentItem" :id="contentItem.id" class="mt-1" />
+            <RightsLabel v-if="article && article.copyright" :copyright="article.copyright" />
             <ContentItemAccess v-if="contentItem" :item="contentItem" class="mt-1" />
           </div>
           <div class="ml-auto" style="min-width: 200px">
@@ -77,6 +77,7 @@ import InfoButton from '@/components/base/InfoButton.vue'
 import type { Filter, MediaSource, Issue, DataProvider, Page } from '@/models'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
 import { computed } from 'vue'
+import RightsLabel from '@/components/contentItem/RightsLabel.vue'
 import DataProviderLabel from './modules/lists/DataProviderLabel.vue'
 import ContentItemAccess from './ContentItemAccess.vue'
 import ContentItemIdLabel from './ContentItemIdLabel.vue'

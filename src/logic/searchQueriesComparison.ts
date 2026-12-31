@@ -108,20 +108,40 @@ export function comparableIsEmpty(comparable: Comparable): boolean {
   }
 }
 
+const getFilterKey = ({
+  type,
+  context = 'include',
+  precision = 'exact',
+  op = 'OR',
+  q,
+  uids
+}: Filter): string => {
+  const values = [q ?? []].flat()
+  // the operator only matters between several values
+  return JSON.stringify([type, context, precision, values.length > 1 ? op : null, values, uids])
+}
+
 /**
- * Merge filters with a rule that all single item (`q`) filters operator
- * is set to `AND`. Then the standard merge is applied.
+ * Filters that match the results all the sets have in common.
+ *
+ * Separate filters are combined with AND, so the filters of all the sets are kept
+ * side by side and only identical ones are left out. Two filters of the same type
+ * must not be merged into one: "de OR fr" and "de OR lb" have "de" in common,
+ * not "de OR fr OR lb".
  */
 export function mergeFilters(filtersSets: Filter[][]): Filter[] {
-  return optimizeFilters(
-    filtersSets.flat().map(filter => {
-      const op =
-        (Array.isArray(filter.q) && filter.q.length === 1) || !Array.isArray(filter.q)
-          ? 'AND'
-          : filter.op
-      return { ...filter, op }
-    })
-  )
+  const filters = new Map<string, Filter>()
+  filtersSets.flat().forEach(filter => {
+    const key = getFilterKey(filter)
+    if (!filters.has(key)) filters.set(key, filter)
+  })
+  const isEmbedding = ({ type }: Filter) => type === 'embedding'
+  const merged = [...filters.values()]
+  // The API accepts only one embedding filter per query and rejects the others.
+  return [
+    ...merged.filter(filter => !isEmbedding(filter)),
+    ...optimizeFilters(merged.filter(isEmbedding))
+  ]
 }
 
 const CollectionRegex = /c:(.*)/

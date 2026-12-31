@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseKeywordQuery } from './keywordQuery'
+import { getImplicitPhraseWords, parseKeywordQuery } from './keywordQuery'
 
 const include = (op: string, ...q: string[]) => ({ q, op, context: 'include' })
 const exclude = (op: string, ...q: string[]) => ({ q, op, context: 'exclude' })
@@ -53,4 +53,27 @@ describe('parseKeywordQuery', () => {
       expect(parseKeywordQuery(text)).toEqual({ problem: 'incomplete' })
     }
   )
+})
+
+describe('getImplicitPhraseWords', () => {
+  it.each([
+    [' vente  vins ', ['vente', 'vins']],
+    ['vente or vins', ['vente', 'or', 'vins']],
+    ['Bern, Schweiz', ['Bern,', 'Schweiz']]
+  ])('finds the words of %s', (text, words) => {
+    expect(getImplicitPhraseWords(text)).toEqual(words)
+  })
+
+  it.each([
+    '',
+    'vente',
+    'vente ',
+    '"vente vins"',
+    '"a b"~5',
+    'vente OR',
+    'vente OR vins',
+    'NOT a b'
+  ])('finds none in %s', text => {
+    expect(getImplicitPhraseWords(text)).toEqual([])
+  })
 })

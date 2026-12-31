@@ -413,7 +413,6 @@ async function onExport() {
     "jobs_status_ERR_title": "This task failed to complete",
     "jobs_status_STO_title": "You cancelled this task",
     "jobs_status_RIP_title": "This task's result was removed",
-    "actions.searchMore": "Open in search",
     "actions.downloadFailed": "Download failed, please retry"
   }
 }

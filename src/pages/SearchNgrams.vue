@@ -52,7 +52,7 @@
               class="btn btn-outline-primary btn-sm"
               :to="searchPageLink"
             >
-              {{ $t('label.seeArticles') }}
+              {{ $t('actions.searchMore') }}
             </router-link>
           </b-navbar-nav>
         </b-navbar>
@@ -129,6 +129,9 @@
                 {{ $t('tooltipValueUnit') }} ({{ valuePerTotalTokens(item, index) }})
               </div>
             </div>
+          </template>
+          <template v-slot:empty>
+            <em v-if="!isLoading">{{ $t('noContentItems') }}</em>
           </template>
         </multi-line-plot>
         <div class="loading-overlay" v-if="isLoading">
@@ -589,13 +592,13 @@ function handleSuggestedTermSelected(term: string) {
         "unigramTitle": "Yearly unigram mentions (per million)",
         "unigramDescription": " "
       },
-      "seeArticles": "See articles",
       "noUnigram": "... look for a specific <em>unigram</em> in",
       "withTrends": "{trends} in",
       "availableFacets": "Available filters for ngram analysis",
-      "addSimilar": "add similar"
+      "addSimilar": "add similar words"
     },
     "loading": "Loading ...",
+    "noContentItems": "No content items match your filters.",
     "tooltipValueUnit": "per 1 million",
     "downloadVisualisationData": "download data as JSON",
     "tooltipAbsoluteValue": "{count} tokens",
