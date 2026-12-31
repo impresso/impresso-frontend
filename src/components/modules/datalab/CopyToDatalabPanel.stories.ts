@@ -26,10 +26,10 @@ export const Default: Story = {
     code: `from impresso import connect
 
 # Connect to the API
-impresso = connect()
+client = connect()
 
 # Search for articles that contain "climate change"
-results = impresso.search(term="climate change")
+results = client.search.find(term="climate change")
 `
   }
 }
