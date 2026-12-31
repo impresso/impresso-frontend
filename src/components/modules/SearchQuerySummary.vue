@@ -72,8 +72,10 @@ const AvailableFilterTypes = [
   'permissionExplore',
   'permissionGetTranscript',
   'permissionGetImage',
-  'imageContentType',
   'imageVisualContent',
+  'imageTechnique',
+  'imageCommunicationGoal',
+  'imageContentType',
   'embedding'
 ]
 

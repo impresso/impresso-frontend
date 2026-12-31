@@ -491,7 +491,7 @@ export const FilterRemovedWhileLoading: Story = {
 }
 
 /**
- * The label "Non-image region" has a tooltip that explains it.
+ * The label "Possible non-image region" has a tooltip that explains it.
  */
 export const VisualContentFacet: Story = {
   render: Default.render,
@@ -501,14 +501,14 @@ export const VisualContentFacet: Story = {
       numBuckets: 2,
       buckets: [
         { value: 'image', label: 'Image', count: 3120 },
-        { value: 'not_image', label: 'Non-image region', count: 480 }
+        { value: 'not_image', label: 'Possible non-image region', count: 480 }
       ].map(({ value, label, count }) => ({ value, label, count, item: { id: value, label } }))
     },
     searchIndex: 'images'
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Image')).toBeVisible()
-    await expect(canvas.getByText('Non-image region')).toHaveAttribute(
+    await expect(canvas.getByText('Possible non-image region')).toHaveAttribute(
       'title',
       expect.stringContaining('classified as non-image content')
     )

@@ -41,7 +41,7 @@ export default {
       filters: 'no filter | 1 filter | {count} filters'
     },
     imageTypeDescriptions: {
-      'Non-image region':
+      not_image:
         'A page region detected as an image during layout recognition, but classified as non-image content, such as enlarged lettering.'
     },
     buckets: {
@@ -771,8 +771,8 @@ export default {
         title: 'Visual content | Visual content | Visual contents',
         filterTitle: 'visual content',
         filtered: 'results are filtered when:',
-        selected: 'filter results if <b>one of {count} selected</b> visual contents applies',
-        description: 'check one or more visual contents to filter results',
+        selected: 'filter results if <b>one of {count} selected</b> image detections applies',
+        description: 'check one or more image detections to filter results',
         empty: '(no results)',
         context: {
           include: 'tagged as',

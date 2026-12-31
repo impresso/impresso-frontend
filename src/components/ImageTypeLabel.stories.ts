@@ -15,9 +15,9 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const NonImageRegion: Story = {
-  args: { label: 'Non-image region' },
+  args: { label: 'Possible non-image region', value: 'not_image' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Non-image region')).toHaveAttribute(
+    await expect(canvas.getByText('Possible non-image region')).toHaveAttribute(
       'title',
       expect.stringContaining('classified as non-image content')
     )
@@ -25,8 +25,8 @@ export const NonImageRegion: Story = {
 }
 
 export const OtherLabel: Story = {
-  args: { label: 'Not a Photograph' },
+  args: { label: 'Non-photographic', value: 'not_photograph' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Not a Photograph')).not.toHaveAttribute('title')
+    await expect(canvas.getByText('Non-photographic')).not.toHaveAttribute('title')
   }
 }
