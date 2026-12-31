@@ -9,49 +9,28 @@
             </b-nav-item>
           </template>
         </b-tabs>
+        <div class="p-3 px-xl-4">
+          <SearchInput
+            ref="input"
+            class="flex-grow-1"
+            v-model="query"
+            :placeholder="$t('search')"
+            @keyup="clearOnEscape"
+          />
+          <p class="small text-muted m-0 mt-2" role="status" :hidden="!results">
+            <template v-if="results">{{
+              $t('results', { count: results.length, total: questionsCount }, results.length)
+            }}</template>
+          </p>
+        </div>
       </template>
-      <nav ref="toc" class="faq-toc mt-2">
-        <ul class="list-unstyled">
-          <li v-for="section in sections" :key="section.id">
-            <p
-              class="font-weight-bold d-block position-sticky top-0 bg-light z-index-1 border-bottom py-3 px-3 px-xl-4"
-            >
-              {{ section.title }}
-            </p>
-            <ul class="list-unstyled p-3 px-xl-4">
-              <li class="mb-2" v-for="paragraph in section.paragraphs" :key="paragraph.id">
-                <a
-                  :href="'#' + paragraph.id"
-                  class="text-decoration-none"
-                  :aria-current="activeId === paragraph.id ? 'location' : undefined"
-                  @click.exact="repeatJump($event, paragraph.id)"
-                >
-                  {{ paragraph.title }}
-                </a>
-              </li>
-            </ul>
-          </li>
-          <li>
-            <p
-              class="font-weight-bold d-block position-sticky top-0 bg-light z-index-1 border-bottom py-3 px-3 px-xl-4"
-            >
-              {{ $t('title.version') }}
-            </p>
-            <ul class="list-unstyled p-3 px-xl-4">
-              <li class="mb-2">
-                <a
-                  href="#version-of-impresso"
-                  class="text-decoration-none"
-                  :aria-current="activeId === 'version-of-impresso' ? 'location' : undefined"
-                  @click.exact="repeatJump($event, 'version-of-impresso')"
-                >
-                  {{ $t('title.whichVersion') }}
-                </a>
-              </li>
-            </ul>
-          </li>
-        </ul>
-      </nav>
+      <FaqNavigation
+        ref="navigation"
+        :sections="sections"
+        :results="results"
+        :active-id="activeId"
+        @jump="repeatJump"
+      />
     </i-layout-section>
     <i-layout-section main @scroll="trackReadingPosition">
       <template v-slot:header>
@@ -65,60 +44,77 @@
           </section>
         </b-navbar>
       </template>
-      <div ref="items" id="faq-items" class="container ml-0 ms-0 px-3 px-xl-5">
-        <section v-for="(section, i) in sections" :key="i" class="mbFre-5">
-          <div class="row position-sticky top-0 bg-light z-index-1 border-bottom py-3">
-            <h2 class="col-12 small-caps-bold m-0">{{ section.title }}</h2>
-          </div>
-
-          <div v-for="(paragraph, j) in section.paragraphs" :key="j" class="row mb-3">
-            <div class="col-12">
-              <h3
-                :id="paragraph.id"
-                class="faq-question sans pt-4 font-size-inherit font-weight-bold"
-              >
-                <span>{{ paragraph.title }}</span>
-              </h3>
-              <p v-html="paragraph.summary" />
-              <div v-html="paragraph.description" />
-            </div>
-          </div>
-        </section>
-        <section>
-          <div class="row position-sticky top-0 bg-light z-index-1 border-bottom py-3">
-            <h2 class="col-12 small-caps-bold m-0">{{ $t('title.version') }}</h2>
-          </div>
-          <div class="row mb-3">
-            <div class="col-12">
-              <h3
-                id="version-of-impresso"
-                class="faq-question sans pt-4 font-size-inherit font-weight-bold"
-              >
-                <span>{{ $t('title.whichVersion') }}</span>
-              </h3>
-              <p>{{ $t('summary.version') }}</p>
-              <div>
-                <ImpressoVersionInfo
-                  v-if="impressoInfo"
-                  :frontend="impressoInfo.frontend"
-                  :middle-layer="impressoInfo.middleLayer"
-                  verbose
-                />
+      <div ref="items" id="faq-items" class="px-3 px-xl-5">
+        <div class="faq-columns">
+          <div class="faq-answers">
+            <section
+              v-for="section in sections"
+              :id="section.id"
+              :key="section.id"
+              class="faq-section mb-5"
+            >
+              <div class="position-sticky top-0 bg-light z-index-1 border-bottom py-3">
+                <h2 class="small-caps-bold m-0">{{ section.title }}</h2>
               </div>
-            </div>
+              <p v-if="section.intro" class="faq-intro mt-3 mb-0 p-3">{{ section.intro }}</p>
+
+              <template v-for="(group, i) in section.groups" :key="i">
+                <h3 v-if="group.title && group.entries.length" class="h5 mt-4 mb-0">
+                  {{ group.title }}
+                </h3>
+                <div v-for="entry in group.entries" :key="entry.id" class="mb-3">
+                  <component
+                    :is="group.title ? 'h4' : 'h3'"
+                    :id="entry.id"
+                    class="faq-question sans pt-4 font-size-inherit font-weight-bold"
+                  >
+                    <span>{{ entry.title }}</span>
+                  </component>
+                  <p v-html="entry.summary" />
+                  <ImpressoVersionInfo
+                    v-if="entry.id === VersionId && impressoInfo"
+                    :frontend="impressoInfo.frontend"
+                    :middle-layer="impressoInfo.middleLayer"
+                    verbose
+                  />
+                  <div v-else v-html="toHtml(entry.description)" />
+                  <p v-if="entry.related.length" class="faq-related">
+                    <span class="label small-caps">{{ $t('related') }}</span>
+                    <a
+                      v-for="id in entry.related"
+                      :key="id"
+                      :href="'#' + id"
+                      @click.exact="repeatJump($event, id)"
+                      >{{ labels.get(id) }}</a
+                    >
+                  </p>
+                </div>
+              </template>
+            </section>
           </div>
-        </section>
+          <FaqSectionIndex
+            v-if="hasNavigation"
+            class="faq-index"
+            :sections="sections"
+            :active-id="activeSectionId"
+            @jump="repeatJump"
+          />
+        </div>
       </div>
     </i-layout-section>
   </i-layout>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
-import { CollapsibleParagraph as Paragraph } from '@/models/CollapsibleParagraph'
+import FaqNavigation from '@/components/faq/FaqNavigation.vue'
+import FaqSectionIndex from '@/components/faq/FaqSectionIndex.vue'
 import ImpressoVersionInfo from '@/components/ImpressoVersionInfo.vue'
+import SearchInput from '@/components/modules/SearchInput.vue'
+import { buildFaqIndex, searchFaq } from '@/logic/faqSearch'
+import { buildFaqSections, type FaqEntry, type FaqSection } from '@/logic/faqStructure'
 import { useFaqContent } from '@/composables/useFaqContent'
 import type { ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 
@@ -126,6 +122,9 @@ import type { ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 const route = useRoute()
 const settingsStore = useSettingsStore()
 const { faqContent, loadFaqContent } = useFaqContent()
+// `proxy.$t` keeps setup free of `useI18n`, which needs the i18n plugin in tests.
+const { proxy } = getCurrentInstance()!
+const t = (key: string): string => proxy!.$t(key)
 
 const { impressoInfo }: ImpressoGlobalMetadata = window
 
@@ -133,49 +132,95 @@ const activeLanguageCode = computed<string>(() => {
   return settingsStore.language_code
 })
 
-const sections = computed(() => {
-  const content = faqContent.value?.[activeLanguageCode.value]
-  if (!content) {
-    return []
+const VersionId = 'version-of-impresso'
+const HelpSectionId = 'section-help-and-troubleshooting'
+
+const toHtml = (description: FaqEntry['description']) =>
+  Array.isArray(description) ? description.join('') : description
+
+const content = computed(() => faqContent.value?.[activeLanguageCode.value])
+const hasNavigation = computed(() => !!content.value?.navigation)
+
+// The version is the only answer that does not come from the feed.
+const versionSection = computed<FaqSection>(() => {
+  const label = t('title.whichVersion')
+  return {
+    id: 'section-version',
+    title: t('title.version'),
+    groups: [
+      {
+        title: hasNavigation.value ? t('title.version') : undefined,
+        links: [{ target: VersionId, label, shortcut: false }],
+        entries: [
+          {
+            id: VersionId,
+            title: label,
+            label,
+            summary: t('summary.version'),
+            description: '',
+            related: [],
+            aliases: []
+          }
+        ]
+      }
+    ]
   }
-  return content.groups.map(g => {
-    return new Paragraph({
-      id: g.title,
-      title: g.title,
-      paragraphs: g.faq.map(f => {
-        return new Paragraph({
-          id: f.id,
-          title: f.title,
-          summary: f.summary,
-          description: Array.isArray(f.description) ? f.description.join('<br/>') : f.description
-        })
-      })
-    })
-  })
 })
 
+const sections = computed<FaqSection[]>(() => {
+  const built = content.value ? buildFaqSections(content.value, t('title.more')) : []
+  const help = hasNavigation.value && built.find(({ id }) => id === HelpSectionId)
+  if (!help) return [...built, versionSection.value]
+  return built.map(section =>
+    section === help
+      ? { ...help, groups: [...help.groups, ...versionSection.value.groups] }
+      : section
+  )
+})
+
+const entries = computed(() => sections.value.flatMap(s => s.groups.flatMap(g => g.entries)))
+const labels = computed(() => new Map(entries.value.map(({ id, label }) => [id, label])))
+const questionsCount = computed(() => entries.value.length)
+
+const query = ref('')
+const input = ref<InstanceType<typeof SearchInput>>()
+const searchIndex = computed(() => buildFaqIndex(sections.value))
+const results = computed(() =>
+  query.value.trim() ? searchFaq(searchIndex.value, query.value) : undefined
+)
+
+function clearOnEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape') query.value = ''
+}
+
 const items = ref<HTMLElement>()
-const toc = ref<HTMLElement>()
+const navigation = ref<InstanceType<typeof FaqNavigation>>()
 const activeId = ref('')
+const activeSectionId = computed(
+  () =>
+    sections.value.find(s => s.groups.some(g => g.entries.some(e => e.id === activeId.value)))?.id
+)
 let jumpPosition: number | undefined
 let highlight: Animation | undefined
 
 function revealActiveLink() {
-  const pane = toc.value?.parentElement
-  const link = toc.value?.querySelector<HTMLElement>('[aria-current="location"]')
+  const nav: HTMLElement | undefined = navigation.value?.$el
+  const pane = nav?.parentElement
+  const link = nav?.querySelector<HTMLElement>('[aria-current="location"]')
   if (!pane || !link) return
 
   // Scroll only the sidebar, allowing for its sticky group title.
   const bounds = pane.getBoundingClientRect()
   const titleHeight =
-    link.closest('ul')?.previousElementSibling?.getBoundingClientRect().height ?? 0
+    link.closest('section')?.querySelector('.faq-toc-title')?.getBoundingClientRect().height ?? 0
   const rect = link.getBoundingClientRect()
   if (rect.top < bounds.top + titleHeight || rect.bottom > bounds.bottom) {
     pane.scrollTop += rect.top - bounds.top - (pane.clientHeight - rect.height) / 2
   }
 }
 
-watch(activeId, revealActiveLink, { flush: 'post' })
+// Leaving the search shows the current question in the table of contents again.
+watch([activeId, () => !results.value], revealActiveLink, { flush: 'post' })
 
 function trackReadingPosition() {
   const pane = items.value?.parentElement
@@ -201,6 +246,18 @@ function trackReadingPosition() {
   activeId.value = headings[first].id
 }
 
+// A link can also lead to a section, or to a part of an answer.
+function findQuestion(target: HTMLElement) {
+  if (target.classList.contains('faq-question')) return target
+  if (target.classList.contains('faq-section')) {
+    return target.querySelector<HTMLElement>('.faq-question')
+  }
+  const questions = [...items.value!.querySelectorAll<HTMLElement>('.faq-question')]
+  return questions
+    .filter(q => q.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)
+    .pop()
+}
+
 function scrollToAnswer() {
   const heading = route.hash && document.getElementById(route.hash.slice(1))
   if (!heading || !items.value?.contains(heading)) {
@@ -210,21 +267,21 @@ function scrollToAnswer() {
   heading.scrollIntoView({ behavior: 'instant' })
   // Keep the chosen answer active when scrolling is clamped at the end.
   jumpPosition = items.value.parentElement?.scrollTop
-  if (activeId.value === heading.id) revealActiveLink()
-  activeId.value = heading.id
+  const question = findQuestion(heading)
+  if (!question) return
+  if (activeId.value === question.id) revealActiveLink()
+  activeId.value = question.id
 
   highlight?.cancel()
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  highlight = heading
-    .querySelector('span')
-    ?.animate(
-      [
-        { backgroundColor: 'var(--impresso-color-yellow)' },
-        { backgroundColor: 'var(--impresso-color-yellow)', offset: 0.65 },
-        { backgroundColor: 'transparent' }
-      ],
-      { duration: 1600, easing: reducedMotion ? 'steps(1, end)' : 'linear' }
-    )
+  highlight = (heading.querySelector('h2, span') ?? heading)?.animate(
+    [
+      { backgroundColor: 'var(--impresso-color-yellow)' },
+      { backgroundColor: 'var(--impresso-color-yellow)', offset: 0.65 },
+      { backgroundColor: 'transparent' }
+    ],
+    { duration: 1600, easing: reducedMotion ? 'steps(1, end)' : 'linear' }
+  )
 }
 
 // Clicking the current fragment again does not trigger the route watcher.
@@ -235,7 +292,18 @@ function repeatJump(event: MouseEvent, id: string) {
   }
 }
 
+function focusSearch(event: KeyboardEvent) {
+  const target = event.target as HTMLElement
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+  if (target.isContentEditable || target.closest('input, textarea, select')) return
+  event.preventDefault()
+  input.value?.focus()
+}
+
+onBeforeUnmount(() => window.removeEventListener('keydown', focusSearch))
+
 onMounted(async () => {
+  window.addEventListener('keydown', focusSearch)
   await loadFaqContent()
   await nextTick()
   scrollToAnswer()
@@ -246,13 +314,49 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
 </script>
 
 <style lang="scss">
-.FaqPage .faq-toc a[aria-current='location'] {
-  background: var(--impresso-color-yellow-alpha-50);
-  box-shadow: -4px 0 var(--impresso-color-yellow);
+.FaqPage .faq-question,
+#faq-items .faq-answers p[id] {
+  scroll-margin-top: 50px;
 }
 
-.FaqPage .faq-question {
-  scroll-margin-top: 50px;
+#faq-items {
+  container-type: inline-size;
+}
+
+.FaqPage .faq-answers {
+  min-width: 0;
+  max-width: 50rem;
+}
+
+.FaqPage .faq-intro {
+  background: var(--impresso-color-yellow-alpha-50);
+}
+
+.FaqPage .faq-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+/* Only next to answers that keep a comfortable width. */
+.FaqPage .faq-index {
+  display: none;
+}
+
+@container (min-width: 960px) {
+  .FaqPage .faq-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 50rem) 13rem;
+    gap: 3rem;
+  }
+
+  .FaqPage .faq-index {
+    display: block;
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
 }
 
 .FaqPage img {
@@ -313,8 +417,12 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
   "en": {
     "help": "Documentation",
     "tableOfContents": "Table of Contents",
+    "search": "Search documentation",
+    "results": "No questions found | {count} of {total} questions | {count} of {total} questions",
+    "related": "Related",
     "title": {
       "faq": "Impresso Web App Documentation",
+      "more": "More questions",
       "version": "Version",
       "whichVersion": "Which version of Impresso am I using?"
     },
