@@ -19,6 +19,7 @@ import { Views, ViewUserCollectionDisabled, WebAppBaseUrl } from '@/constants'
 import { useFeaturesStore } from '@/stores/features'
 import { Routes } from '@/router/routes'
 import { CommonQueryParameters } from '@/router/util'
+import { redirectLegacySearchFilters } from '@/logic/legacySearchFilters'
 
 console.debug('[router] Router with BASE_URL set to:', WebAppBaseUrl)
 
@@ -701,6 +702,8 @@ router.beforeEach((to, from, next) => {
   }
   next()
 })
+
+router.beforeEach(redirectLegacySearchFilters)
 
 router.beforeEach(
   /**

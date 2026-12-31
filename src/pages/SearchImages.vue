@@ -327,8 +327,8 @@ const emit = defineEmits<{
 }>()
 /**
  * `searchQueryGetter` / `searchQuerySetter` in `@/logic/queryParams` are
- * legacy Options-API helpers that expect `this.$route`, `this.$navigation`
- * and `this.$nextTick`. `queryParamsCtx` adapts the current instance so those
+ * legacy Options-API helpers that expect `this.$route` and
+ * `this.$navigation`. `queryParamsCtx` adapts the current instance so those
  * functions can still be called via `.call(queryParamsCtx, …)`.
  * When the legacy module is later migrated to a proper composable this
  * adapter can be removed.
@@ -337,8 +337,7 @@ const queryParamsCtx: Record<string, unknown> = {}
 Object.defineProperties(queryParamsCtx, {
   $route: { get: () => proxy.$route, enumerable: true },
   $router: { get: () => proxy.$router, enumerable: true },
-  $navigation: { get: () => new Navigation(proxy), enumerable: true },
-  $nextTick: { value: nextTick, enumerable: true }
+  $navigation: { get: () => new Navigation(proxy), enumerable: true }
 })
 
 const isLoading = ref(false)
