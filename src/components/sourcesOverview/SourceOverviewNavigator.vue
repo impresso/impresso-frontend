@@ -2,7 +2,7 @@
   <ModalDraggable
     class="SourceOverviewNavigator bg-light border border-dark rounded shadow pointer-events-auto"
     respect-boundaries
-    bottom-right-on-mount
+    bottom-left-on-mount
     show-drag-hint
     v-model:reduced="isReduced"
     :title="$t('sourcesOverviewNavigator.title')"
@@ -18,7 +18,7 @@
       </div>
       <p
         v-if="props.tooltipPosition && !isReduced"
-        class="SourceOverviewNavigator__explanation very-small text-muted mx-2 mb-0"
+        class="SourceOverviewNavigator__explanation very-small text-muted mx-2 mt-2 mb-0"
       >
         {{ $t('sourcesOverviewNavigator.explanation') }}
       </p>
