@@ -470,100 +470,98 @@ onMounted(() => {
             </li>
           </template>
           <template #summaryActions>
-            <SourceOverviewLegend
-              class="align-self-center mr-2"
-              :normalize-locally="normalize"
-              :with-power-scale="withPowerScale"
-            />
-            <SourceOverviewOrder v-model="sourcesOrder" class="mr-2" />
-            <b-dropdown
-              size="sm"
-              variant="outline-secondary"
-              right
-              containsForm
-              initialIsOpen
-              class="mr-3"
-            >
-              <template #button-content> {{ $t('visualisationSettings') }}</template>
-              <section class="py-2">
-                <div
-                  class="d-flex align-items-center justify-content-between mx-3 py-2 gap-2 border-bottom"
-                >
-                  <b-form-checkbox v-model="normalize" switch>
-                    <span class="no-small-caps">{{ $t('normalizeLocally') }}</span>
-                  </b-form-checkbox>
-                  <InfoButton
-                    :name="$t('normalizeLocallyInfoTitle')"
-                    :defaultContent="$t('normalizeLocallyInfoDescription')"
-                  >
-                  </InfoButton>
-                </div>
+            <div class="d-flex flex-column gap-2">
+              <div class="d-flex align-items-center justify-content-end gap-2">
+                <SourceOverviewLegend
+                  :normalize-locally="normalize"
+                  :with-power-scale="withPowerScale"
+                />
+                <b-dropdown size="sm" variant="outline-secondary" right containsForm initialIsOpen>
+                  <template #button-content> {{ $t('visualisationSettings') }}</template>
+                  <section class="py-2">
+                    <div
+                      class="d-flex align-items-center justify-content-between mx-3 py-2 gap-2 border-bottom"
+                    >
+                      <b-form-checkbox v-model="normalize" switch>
+                        <span class="no-small-caps">{{ $t('normalizeLocally') }}</span>
+                      </b-form-checkbox>
+                      <InfoButton
+                        :name="$t('normalizeLocallyInfoTitle')"
+                        :defaultContent="$t('normalizeLocallyInfoDescription')"
+                      >
+                      </InfoButton>
+                    </div>
 
-                <div class="d-flex align-items-center justify-content-between px-3 py-2 gap-2">
-                  <b-form-checkbox v-model="fitToContainerWidth" switch>
-                    <span class="no-small-caps">{{ $t('fitToContainerWidth') }}</span>
-                  </b-form-checkbox>
-                  <InfoButton
-                    :name="$t('fitToContainerWidthInfoTitle')"
-                    :defaultContent="$t('fitToContainerWidthInfoDescription')"
-                  >
-                  </InfoButton>
-                </div>
+                    <div class="d-flex align-items-center justify-content-between px-3 py-2 gap-2">
+                      <b-form-checkbox v-model="fitToContainerWidth" switch>
+                        <span class="no-small-caps">{{ $t('fitToContainerWidth') }}</span>
+                      </b-form-checkbox>
+                      <InfoButton
+                        :name="$t('fitToContainerWidthInfoTitle')"
+                        :defaultContent="$t('fitToContainerWidthInfoDescription')"
+                      >
+                      </InfoButton>
+                    </div>
 
-                <div class="mx-3 my-2 pb-3 border-bottom">
-                  <span class="text-muted small">{{ $t('minimumGap') }}</span>
-                  <b-form-input
-                    type="number"
-                    v-model.number="minimumGap"
-                    min="10"
-                    step="1"
-                    :disabled="fitToContainerWidth"
-                    class="rounded-sm form-control-sm"
-                  ></b-form-input>
-                </div>
-                <div class="mx-3 my-2">
-                  <span class="text-muted small">{{ $t('minimumVerticalGap') }}</span>
-                  <b-form-input
-                    type="number"
-                    v-model.number="minimumVerticalGap"
-                    min="15"
-                    step="1"
-                    class="rounded-sm form-control-sm"
-                  ></b-form-input>
-                </div>
-                <div class="mx-3 my-2">
-                  <span class="text-muted small">{{ $t('minimumVerticalHeight') }}</span>
-                  <b-form-input
-                    type="number"
-                    v-model.number="minimumVerticalHeight"
-                    :min="1"
-                    :max="minimumVerticalGap"
-                    step="1"
-                    class="rounded-sm form-control-sm"
-                  ></b-form-input>
-                </div>
-                <div class="d-flex align-items-center justify-content-between mx-3 py-2 gap-2">
-                  <b-form-checkbox v-model="withPowerScale" switch>
-                    <span class="no-small-caps">{{ $t('withPowerScale') }}</span>
-                  </b-form-checkbox>
-                  <InfoButton
-                    :name="$t('withPowerScaleInfoTitle')"
-                    :defaultContent="$t('withPowerScaleInfoDescription')"
-                  >
-                  </InfoButton>
-                </div>
-                <div class="border-top px-3 pt-3">
-                  <b-button
-                    size="sm"
-                    variant="outline-secondary"
-                    type="button"
-                    @click="resetVisualisationSettings"
-                  >
-                    {{ $t('resetVisualisationSettings') }}
-                  </b-button>
-                </div>
-              </section>
-            </b-dropdown>
+                    <div class="mx-3 my-2 pb-3 border-bottom">
+                      <span class="text-muted small">{{ $t('minimumGap') }}</span>
+                      <b-form-input
+                        type="number"
+                        v-model.number="minimumGap"
+                        min="10"
+                        step="1"
+                        :disabled="fitToContainerWidth"
+                        class="rounded-sm form-control-sm"
+                      ></b-form-input>
+                    </div>
+                    <div class="mx-3 my-2">
+                      <span class="text-muted small">{{ $t('minimumVerticalGap') }}</span>
+                      <b-form-input
+                        type="number"
+                        v-model.number="minimumVerticalGap"
+                        min="15"
+                        step="1"
+                        class="rounded-sm form-control-sm"
+                      ></b-form-input>
+                    </div>
+                    <div class="mx-3 my-2">
+                      <span class="text-muted small">{{ $t('minimumVerticalHeight') }}</span>
+                      <b-form-input
+                        type="number"
+                        v-model.number="minimumVerticalHeight"
+                        :min="1"
+                        :max="minimumVerticalGap"
+                        step="1"
+                        class="rounded-sm form-control-sm"
+                      ></b-form-input>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mx-3 py-2 gap-2">
+                      <b-form-checkbox v-model="withPowerScale" switch>
+                        <span class="no-small-caps">{{ $t('withPowerScale') }}</span>
+                      </b-form-checkbox>
+                      <InfoButton
+                        :name="$t('withPowerScaleInfoTitle')"
+                        :defaultContent="$t('withPowerScaleInfoDescription')"
+                      >
+                      </InfoButton>
+                    </div>
+                    <div class="border-top px-3 pt-3">
+                      <b-button
+                        size="sm"
+                        variant="outline-secondary"
+                        type="button"
+                        @click="resetVisualisationSettings"
+                      >
+                        {{ $t('resetVisualisationSettings') }}
+                      </b-button>
+                    </div>
+                  </section>
+                </b-dropdown>
+              </div>
+              <div>
+                <SourceOverviewOrder v-model="sourcesOrder" />
+              </div>
+            </div>
           </template>
           <template #summary>
             <Ellipsis v-bind:initialHeight="70" :additional-height="50">
