@@ -127,6 +127,7 @@
         fetchCorpusOverviewResponse.status === 'idle'
       "
     />
+    <RecentSearchesModal :isVisible="view === ViewRecentSearches" @dismiss="resetView" />
     <FeedbackButton />
   </div>
 </template>
@@ -150,7 +151,8 @@ import {
   ViewSpecialMembership,
   ViewCreateSpecialMembershipRequest,
   ViewCreateSpecialMembershipRequestSuccess,
-  ViewUserCollectionDisabled
+  ViewUserCollectionDisabled,
+  ViewRecentSearches
 } from '@/constants'
 import { useViewsStore } from '@/stores/views'
 import { feedback as feedbackService } from '@/services'
@@ -170,6 +172,7 @@ import SpecialMembershipRequestModal from './specialMembership/SpecialMembership
 import SpecialMembershipModal from './specialMembership/SpecialMembershipModal.vue'
 import UserSettingsModal from './modals/UserSettingsModal.vue'
 import FeedbackButton from './feedback/FeedbackButton.vue'
+import RecentSearchesModal from './recentSearches/RecentSearchesModal.vue'
 import { Filter } from '@/models'
 import Alert from './Alert.vue'
 import MarkdownContent from './MarkdownContent.vue'

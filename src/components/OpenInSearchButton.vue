@@ -69,7 +69,7 @@ const addToCurrentSearchLink = computed(() => {
 <i18n lang="json">
 {
   "en": {
-    "openInSearch": "Open in Search Page ...",
+    "openInSearch": "Open in Search page",
     "openFiltersInSearchPage": "Explore in search page",
     "addToCurrentSearch": "Add to your current search"
   }

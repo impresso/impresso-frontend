@@ -10,6 +10,7 @@ import { MentionsService } from './mentions'
 import { ICollectableItemsService } from './collectableItems'
 import { AdminService } from './admin'
 import { MediaSourcesService } from './mediaSources'
+import { DataProvidersService } from './dataProviders'
 import { SpecialMembershipRequestStatuses } from '@/constants'
 
 export interface EmailVerificationPayload {
@@ -73,6 +74,7 @@ export interface Services extends UntypedServices {
   mentions: MentionsService
   ['/collections/:collection_id/items']: ICollectableItemsService
   ['media-sources']: MediaSourcesService
+  ['data-providers']: DataProvidersService
   ['user-email-verification']: EmailVerificationService
   ['user-email-verification-resend']: EmailVerificationResendService
 }

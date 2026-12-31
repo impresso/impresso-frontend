@@ -12,6 +12,7 @@
     right
     :items="items"
     :text="$t('actions.addToCollection')"
+    @change="change => emit('change', change)"
   />
   <WithTooltip v-else :content="$t('selectItemFirst')">
     <button
@@ -31,11 +32,13 @@ import WithTooltip from '@/components/base/WithTooltip.vue'
 import CollectionAddTo from '@/components/modules/CollectionAddTo.vue'
 import type { ItemWithCollections } from '@/components/modules/CollectionAddToList.vue'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
+import type { CollectionChange } from '@/logic/contentItemCollections'
 import { ViewUserCollectionDisabled } from '@/constants'
 import { useFeaturesStore } from '@/stores/features'
 import { useViewsStore } from '@/stores/views'
 
 const props = defineProps<{ contentItem: ContentItem | null }>()
+const emit = defineEmits<{ change: [change: CollectionChange] }>()
 const featuresStore = useFeaturesStore()
 const viewsStore = useViewsStore()
 

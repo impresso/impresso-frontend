@@ -35,9 +35,6 @@
     "generate-types": "node src/scripts/generateTypes.ts"
   },
   "dependencies": {
-    "@citation-js/core": "^0.7.21",
-    "@citation-js/plugin-bibtex": "^0.7.21",
-    "@citation-js/plugin-csl": "^0.7.22",
     "@codemirror/lang-html": "^6.4.12",
     "@feathersjs/authentication-client": "5.0.49",
     "@feathersjs/feathers": "5.0.49",
@@ -47,7 +44,7 @@
     "@vuelidate/core": "^2.0.3",
     "@vuelidate/validators": "^2.0.4",
     "ajv": "^8.17.1",
-    "axios": "^1.12.2",
+    "axios": "^1.23.0",
     "codemirror": "^6.0.2",
     "d3": "7.9.0",
     "diff": "^8.0.3",

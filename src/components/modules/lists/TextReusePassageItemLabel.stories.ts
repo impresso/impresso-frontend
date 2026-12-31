@@ -24,8 +24,8 @@ const meta: Meta<typeof TextReusePassageItemLabel> = {
     vueRouter([
       { name: 'home', path: '/', component: { template: '<div />' } },
       {
-        name: 'issue-viewer',
-        path: '/issue/:issue_id/view',
+        name: Routes.issuePage.children.viewer.name,
+        path: `${Routes.issuePage.path}/${Routes.issuePage.children.viewer.path}`,
         component: { template: '<div />' }
       },
       {
@@ -45,6 +45,10 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     const link = canvas.getByRole('link', { name: 'Neue Zürcher Zeitung' })
     await expect(link.getAttribute('href')).toContain('/media-source/NZZ')
+    const title = canvas.getByRole('link', { name: /Bundesbeschluss/ })
+    await expect(title.getAttribute('href')).toContain(
+      '/issue/NZZ-1953-02-12-a/viewer?contentItemId=i0012&p=2'
+    )
   }
 }
 
@@ -69,6 +73,16 @@ export const UnknownMediaSource: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'NZZ' })).toBeVisible()
+  }
+}
+
+/** The page is not known: it is left out of the label and of the link. */
+export const UnknownPage: Story = {
+  args: { item: { ...passage, pageNumbers: [] } },
+  play: async ({ canvas, canvasElement }) => {
+    const title = canvas.getByRole('link', { name: /Bundesbeschluss/ })
+    await expect(title.getAttribute('href')).not.toContain('p=')
+    await expect(canvasElement).not.toHaveTextContent('no pages')
   }
 }
 

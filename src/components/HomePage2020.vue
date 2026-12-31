@@ -17,7 +17,16 @@
             body-class="bg-dark"
             @submitEmpty="onSubmitEmpty"
             v-on:submit="onSuggestion"
-          />
+            @open-explorer="openExplorer"
+          >
+            <template #extra-actions>
+              <RefineFiltersButton
+                ref="refineFiltersButtonRef"
+                :filters="filters"
+                @filters-changed="handleFiltersChanged"
+              />
+            </template>
+          </autocomplete>
         </div>
       </template>
 
@@ -235,13 +244,19 @@
 
 <script>
 import Autocomplete from './Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import SearchTabs from './modules/SearchTabs.vue'
 import SearchPills from '@/components/SearchPills.vue'
 import TermsOfUseStatus from '@/components/TermsOfUseStatus.vue'
 import HomePageFooter from './HomePageFooter.vue'
 import Recipe from './Recipe.vue'
 import DataRundown from './dataRundown/DataRundown.vue'
-import { optimizeFilters, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
+import {
+  appendFilters,
+  optimizeFilters,
+  serializeFilters,
+  SupportedFiltersByContext
+} from '@/logic/filters'
 // import SearchQuery from '@/models/SearchQuery';
 import content from '@/assets/homepage.json'
 import { mapStores } from 'pinia'
@@ -300,9 +315,12 @@ export default {
       const sq = serializeFilters(optimizeFilters(filters).concat(this.ignoredFilters))
       this.$router.push({ name: 'search', query: { sq } })
     },
+    openExplorer(options) {
+      this.$refs.refineFiltersButtonRef?.openExplorer(options)
+    },
     onSuggestion(filter) {
       console.info('on suggestion')
-      this.handleFiltersChanged(this.filters.concat([filter]))
+      this.handleFiltersChanged(appendFilters(this.filters, filter))
     },
     onSubmitEmpty() {
       this.handleFiltersChanged(this.filters)
@@ -310,6 +328,7 @@ export default {
   },
   components: {
     Autocomplete,
+    RefineFiltersButton,
     Icon,
     SearchTabs,
     HomePageFooter,

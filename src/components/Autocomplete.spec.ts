@@ -21,7 +21,14 @@ function deferred() {
 
 function setup() {
   const wrapper = shallowMount(Autocomplete, {
-    global: { plugins: [createPinia()], mocks: { $t: (key: string) => key } }
+    global: {
+      plugins: [createPinia()],
+      mocks: {
+        $t: (key: string, values?: { example?: string }) =>
+          [key, values?.example].filter(Boolean).join(' '),
+        $d: (date: Date) => date.toISOString().slice(0, 10)
+      }
+    }
   })
   const input = wrapper.findComponent({ name: 'SearchInput' })
   const type = (value: string) => {
@@ -95,5 +102,186 @@ describe('collection suggestions', () => {
     await flushPromises()
     expect(wrapper.text()).not.toContain('Stale')
     wrapper.unmount()
+  })
+})
+
+describe('month suggestions', () => {
+  it('suggests a month without waiting for the server and submits it as a filter', async () => {
+    const { wrapper, type } = setup()
+    type('mars')
+    await flushPromises()
+    const month = wrapper.findAll('.suggestion').find(row => row.text() === 'buckets.month.3')
+    await month?.trigger('click')
+    expect(wrapper.emitted('submit')).toEqual([
+      [expect.objectContaining({ type: 'month', q: ['3'] })]
+    ])
+    wrapper.unmount()
+  })
+
+  it('suggests no month for a month with a year', async () => {
+    const { wrapper, type } = setup()
+    type('March 1910')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('buckets.month')
+    wrapper.unmount()
+  })
+})
+
+describe('date suggestions', () => {
+  it('submits the suggested period as a date filter', async () => {
+    const { wrapper } = setup()
+    const daterange = '1910-03-01T00:00:00Z TO 1910-03-31T23:59:59Z'
+    suggestions.find.mockResolvedValueOnce({ data: [{ type: 'daterange', daterange }] })
+    collections.find.mockResolvedValueOnce({ data: [] })
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', 'March 1910')
+    await flushPromises()
+    const suggestion = wrapper.findAll('.suggestion').at(-1)
+    expect(suggestion?.text()).toMatch(/^1910-03-01\s+– 1910-03-31$/)
+    await suggestion?.trigger('click')
+    expect(wrapper.emitted('submit')).toEqual([
+      [expect.objectContaining({ type: 'daterange', q: [daterange] })]
+    ])
+    wrapper.unmount()
+  })
+})
+
+describe('"More ..." rows', () => {
+  const suggest = async (type: string) => {
+    const { wrapper } = setup()
+    collections.find.mockResolvedValue({ data: [] })
+    suggestions.find.mockResolvedValue({ data: [{ type, item: { id: '1', name: 'A' }, h: 'A' }] })
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', ' express ')
+    await flushPromises()
+    return wrapper
+  }
+
+  it.each([
+    ['newspaper', 'mediaSource'],
+    ['topic', 'topic']
+  ])('opens the explorer for %s with the typed text', async (type, initialType) => {
+    const wrapper = await suggest(type)
+    await wrapper.get(`[title="label.${type}.moreLikeThis"]`).trigger('click')
+    expect(wrapper.emitted('openExplorer')).toEqual([[{ initialQ: 'express', initialType }]])
+    wrapper.unmount()
+  })
+
+  it.each(['mention', 'newsagency', 'radiostation'])('has no row for %s', async type => {
+    const wrapper = await suggest(type)
+    expect(wrapper.text()).toContain(`label.${type}.title`)
+    expect(wrapper.find('[title$="moreLikeThis"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('configuration for other searches', () => {
+  const mountWith = (props: Record<string, unknown>) =>
+    shallowMount(Autocomplete, {
+      props,
+      global: {
+        plugins: [createPinia()],
+        mocks: { $t: (key: string) => key, $d: (date: Date) => date.toISOString().slice(0, 10) }
+      }
+    })
+
+  it('offers only the allowed suggestion types', async () => {
+    collections.find.mockResolvedValue({ data: [] })
+    suggestions.find.mockResolvedValue({
+      data: [
+        { type: 'person', item: { id: 'Q1', name: 'Marie' }, h: 'Marie' },
+        { type: 'newspaper', item: { id: 'luxwort', name: 'Luxwort' }, h: 'Luxwort' }
+      ]
+    })
+    const wrapper = mountWith({ allowedSuggestionTypes: ['newspaper', 'daterange'] })
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', 'Marie')
+    await flushPromises()
+    expect(wrapper.text()).toContain('label.newspaper.title')
+    expect(wrapper.text()).not.toContain('label.person.title')
+    expect(wrapper.text()).not.toContain('label.month.title')
+    wrapper.unmount()
+  })
+
+  it('offers every suggestion type by default', async () => {
+    collections.find.mockResolvedValue({ data: [] })
+    suggestions.find.mockResolvedValue({
+      data: [{ type: 'person', item: { id: 'Q1', name: 'Marie' }, h: 'Marie' }]
+    })
+    const wrapper = mountWith({})
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', 'Marie')
+    await flushPromises()
+    expect(wrapper.text()).toContain('label.person.title')
+    wrapper.unmount()
+  })
+
+  it('replaces the placeholder only in keyword mode', async () => {
+    const wrapper = mountWith({ keywordPlaceholder: 'Search in captions ...' })
+    const input = () => wrapper.findComponent({ name: 'SearchInput' })
+    expect(input().props('placeholder')).toBe('Search in captions ...')
+    await wrapper.setProps({ searchMode: 'semantic' })
+    expect(input().props('placeholder')).toBe('searchModes.semantic.placeholder')
+    wrapper.unmount()
+  })
+})
+
+describe('typed operators', () => {
+  const submit = (type: string, text: string) => {
+    suggestions.find.mockResolvedValue({ data: [] })
+    collections.find.mockResolvedValue({ data: [] })
+    const { wrapper } = setup()
+    const input = wrapper.findComponent({ name: 'SearchInput' })
+    input.vm.$emit('update:modelValue', text)
+    if (type === 'string') input.vm.$emit('submit')
+    else (wrapper.vm as any).submit({ type, q: text })
+    return wrapper
+  }
+
+  it('emits one filter for a plain phrase and several for combined conditions', () => {
+    expect(submit('string', 'vente, vins').emitted('submit')).toMatchObject([
+      [{ type: 'string', q: ['vente, vins'] }]
+    ])
+    expect(submit('string', 'vente NOT vins').emitted('submit')).toMatchObject([
+      [
+        [
+          { type: 'string', q: ['vente'], context: 'include' },
+          { type: 'string', q: ['vins'], context: 'exclude' }
+        ]
+      ]
+    ])
+  })
+
+  it('keeps the text and shows a hint when the query is not supported', async () => {
+    const wrapper = submit('string', 'a AND b OR c')
+    await flushPromises()
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.find('[role=alert]').text()).toBe('queryHint.mixed')
+    expect(wrapper.findComponent({ name: 'SearchInput' }).props('modelValue')).toBe('a AND b OR c')
+  })
+
+  it.each([
+    ['vente vins', 'queryHint.phraseExample vente OR vins'],
+    ['Swiss federal council', 'queryHint.phrase'],
+    ['5 March', 'queryHint.phrase'],
+    ['vente', undefined],
+    ['"vente vins"', undefined],
+    ['vente OR vins', undefined]
+  ])('explains the phrase search for %s', async (text, hint) => {
+    const { wrapper } = setup()
+    suggestions.find.mockResolvedValue({ data: [] })
+    collections.find.mockResolvedValue({ data: [] })
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', text)
+    await flushPromises()
+    const element = wrapper.find('[data-testid=phrase-hint]')
+    expect(element.exists() ? element.text() : undefined).toBe(hint)
+    wrapper.unmount()
+  })
+
+  it('does not merge two groups of alternatives in titles', () => {
+    expect(submit('title', '(a OR b) AND (c OR d)').emitted('submit')).toBeUndefined()
+    expect(submit('title', '(a OR b) AND c').emitted('submit')).toHaveLength(1)
+  })
+
+  it('reads the name of a mention literally', () => {
+    expect(submit('mention', 'NOT AND').emitted('submit')).toMatchObject([
+      [{ type: 'mention', q: ['NOT AND'] }]
+    ])
   })
 })

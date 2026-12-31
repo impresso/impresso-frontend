@@ -54,17 +54,17 @@ export const MockPlansModalContent = {
     'plan-special-membership': 'Special Membership'
   },
   DataFeatureLabels: {
-    metadata: 'Metadata (bibliographic, descriptive, technical - public and protected domain)',
-    facsimiles: 'Facsimiles  - Protected Domain',
-    'facsimiles-public-domain': 'Facsimiles - Public domain',
-    audio: 'Audio records - Protected Domain',
-    'audio-public-domain': 'Audio records - Public Domain',
-    transcripts: 'Transcripts - Protected Domain',
-    'transcripts-public-domain': 'Transcripts - Public Domain',
-    images: 'Images (illustrations, photographs, etc.) - Protected Domain',
-    'images-public-domain': 'Images (illustrations, photographs, etc.) - Public Domain',
+    metadata: 'Metadata (bibliographic, descriptive, technical) - Public and Protected Data Domain',
+    facsimiles: 'Facsimiles - Protected Data Domain',
+    'facsimiles-public-domain': 'Facsimiles - Public Data Domain',
+    audio: 'Audio records - Protected Data Domain',
+    'audio-public-domain': 'Audio records - Public Data Domain',
+    transcripts: 'Transcripts - Protected Data Domain',
+    'transcripts-public-domain': 'Transcripts - Public Data Domain',
+    images: 'Images (illustrations, photographs, etc.) - Protected Data Domain',
+    'images-public-domain': 'Images (illustrations, photographs, etc.) - Public Data Domain',
     'semantic-enrichments':
-      'Named entities, text reuse clusters, topics, image classification etc. (for both public and protected data)',
+      'Named entities, text reuse clusters, topics, image classification, etc. - Public and Protected Data Domain',
     'semantic-enrichments-public-domain':
       'Named entities, text reuse clusters, topics, image classification etc. </br><b>Public Domain</b>'
   },
@@ -122,9 +122,6 @@ export const MockPlansModalContent = {
           ref: 'metadata'
         },
         {
-          ref: 'export-metadata'
-        },
-        {
           ref: 'facsimiles-public-domain'
         },
         {
@@ -134,20 +131,14 @@ export const MockPlansModalContent = {
           ref: 'transcripts-public-domain'
         },
         {
-          ref: 'export-transcripts-public-domain'
-        },
-        {
           ref: 'images-public-domain'
         },
         {
           ref: 'semantic-enrichments'
-        },
-        {
-          ref: 'export-semantic-enrichments'
         }
       ],
       requirements: ['terms-of-use'],
-      body: 'The Guest User Plan allows anyone to explore the public domain part of the Impresso Corpus, as well as to access all metadata and semantic enrichments through the Impresso Web App and Datalab, without the need to create an account.'
+      body: 'The Guest User Plan allows anyone to explore the public domain part of the Impresso Corpus, as well as to access all metadata and semantic enrichments through the Impresso Web App and Datalab, without the need to create an account. Exporting data requires a free Impresso account.'
     },
     {
       title: 'Basic User',

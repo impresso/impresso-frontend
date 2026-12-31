@@ -67,7 +67,13 @@
         <b-navbar class="py-3 d-block container ml-0">
           <section class="py-1">
             <div class="label small-caps">Audio Content Item</div>
-            <h3 class="mb-1">{{ title }}</h3>
+            <h3 class="mb-1">
+              <template v-if="contentItem">
+                {{
+                  contentItem.text?.title || $t(getUntitledMessageKey(contentItem.text?.itemType))
+                }}
+              </template>
+            </h3>
             <AudioContentItem
               v-if="contentItem"
               :content-item="contentItem"
@@ -126,6 +132,7 @@ import { useAudioStore } from '@/stores/audio'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
 import { useRoute } from 'vue-router'
+import { getUntitledMessageKey } from '@/logic/contentItemTitle'
 import { Routes } from '@/router/routes'
 import { contentItems as contentItemService } from '@/services'
 import ListOfFindResponseItems from '@/components/ListOfFindResponseItems.vue'
@@ -155,11 +162,6 @@ const AvailableNestedRoutes = [
 const { contentItem, fetchContentItem } = useContentItem()
 const audioStore = useAudioStore()
 const sidebarItemsContainerRef = ref<HTMLElement | null>(null)
-
-const title = computed(() => {
-  if (!contentItem.value) return ''
-  return contentItem.value.text.title || contentItem.value.id
-})
 
 const sidebarFilters = computed<Filter[]>(() => {
   if (!contentItem.value?.meta?.date || !contentItem.value?.meta?.mediaId) {

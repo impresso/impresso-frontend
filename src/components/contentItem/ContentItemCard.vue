@@ -12,6 +12,7 @@
           <ContentItemCitation
             :contentItem="contentItem"
             show-copy-button
+            show-access-date
             class="p-2 bg-white border rounded small shadow-sm d-inline-block"
           />
         </div>
@@ -20,6 +21,7 @@
           <ContentItemCitation
             :contentItem="contentItem"
             show-copy-button
+            show-access-date
             format="bibtex"
             class="p-2 bg-bg-white border rounded small shadow-sm d-inline-block"
           />

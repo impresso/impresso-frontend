@@ -8,6 +8,7 @@ import type { Facet } from '@/models'
 import FacetModel from '@/models/Facet'
 import BucketModel from '@/models/Bucket'
 import FilterFactory from '@/models/FilterFactory'
+import { useSettingsStore } from '@/stores/settings'
 
 // Define the component metadata
 const meta: Meta<typeof SearchFacets> = {
@@ -317,5 +318,42 @@ export const FilterHelp: Story = {
         '/faq#' + answers[index].id
       )
     }
+  }
+}
+
+/** Pinned facets move to the top. Both groups keep the usual order. */
+export const PinnedFacets: Story = {
+  args: {
+    facets: (['language', 'mediaSource', 'country', 'person', 'topic'] as const).map(
+      type => new FacetModel({ type })
+    )
+  },
+  decorators: [
+    () => ({
+      setup() {
+        useSettingsStore().pinnedFacetTypes = []
+      },
+      template: '<div style="max-width: 400px"><story /></div>'
+    })
+  ],
+  // pins are saved in the browser: remove them for the other stories
+  beforeEach: () => () => {
+    useSettingsStore().pinnedFacetTypes = []
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const order = () =>
+      [...canvasElement.querySelectorAll<HTMLElement>('.filter-facet')].map(({ dataset }) =>
+        dataset.testid?.replace('facet-filter-', '')
+      )
+    const pin = (name: RegExp) => canvas.getByRole('button', { name })
+    await expect(canvas.queryByText('Pinned')).toBeNull()
+
+    await userEvent.click(pin(/^Pin topic/i))
+    await userEvent.click(pin(/^Pin person/i))
+    await expect(order()).toEqual(['person', 'topic', 'language', 'mediaSource', 'country'])
+    await expect(canvas.getByText('Pinned')).toBeVisible()
+    await expect(canvas.getByText('More filters')).toBeVisible()
+    await expect(pin(/^Pin person/i)).toHaveAttribute('aria-pressed', 'true')
+    await expect(pin(/^Pin person/i)).toHaveFocus()
   }
 }

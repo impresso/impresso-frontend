@@ -39,6 +39,7 @@
           showSpecs
           showSnippet
           showSemanticEnrichments
+          showSimilarityScore
         />
       </div>
     </slot>

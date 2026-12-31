@@ -25,8 +25,10 @@
       type="newspaper"
     />
     <span class="small ml-2">
-      {{ $d(new Date(item.date), 'short') }} &ndash;
-      {{ $t('pp', { pages: item.pageNumbers.join(',') }, item.pageNumbers.length) }}
+      {{ $d(new Date(item.date), 'short') }}
+      <template v-if="item.pageNumbers.length">
+        &ndash; {{ $t('pp', { pages: item.pageNumbers.join(',') }, item.pageNumbers.length) }}
+      </template>
     </span>
   </div>
 </template>
@@ -34,7 +36,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useMediaSourceName } from '@/composables/useMediaSourceName'
+import { getShortArticleId } from '@/logic/ids'
 import { Routes } from '@/router/routes'
+import { CommonQueryParameters } from '@/router/util'
 import ItemSelector from '../ItemSelector.vue'
 
 export interface Props {
@@ -52,22 +56,14 @@ const newspaperId = computed<string | undefined>(
 
 const newspaperName = useMediaSourceName(newspaperId, () => props.item.newspaper?.name)
 
-const contentItemRoute = computed(() => {
-  const p = props.item.pageNumbers[0]
-  const articleId = props.item.article.id.match(/-([i0-9]+$)/)[1]
-
-  return {
-    name: 'issue-viewer',
-    params: {
-      issue_id: props.item.issue.id
-    },
-    query: {
-      p,
-      articleId,
-      text: 1
-    }
+const contentItemRoute = computed(() => ({
+  name: Routes.issuePage.children.viewer.name,
+  params: { issue_id: props.item.issue.id },
+  query: {
+    [CommonQueryParameters.ContentItemId]: getShortArticleId(props.item.article.id),
+    [CommonQueryParameters.PageNumber]: props.item.pageNumbers[0]
   }
-})
+}))
 
 const newspaperRoute = computed(() =>
   newspaperId.value

@@ -85,15 +85,15 @@
           class="small-caps"
           style="margin-top: 2px"
         >
-          {{ imageType }}
+          <ImageTypeLabel :label="imageType" />
         </div>
       </template>
       {{ '  ' }}
       <!-- copyright and provider -->
       <template v-if="image.access.copyright">
         <span>
-          &mdash;
-          <span>{{ $t(`buckets.copyright.${image.access.copyright}`) }}</span>
+          {{ shouldShowImageTypes ? '&mdash;' : '' }}
+          <RightsLabel :copyright="image.access.copyright" />
         </span>
       </template>
       <ContentItemAccess v-if="props.showContentItemAccess" :item="accessItem"> </ContentItemAccess>
@@ -108,6 +108,8 @@ import { useI18n } from 'vue-i18n'
 import { IImage } from '@/models'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import Icon from '@/components/base/Icon.vue'
+import RightsLabel from '@/components/contentItem/RightsLabel.vue'
+import ImageTypeLabel from '@/components/ImageTypeLabel.vue'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
 import ContentItemIdLabel from '@/components/ContentItemIdLabel.vue'
 import ContentItemAccess from '../ContentItemAccess.vue'

@@ -45,6 +45,12 @@
               <span>{{ $t(`label_${routeName}`) }}</span>
             </RouterLink>
           </li>
+          <li class="mx-3"><hr class="dropdown-divider" /></li>
+          <li class="px-2">
+            <LinkToModal class="nav-link" :view="ViewRecentSearches" @click="triggerClickOutside()">
+              <span>{{ $t('label_recent_searches') }}</span>
+            </LinkToModal>
+          </li>
         </BDropdown>
         <BDropdown class="px-2 text-white">
           <template v-slot:button-content>
@@ -54,15 +60,15 @@
             <RouterLink
               :to="getRouteWithSearchQuery({ name: 'sources' })"
               active-class="active"
-              title="Sources"
+              :title="$t('label_corpus_overview')"
               class="nav-link"
             >
-              <span>{{ $t('label_media_sources') }}</span>
+              <span>{{ $t('label_corpus_overview') }}</span>
             </RouterLink>
           </li>
           <li class="px-2">
             <RouterLink
-              :to="{ name: 'compare', query: { left: searchQueryHash } }"
+              :to="{ name: 'compare', query: compareRouteQuery }"
               active-class="active"
               title="Inspect & Compare"
               class="nav-link"
@@ -223,25 +229,40 @@ import TasksDropdownPreview from '@/components/TasksDropdownPreview.vue'
 import { getLatestSerializedSearchQuery } from '@/logic/storage'
 import { useJobsStore } from '@/stores/jobs'
 import { useFeaturesStore } from '@/stores/features'
+import { useSearchQueriesStore } from '@/stores/searchQueries'
 import { useUserStore } from '@/stores/user'
 import { useNotificationsStore } from '@/stores/notifications'
 import type { ErrorMessage } from '@/stores/notifications'
 import UserArea from './UserArea.vue'
-import { PlanLabels, ViewCorpusOverview, ViewPlans, ViewTermsOfUse } from '@/constants'
+import {
+  PlanLabels,
+  ViewCorpusOverview,
+  ViewPlans,
+  ViewRecentSearches,
+  ViewTermsOfUse
+} from '@/constants'
 import { RouterLink } from 'vue-router'
 import SwitchBetweenAppDatalab from 'impresso-ui-components/components/logos/SwitchBetweenAppDatalab.vue'
 import { Routes } from '@/router/routes'
 import type { RouteLocationRaw } from 'vue-router'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import InfoButton from './base/InfoButton.vue'
+import { triggerClickOutside } from '@/composables/useClickOutside'
 
 const route = useRoute()
 const jobsStore = useJobsStore()
 const featuresStore = useFeaturesStore()
 const userStore = useUserStore()
 const notificationsStore = useNotificationsStore()
+const searchQueriesStore = useSearchQueriesStore()
 
 const jobsPaginationPerPage = 4
+
+// `sync`: the links below read the stored queries as soon as the route changes.
+watch(useRouter().currentRoute, (to, from) => searchQueriesStore.recordVisitedRoute(to, from), {
+  immediate: true,
+  flush: 'sync'
+})
 
 const searchQueryHash = computed(() => {
   const sq = route.query.sq
@@ -249,6 +270,10 @@ const searchQueryHash = computed(() => {
   if (!Array.isArray(sq) && sq != null) return String(sq)
   return getLatestSerializedSearchQuery() ?? ''
 })
+
+const compareRouteQuery = computed(() =>
+  searchQueriesStore.compareRouteQuery(searchQueryHash.value)
+)
 
 const loginRouteParams = computed(() => ({
   name: 'login',
@@ -319,6 +344,11 @@ watch(
   overflow: hidden;
   max-width: 100px;
   min-width: 50px;
+}
+
+/* Only the menu bar is short of space: show the full names in the menus. */
+#app-header .navbar-nav .dropdown-menu .nav-link {
+  max-width: none;
 }
 
 #app-header .Cookie--blood-orange {
@@ -627,7 +657,7 @@ watch(
     "label_data_access": "Data Access",
     "label_plans": "User Plans",
     "label_search": "Search",
-    "label_media_sources": "Sources",
+    "label_corpus_overview": "Corpus overview",
     "label_explore": "Explore",
     "label_topics": "Topics",
     "label_entities": "Entities",
@@ -638,6 +668,7 @@ watch(
     "label_search_text": "Search text",
     "label_searchImages": "Search images",
     "label_searchNgrams": "Search ngrams",
+    "label_recent_searches": "Recent searches",
     "label_faq": "Documentation",
     "label_documentation": "Web App Documentation",
     "label_terms-of-use": "Terms of Use"

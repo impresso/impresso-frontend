@@ -9,11 +9,46 @@
       searchIndex="images"
       @changed="handleFiltersChanged"
     >
-      <template v-slot:header>
+      <template v-slot:header="{ focusHandler }">
         <div class="mb-2">
+          <filter-image-upload v-if="enableUpload" />
+          <div class="d-flex gap-1 mb-2">
+            <Autocomplete
+              ref="autocompleteRef"
+              class="flex-grow-1"
+              v-model:search-mode="autocompleteSearchMode"
+              :enable-mode-switch="true"
+              :available-search-modes="['keyword', 'semantic']"
+              :allowed-suggestion-types="ImageSuggestionTypes"
+              :keyword-placeholder="$t('search_captions')"
+              @submit="onSuggestion"
+              @submit-semantic="onSemanticSearch"
+              @input-focus="focusHandler"
+              :filters="availableFiltersWithItems"
+            >
+              <template v-if="autocompleteSearchMode === 'semantic'" #hint>
+                <p class="small text-muted mt-1 mb-0">
+                  {{ $t(isLoggedIn ? 'description_hint' : 'description_hint_login') }}
+                </p>
+              </template>
+              <template v-if="description" #append>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary px-2 pt-1"
+                  :title="$t('clear_description')"
+                  :aria-label="$t('clear_description')"
+                  data-testid="image-description-clear"
+                  @click="description = ''"
+                >
+                  <icon name="cross" :stroke-width="2" :height="16" :width="16" />
+                </button>
+              </template>
+            </Autocomplete>
+          </div>
+          <!-- next to the filter pills, because it is combined with them -->
           <div
             v-if="similarToImage"
-            class="ImageItemSimilar p-1 mb-3 bg-white rounded drop-shadow d-flex gap-3"
+            class="ImageItemSimilar p-1 mt-2 bg-white rounded drop-shadow d-flex gap-3"
           >
             <div class="flex-shrink-1">
               <auth-img
@@ -53,8 +88,6 @@
               </button>
             </div>
           </div>
-          <filter-image-upload v-if="enableUpload" />
-          <search-input ref="searchInputRef" @submit="onSearchQuery" />
         </div>
       </template>
       <b-form-group class="mx-3">
@@ -82,20 +115,32 @@
           <b-navbar-nav class="border-right flex-grow-1 py-2">
             <ellipsis :initialHeight="60">
               <search-results-summary
+                v-if="!descriptionErrorKey"
                 :isLoading="isLoading"
                 :groupBy="'images'"
                 :searchQuery="{ filters: availableFiltersWithItems }"
                 :totalRows="paginationTotalRows"
               >
-                <template #beforeSummary>
+                <template v-if="similarToImage || description" #beforeSummary>
                   <span v-if="similarToImage">
                     {{ $t('topResultsSimilarToImage', { imageId: similarToImage.id }) }}
+                  </span>
+                  <span v-else data-testid="description-summary">
+                    {{
+                      isLoading
+                        ? $t('loading_description', { description })
+                        : $t(
+                            'results_description',
+                            { description, n: $n(paginationTotalRows) },
+                            paginationTotalRows
+                          )
+                    }}
                   </span>
                 </template>
               </search-results-summary>
             </ellipsis>
           </b-navbar-nav>
-          <b-navbar-nav class="ml-auto pl-2 align-items-center" v-if="!similarToImage">
+          <b-navbar-nav class="ml-auto pl-2 align-items-center" v-if="!isSimilaritySearch">
             <label class="mr-1 mb-0 text-nowrap">{{ $t('label_order') }}</label>
             <i-dropdown
               v-model="orderBy"
@@ -108,11 +153,29 @@
           <b-navbar-nav class="ml-auto pl-2 align-items-center" v-else>
             <label class="mr-1 mb-0 text-nowrap">{{ $t('label_order') }}</label>
             <b class="small-caps font-weight-bold">{{ $t('sort_by_similarity') }}</b>
+            <label class="ml-3 mr-1 mb-0 text-nowrap">{{ $t('label_similarity_model') }}</label>
+            <i-dropdown
+              v-model="similarityModel"
+              :options="similarityModelOptions"
+              size="sm"
+              variant="outline-primary"
+              class="pl-1"
+              right
+              data-testid="similarity-model"
+            />
           </b-navbar-nav>
         </b-navbar>
       </template>
 
       <div class="p-1 my-2">
+        <p
+          v-if="similarToImageId && !isLoading && paginationTotalRows === 0"
+          class="m-3"
+          role="status"
+        >
+          {{ $t('no_similar_images') }}
+        </p>
+        <p v-if="descriptionErrorKey" class="m-3" role="alert">{{ $t(descriptionErrorKey) }}</p>
         <div class="card-group row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-3 row-cols-xxl-4">
           <div class="col mb-2" v-for="searchResult in searchResults" :key="searchResult.id">
             <ImageContentItem
@@ -171,6 +234,19 @@
     "similar_to_image": "Similar to this image",
     "label_order": "Order By",
     "sort_by_similarity": "Similarity",
+    "label_similarity_model": "Compare using",
+    "similarity_model_dinov2-1024": "Visual appearance (DINOv2)",
+    "similarity_model_openclip-768": "Image content (OpenCLIP)",
+    "similarity_model_siglip2-768": "Image content (SigLIP 2)",
+    "no_similar_images": "No similar images found. The selected method may not be available for this image.",
+    "search_captions": "Search in captions ...",
+    "clear_description": "Remove the description",
+    "description_hint": "Compares your description with the images themselves, not with their captions.",
+    "description_hint_login": "Log in to find images by describing them.",
+    "loading_description": "... looking for images that match “{description}”",
+    "results_description": "No images found for “{description}” | The image that best matches “{description}” | The {n} images that best match “{description}”",
+    "description_failed": "The description could not be processed. Please try again later.",
+    "description_login": "Log in to see the images that match this description.",
     "sort_date": "Date",
     "sort_asc": "ascending",
     "sort_desc": "descending"
@@ -190,20 +266,28 @@ import Pagination from '@/components/modules/Pagination.vue'
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
 import Ellipsis from '@/components/modules/Ellipsis.vue'
-import SearchInput from '@/components/modules/SearchInput.vue'
+import Autocomplete from '@/components/Autocomplete.vue'
+import type { SearchMode } from '@/components/SearchModeSwitch.vue'
 
+import { useImageFacets } from '@/composables/useImageFacets'
+import { useImageDescriptionFilter } from '@/composables/useImageDescriptionFilter'
+import { useSimilarImagesFilter } from '@/composables/useSimilarImagesFilter'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
-import { FacetsByContext, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
-import { buildEmptyFacets } from '@/logic/facets'
+import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import {
-  images as imagesService,
-  searchFacetsImages as searchFacetsImagesService
-} from '@/services'
+  DefaultImageDescriptionModel,
+  DefaultImageSimilarityModel,
+  ImageDescriptionModels,
+  ImageSimilarityModels,
+  toImageDescriptionModel,
+  toImageSimilarityModel
+} from '@/logic/imageSimilarity'
+import { images as imagesService } from '@/services'
 import FilterFactory from '@/models/FilterFactory'
 import SearchQuery from '@/models/SearchQuery'
-import FacetModel from '@/models/Facet'
 import { useUserStore } from '@/stores/user'
 import { Navigation } from '@/plugins/Navigation'
+import { CommonQueryParameters } from '@/router/util'
 import type { IImage, Filter, FilterType, FacetType } from '@/models'
 import { includes } from '@/util/fn'
 import Icon from '@/components/base/Icon.vue'
@@ -212,7 +296,8 @@ import ImageContentItem from '@/components/images/ImageContentItem.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 
 const AllowedFilterTypes = SupportedFiltersByContext.images
-const AllowedFacetTypes = FacetsByContext.images
+/** Suggestions that the image search can filter by: the sources and the dates. */
+const ImageSuggestionTypes = ['newspaper', 'daterange']
 
 const MIN_LIMIT = 12
 const MAX_LIMIT = 50
@@ -235,6 +320,9 @@ const props = withDefaults(defineProps<SearchImagesProps>(), {
 const proxy = getCurrentInstance()!.proxy as ComponentCustomProperties
 const route = useRoute()
 const userStore = useUserStore()
+const { fetchSimilarImagesFilter } = useSimilarImagesFilter()
+const { fetchImageDescriptionFilter } = useImageDescriptionFilter()
+const { facets, fetchImageFacets } = useImageFacets()
 const emit = defineEmits<{
   (e: 'filters-changed', newFilters: Filter[]): void
 }>()
@@ -258,13 +346,14 @@ const isLoading = ref(false)
 const selectedItems = ref<IImage[]>([])
 const similarToImage = ref<IImage | null>(null)
 const searchResults = ref<IImage[]>([])
-const searchInputRef = ref<{
+const autocompleteRef = ref<{
   focus(): void
 } | null>(null)
+const autocompleteSearchMode = ref<SearchMode>('keyword')
 const paginationTotalRows = ref(0)
 const canLoadRandomPage = computed(() => !isLoading.value && paginationTotalRows.value > 0)
-const facets = ref<FacetModel[]>(buildEmptyFacets(AllowedFacetTypes) as FacetModel[])
 
+const isLoggedIn = computed(() => !!userStore.userData)
 const userPlan = computed(() => userStore.userPlan)
 
 const sqGet = searchQueryGetter().get as (this: unknown) => SearchQuery
@@ -303,9 +392,53 @@ const similarToImageId = computed<string>({
   set(similarTo) {
     const qp: Record<string, unknown> = { p: 1, similarTo: null }
     if (similarTo && similarTo.length) qp.similarTo = similarTo
+    else qp.similarityModel = null
     new Navigation(proxy).updateQueryParametersWithHistory(qp)
   }
 })
+
+/**
+ * What the images should show. Only the text is kept in the address; its embedding
+ * is much longer and depends on the model.
+ */
+const description = computed<string>({
+  get() {
+    // An image to compare with takes precedence, the API supports only one similarity search.
+    return similarToImageId.value ? '' : firstQueryValue(route.query.description, '').trim()
+  },
+  set(value) {
+    const query: Record<string, unknown> = { p: 1, description: value || null, similarTo: null }
+    // The models differ, unless a description is replaced by another one.
+    if (!value || !description.value) query.similarityModel = null
+    new Navigation(proxy).updateQueryParametersWithHistory(query)
+  }
+})
+const descriptionErrorKey = ref<'description_failed' | 'description_login' | null>(null)
+
+const isSimilaritySearch = computed(() => !!similarToImageId.value || !!description.value)
+
+const similarityModel = computed<string>({
+  get() {
+    const model = firstQueryValue(route.query.similarityModel, '')
+    return description.value ? toImageDescriptionModel(model) : toImageSimilarityModel(model)
+  },
+  set(model) {
+    const defaultModel = description.value
+      ? DefaultImageDescriptionModel
+      : DefaultImageSimilarityModel
+    new Navigation(proxy).updateQueryParametersWithHistory({
+      p: 1,
+      similarityModel: model === defaultModel ? null : model
+    })
+  }
+})
+
+const similarityModelOptions = computed(() =>
+  (description.value ? ImageDescriptionModels : ImageSimilarityModels).map(value => ({
+    value,
+    text: proxy.$t(`similarity_model_${value}`)
+  }))
+)
 
 const isFront = computed<boolean>({
   get() {
@@ -382,6 +515,10 @@ const paginationPerPage = computed<number>({
 const serviceQuery = computed(() => ({
   seed: seed.value,
   similarTo: similarToImageId.value,
+  similarityModel: toImageSimilarityModel(similarityModel.value),
+  description: description.value,
+  // Load the results after logging in on a page with a description.
+  canDescribe: !description.value || isLoggedIn.value,
   filters: availableFiltersWithItems.value,
   orderBy: orderBy.value,
   limit: paginationPerPage.value,
@@ -405,20 +542,47 @@ function isChecked(item: IImage): boolean {
   return selectedItems.value.some(c => c.id === item.id)
 }
 
+/**
+ * Similar images rarely share the caption of the selected image, so the caption
+ * query is removed. All other filters stay, also those not supported on this page.
+ */
 function onClickSearch(image: IImage) {
-  similarToImageId.value = image.id
+  const filters = props.filters ?? props.filtersWithItems
+  const query: Record<string, unknown> = { p: 1, similarTo: image.id }
+  if (description.value) {
+    query.description = null
+    query.similarityModel = null
+  }
+  if (filters.some(({ type }) => type === 'title')) {
+    query[CommonQueryParameters.SearchFilters] = serializeFilters(
+      filters.filter(({ type }) => type !== 'title')
+    )
+  }
+  // A single navigation, so that "Back" restores the caption query.
+  new Navigation(proxy).updateQueryParametersWithHistory(query)
 }
 
 function onRemoveSimilarTo() {
   similarToImageId.value = ''
 }
 
-function onSearchQuery({ q = '' }: { q?: string }) {
-  handleFiltersChanged(
-    availableFiltersWithItems.value.concat(
-      q.trim().length ? [FilterFactory.create({ type: 'title', q })] : []
-    )
-  )
+/**
+ * Keyword searches are caption searches, which is the `title` filter here. A new
+ * caption search replaces the previous one.
+ */
+function onSuggestion(filter: Filter | Filter[]) {
+  const added = ([] as Filter[])
+    .concat(filter)
+    .map(f => (f.type === 'string' ? FilterFactory.create({ ...f, type: 'title' }) : f))
+  const hasNewTitle = added.some(({ type }) => type === 'title')
+  const kept = hasNewTitle
+    ? availableFiltersWithItems.value.filter(({ type }) => type !== 'title')
+    : availableFiltersWithItems.value
+  handleFiltersChanged(kept.concat(added))
+}
+
+function onSemanticSearch(text: string) {
+  if (text) description.value = text
 }
 
 async function loadRandomPage() {
@@ -431,28 +595,65 @@ async function loadRandomPage() {
 let latestRequestId = 0
 let synchronizedQuery = ''
 
+/** Returns the filter for the description, or the key of the message that says why there is none. */
+async function getDescriptionFilter(
+  text: string
+): Promise<Filter | 'description_failed' | 'description_login'> {
+  if (!isLoggedIn.value) return 'description_login'
+  try {
+    return await fetchImageDescriptionFilter({
+      text,
+      model: toImageDescriptionModel(similarityModel.value)
+    })
+  } catch (error) {
+    console.warn('[SearchImages] Could not get the embedding of the description:', error)
+    return 'description_failed'
+  }
+}
+
 async function fetchSearchResults(page = paginationCurrentPage.value) {
   const requestId = ++latestRequestId
   isLoading.value = true
+  descriptionErrorKey.value = null
   try {
     const q = { ...serviceQuery.value, page }
-    const serializedFilters = serializeFilters(q.filters)
     const query: Record<string, unknown> = {
-      filters: serializedFilters,
-      order_by: q.orderBy,
+      filters: serializeFilters(q.filters),
       limit: q.limit,
       offset: (q.page - 1) * q.limit
     }
-    if (q.similarTo) query.similar_to_image_id = q.similarTo
-
-    const [imagesRes, facetsRes] = await Promise.all([
-      imagesService.find({ query }),
-      searchFacetsImagesService.find({
-        query: {
-          filters: serializedFilters,
-          facets: AllowedFacetTypes
-        }
+    // Without an explicit order the API sorts similar images by similarity.
+    if (q.description) {
+      const filter = await getDescriptionFilter(q.description)
+      if (requestId !== latestRequestId) return
+      if (typeof filter === 'string') {
+        descriptionErrorKey.value = filter
+        paginationTotalRows.value = 0
+        searchResults.value = []
+        return
+      }
+      query.filters = serializeFilters([...q.filters, filter])
+    } else if (!q.similarTo) query.order_by = q.orderBy
+    else if (q.similarityModel === DefaultImageSimilarityModel)
+      query.similar_to_image_id = q.similarTo
+    else {
+      const filter = await fetchSimilarImagesFilter({
+        imageId: q.similarTo,
+        model: q.similarityModel,
+        limit: q.limit
       })
+      if (requestId !== latestRequestId) return
+      if (filter == null) {
+        paginationTotalRows.value = 0
+        searchResults.value = []
+        return
+      }
+      query.filters = serializeFilters([...q.filters, filter])
+    }
+
+    const [imagesRes] = await Promise.all([
+      imagesService.find({ query }),
+      fetchImageFacets(q.filters)
     ])
 
     // A newer search may have started while these requests were pending.
@@ -464,8 +665,6 @@ async function fetchSearchResults(page = paginationCurrentPage.value) {
     // Updating the URL must not fetch the results we have just received again.
     synchronizedQuery = JSON.stringify({ ...q, page: resolvedPage })
     await new Navigation(proxy).updateQueryParametersWithHistory({ p: resolvedPage })
-    if (requestId !== latestRequestId) return
-    facets.value = (facetsRes.data as unknown[]).map(f => new FacetModel(f as never))
   } finally {
     if (requestId === latestRequestId) isLoading.value = false
   }
@@ -509,7 +708,7 @@ watch(
 onMounted(() => {
   // Focus the search field as soon as the page is ready.
   nextTick(() => {
-    searchInputRef.value?.focus()
+    autocompleteRef.value?.focus()
   })
 })
 </script>

@@ -57,70 +57,81 @@
 
     <i-layout-section main>
       <template #header>
-        <b-navbar class="py-3 d-block container ml-0">
-          <section class="py-1">
-            <div class="label small-caps">{{ $t('issue') }}</div>
-            <h3 class="mb-1">
-              <span v-if="isIssueInfoLoading" class="text-muted"> {{ $t('loading') }}... </span>
-              <span v-else-if="issueInfoError">
-                {{ $t('errorLoadingIssueInfo') }}
-              </span>
-              <span v-else>
-                {{ issueId }}
-              </span>
-            </h3>
+        <div class="container-xxl ml-0">
+          <div class="row">
+            <PageNavbarHeading :label="$t('issue')" class="w-100">
+              <template #title>
+                <h3 class="mb-1">
+                  <span v-if="isIssueInfoLoading" class="text-muted"> {{ $t('loading') }}... </span>
+                  <span v-else-if="issueInfoError">
+                    {{ $t('errorLoadingIssueInfo') }}
+                  </span>
+                  <span v-else>
+                    {{ issueId }}
+                  </span>
+                </h3>
+              </template>
 
-            <div v-if="firstContentItem?.meta" class="IssuePage_info">
-              <div>
-                <MediaSourceLabel
-                  v-if="firstContentItem.meta.mediaId"
-                  :item="{
-                    id: firstContentItem.meta.mediaId,
-                    name: firstContentItem.meta.mediaId,
-                    type: firstContentItem.meta.sourceType
-                  }"
-                  show-link
-                  class="d-inline-block"
-                />
-                <template v-if="firstContentItem.meta.date">
-                  &mdash; {{ $d(new Date(firstContentItem.meta.date), 'long') }}
-                </template>
+              <div v-if="firstContentItem?.meta" class="IssuePage_info">
+                <div>
+                  <MediaSourceLabel
+                    v-if="firstContentItem.meta.mediaId"
+                    :item="{
+                      id: firstContentItem.meta.mediaId,
+                      name: firstContentItem.meta.mediaId,
+                      type: firstContentItem.meta.sourceType
+                    }"
+                    show-link
+                    class="d-inline-block"
+                  />
+                  <template v-if="firstContentItem.meta.date">
+                    &mdash; {{ $d(new Date(firstContentItem.meta.date), 'long') }}
+                  </template>
+                </div>
+                <div v-if="firstContentItem.access || firstContentItem.meta.partnerId">
+                  <DataProviderLabel
+                    v-if="firstContentItem.meta.partnerId"
+                    :item="{
+                      id: firstContentItem.meta.partnerId,
+                      name: firstContentItem.meta.partnerId
+                    }"
+                    show-link
+                    as-label
+                    class="d-inline-block"
+                  />
+                  <template v-if="firstContentItem.access?.copyright">
+                    {{ ' ' }}
+                    {{ firstContentItem.meta.partnerId ? '&mdash;' : '' }}
+                    <RightsLabel :copyright="firstContentItem.access.copyright" />
+                  </template>
+                </div>
               </div>
-              <div v-if="firstContentItem.access || firstContentItem.meta.partnerId">
-                <span v-if="firstContentItem.access">
-                  {{ $t(`buckets.copyright.${firstContentItem.access.copyright}`) }}
-                </span>
-                <DataProviderLabel
-                  v-if="firstContentItem.meta.partnerId"
-                  :item="{
-                    id: firstContentItem.meta.partnerId,
-                    name: firstContentItem.meta.partnerId
-                  }"
-                  show-link
-                  class="d-inline-block"
-                />
-              </div>
+
+              <template #actions v-if="issueId">
+                <OpenInSearchButton :filters="sidebarFilters" />
+              </template>
+            </PageNavbarHeading>
+
+            <div class="col-12 mt-1">
+              <ul class="nav nav-pills">
+                <li
+                  v-for="nestedRoute in availableNestedRoutes"
+                  :key="nestedRoute.name"
+                  class="nav-item pl-2"
+                >
+                  <router-link
+                    :to="{ name: nestedRoute.name, params: { issue_id: issueId } }"
+                    exact-active-class="active"
+                    active-class=""
+                    class="nav-link"
+                  >
+                    {{ $t('routes.' + nestedRoute.name) }}
+                  </router-link>
+                </li>
+              </ul>
             </div>
-          </section>
-        </b-navbar>
-        <b-navbar-nav class="container ml-0 pb-2">
-          <ul class="nav nav-pills border-0">
-            <li
-              v-for="nestedRoute in availableNestedRoutes"
-              :key="nestedRoute.name"
-              class="nav-item px-3"
-            >
-              <router-link
-                :to="{ name: nestedRoute.name, params: { issue_id: issueId } }"
-                exact-active-class="active"
-                active-class=""
-                class="nav-link"
-              >
-                {{ $t('routes.' + nestedRoute.name) }}
-              </router-link>
-            </li>
-          </ul>
-        </b-navbar-nav>
+          </div>
+        </div>
       </template>
       <div
         :class="
@@ -147,9 +158,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import RightsLabel from '@/components/contentItem/RightsLabel.vue'
 import DataProviderLabel from '@/components/modules/lists/DataProviderLabel.vue'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
+import OpenInSearchButton from '@/components/OpenInSearchButton.vue'
+import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 import ListOfFindResponseItems from '@/components/ListOfFindResponseItems.vue'
 import ContentItem from '@/components/modules/lists/ContentItem.vue'
 import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
