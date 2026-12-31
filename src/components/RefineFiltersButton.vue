@@ -28,6 +28,7 @@ import { ref, Teleport } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 import Explorer from '@/components/Explorer.vue'
 import type { FacetType, Filter } from '@/models'
+import { inSidebarOrder } from '@/logic/filters'
 
 export interface RefineFiltersButtonProps {
   filters?: Filter[]
@@ -45,15 +46,15 @@ const emit = defineEmits<{
   (e: 'filtersChanged', filters: Filter[]): void
 }>()
 
-const explorerIncludedTypes: FacetType[] = [
+const explorerIncludedTypes: FacetType[] = inSidebarOrder([
   'mediaSource',
-  'topic',
-  'location',
   'person',
-  'organisation',
+  'location',
   'nag',
+  'organisation',
+  'topic',
   'collection'
-]
+])
 const isExplorerVisible = ref(false)
 const explorerInitialQ = ref('')
 const explorerInitialType = ref<FacetType>('mediaSource')

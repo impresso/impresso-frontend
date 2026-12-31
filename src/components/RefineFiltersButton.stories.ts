@@ -60,6 +60,12 @@ export const Default: Story = {
       expect(screen.getAllByTestId('facet-explorer-list-item-checkbox')).toHaveLength(4)
     )
     await expect(screen.getByTestId('search-field')).toHaveValue('')
+    // in the same order as in the search sidebar
+    const types = /^(media sources?|persons?|locations?|news agenc(y|ies)|organisations?|topics?)$/i
+    const buttons = screen.getAllByRole('button', { name: types })
+    await expect(
+      buttons.map(button => button.textContent!.trim().slice(0, 4).toLowerCase())
+    ).toEqual(['medi', 'pers', 'loca', 'news', 'orga', 'topi'])
   }
 }
 

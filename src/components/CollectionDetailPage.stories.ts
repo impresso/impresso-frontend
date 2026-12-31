@@ -1,25 +1,48 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
 import { expect } from 'storybook/test'
-import { vueRouter } from 'storybook-vue3-router'
+import { getCurrentInstance, ref } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import CollectionDetailPage from './CollectionDetailPage.vue'
 import { deserializeFilters } from '@/logic/filters'
+import { getImpressoMetadata } from '@/models/ImpressoMetadata'
 
 const collectionId = 'user-collection-123'
 
+const emptyPage = { template: '<div />' }
+
+// `storybook-vue3-router` has its own copy of vue-router, so `useRouter()` in the links
+// does not find its router. This uses the router of the app.
+const withTab = (tab: string) => () => ({
+  setup() {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/collections', name: 'collections', component: emptyPage },
+        { path: '/collections/:collection_id', name: 'collection', component: emptyPage },
+        { path: '/compare', name: 'compare', component: emptyPage },
+        { path: '/search', name: 'search', component: emptyPage }
+      ]
+    })
+    const ready = ref(false)
+    getCurrentInstance()!.appContext.app.use(router)
+    router.push(`/collections/${collectionId}?tab=${tab}`).then(() => (ready.value = true))
+    return { ready }
+  },
+  template: '<story v-if="ready" />'
+})
+
 const meta = {
   component: CollectionDetailPage,
-  decorators: [
-    vueRouter(
-      [
-        { path: '/collections', name: 'collections', component: { template: '<div />' } },
-        { path: '/collections/:collection_id', name: 'collection', component: { template: '<div />' } },
-        { path: '/compare', name: 'compare', component: { template: '<div />' } },
-        { path: '/search', name: 'search', component: { template: '<div />' } }
-      ],
-      { initialRoute: `/collections/${collectionId}?tab=articles` }
-    )
-  ],
+  beforeEach: () => {
+    // the first and last year of the timeline
+    const metadata = getImpressoMetadata()
+    const previous = metadata.impressoDocumentsYearSpan
+    metadata.impressoDocumentsYearSpan = { firstYear: 1890, lastYear: 1910 }
+    return () => {
+      metadata.impressoDocumentsYearSpan = previous
+    }
+  },
   parameters: {
     layout: 'fullscreen',
     msw: {
@@ -35,6 +58,34 @@ const meta = {
             totalItems: 0
           })
         ),
+        http.get('/api/search-facets/search/year', () =>
+          HttpResponse.json({ type: 'year', numBuckets: 0, buckets: [] })
+        ),
+        // the real service answers in the order of the request
+        http.get('/api/search-facets/search', ({ request }) => {
+          const params = [...new URL(request.url).searchParams]
+          const types = params
+            .filter(([key]) => key.startsWith('facets'))
+            .flatMap(([, v]) => v.split(','))
+          return HttpResponse.json({
+            data: types.map(type => ({
+              type,
+              numBuckets: 1,
+              buckets: [
+                {
+                  value: 'example',
+                  val: 'example',
+                  count: 10,
+                  item: { id: 'example', name: 'Example' }
+                }
+              ]
+            })),
+            total: types.length
+          })
+        }),
+        http.get('/api/datalab-support/:id', () =>
+          HttpResponse.json({ code: 'impresso.collections.items()' })
+        ),
         http.get('/api/content-items', () =>
           HttpResponse.json({ data: [], pagination: { total: 0, offset: 0, limit: 10 } })
         )
@@ -47,6 +98,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const EmptyCollection: Story = {
+  decorators: [withTab('articles')],
   play: async ({ canvas }) => {
     const link = await canvas.findByRole('link', { name: /open in search page/i })
     const url = new URL(link.getAttribute('href')!, window.location.origin)
@@ -54,5 +106,28 @@ export const EmptyCollection: Story = {
     await expect(deserializeFilters(url.searchParams.get('sq'))).toMatchObject([
       { type: 'collection', q: collectionId }
     ])
+  }
+}
+
+/** The facets are in the same order as in the search sidebar. */
+export const Overview: Story = {
+  decorators: [withTab('overview')],
+  play: async ({ canvas }) => {
+    const order = [
+      'language',
+      'newspaper',
+      'type',
+      'country',
+      'partner',
+      'copyright',
+      'person',
+      'location',
+      'topic'
+    ]
+    await canvas.findByText('language')
+    const labels = canvas.getAllByText((text, element) =>
+      Boolean(element?.classList.contains('tb-title') && order.includes(text))
+    )
+    await expect(labels.map(label => label.textContent)).toEqual(order)
   }
 }

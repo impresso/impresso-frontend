@@ -156,6 +156,21 @@ export const TextContentItemFacets = [
   'permissionGetImage'
 ] as const satisfies FilterType[]
 
+const SidebarOrder: readonly string[] = [...TextContentItemFacets, 'collection']
+
+/** `newspaper` is the old name of `mediaSource`. Unknown types go last. */
+const getSidebarPosition = (type: string) => {
+  const position = SidebarOrder.indexOf(type === 'newspaper' ? 'mediaSource' : type)
+  return position < 0 ? SidebarOrder.length : position
+}
+
+/**
+ * Put facets in the order of the search sidebar (see `TextContentItemFacets`),
+ * so that every page lists them in the same order.
+ */
+export const inSidebarOrder = <T extends FilterType>(types: readonly T[]): T[] =>
+  [...types].sort((a, b) => getSidebarPosition(a) - getSidebarPosition(b))
+
 export const NumericContentItemsFacets = [
   'ocrQuality',
   'contentLength'

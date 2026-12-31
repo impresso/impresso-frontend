@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import type { FacetType, Filter } from '@/models'
+import { inSidebarOrder } from '@/logic/filters'
 import ListOfSearchFacetsStackedBars, {
   type BarItemClickPayload
 } from '@/components/ListOfSearchFacetsStackedBars.vue'
@@ -38,16 +39,17 @@ export interface ItemOverviewProps {
 
 const props = withDefaults(defineProps<ItemOverviewProps>(), {
   listFilters: () => [],
-  facetTypes: () => [
-    'mediaSource',
-    'language',
-    'person',
-    'location',
-    'topic',
-    'type',
-    'organisation',
-    'nag'
-  ]
+  facetTypes: () =>
+    inSidebarOrder([
+      'language',
+      'mediaSource',
+      'type',
+      'person',
+      'location',
+      'nag',
+      'organisation',
+      'topic'
+    ])
 })
 
 const selectionMonitorStore = useSelectionMonitorStore()

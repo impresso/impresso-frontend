@@ -226,6 +226,7 @@ import { getWikimediaRedirectFileUrl } from '@/util/wikimedia'
 import { mapStores } from 'pinia'
 import { PropType } from 'vue'
 import { FacetType } from '@/models'
+import { inSidebarOrder } from '@/logic/filters'
 
 import Article from '@/models/Article'
 import Bucket from '@/models/Bucket'
@@ -257,17 +258,18 @@ export default {
   props: {
     facetTypes: {
       type: Array as PropType<EntityFacetType[]>,
-      default: () => [
-        'country',
-        'language',
-        'type',
-        'person',
-        'location',
-        'topic',
-        'partner',
-        'copyright',
-        'collection'
-      ]
+      default: () =>
+        inSidebarOrder([
+          'language',
+          'type',
+          'country',
+          'partner',
+          'copyright',
+          'person',
+          'location',
+          'topic',
+          'collection'
+        ])
     }
   },
   data: (): IData =>
