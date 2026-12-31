@@ -106,6 +106,44 @@ export const AdditionRejected: Story = {
   }
 }
 
+const job = {
+  id: 7,
+  type: 'BCQ',
+  status: 'RUN',
+  extra: { collection: { id: collection.id, name: collection.title }, total: 1200 }
+}
+
+/** The background job reports how many items were new. */
+export const AdditionCompleted: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post('/api/collections/:id/items', () => HttpResponse.json({ job }, { status: 202 })),
+        http.get('/api/jobs', () =>
+          HttpResponse.json({
+            data: [{ ...job, status: 'DON', extra: { ...job.extra, added: 1147 } }],
+            total: 1
+          })
+        ),
+        ...meta.parameters.msw.handlers
+      ]
+    }
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /save articles to collection/i })
+    )
+    await userEvent.click(await canvas.findByText('Cholera in the press'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save to my collection' }))
+    const submitted = await canvas.findByText('Adding items to your collection…')
+    await waitFor(() => expect(submitted).toBeVisible())
+    const completed = await canvas.findByText(
+      '1,147 items added to your collection. 53 items were already in it.'
+    )
+    await waitFor(() => expect(completed).toBeVisible())
+  }
+}
+
 /** A new collection gets the name typed in the form. */
 export const NewCollection: Story = {
   play: async ({ canvas, userEvent }) => {

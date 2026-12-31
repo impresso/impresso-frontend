@@ -1,12 +1,16 @@
 import { defineStore } from 'pinia'
 import { jobs as jobsService } from '@/services'
 import Job from '@/models/Job'
+import { getAdditionNotification } from '@/logic/collectionAdditions'
+import { useNotificationsStore } from '@/stores/notifications'
 
 export interface State {
   items: Job[]
   totalItems: number
   isLoading: boolean
   stoppingIds: number[]
+  /** Additions to a collection started in this tab, whose outcome the user has not seen yet. */
+  pendingAdditionIds: number[]
 }
 
 /**
@@ -65,12 +69,37 @@ export const useJobsStore = defineStore('jobs', {
     items: [],
     totalItems: 0,
     isLoading: false,
-    stoppingIds: []
+    stoppingIds: [],
+    pendingAdditionIds: []
   }),
   getters: {
     isStopping: state => (id: number) => state.stoppingIds.includes(id)
   },
   actions: {
+    /**
+     * Follow an addition to a collection that the server has just accepted: tell the user
+     * that it is running, and its outcome when it ends.
+     * @param raw the job in the answer of the server
+     */
+    async trackAddition(raw: unknown) {
+      const job = buildJob(raw)
+      // a server that does not report the outcome does not send a job
+      if (job.id < 0 || !job.isAdditionType()) return
+      this.pendingAdditionIds = [...this.pendingAdditionIds, job.id]
+      this.notifyAddition(job)
+      // shows the job in the list of tasks, which polls the server while a job is running
+      await this.loadJobs()
+    },
+
+    notifyAddition(job: Job) {
+      if (!this.pendingAdditionIds.includes(job.id)) return
+      if (job.isTerminal()) {
+        this.pendingAdditionIds = this.pendingAdditionIds.filter(id => id !== job.id)
+      }
+      const { duration, ...notification } = getAdditionNotification(job)
+      useNotificationsStore().addNotification(notification, duration)
+    },
+
     /**
      * Apply a websocket/patch update to a job that is already in the list.
      * Never inserts a new card here - new jobs only enter via loadJobs, so
@@ -83,6 +112,8 @@ export const useJobsStore = defineStore('jobs', {
       const idx = this.items.findIndex(d => d.id === id)
       if (idx === -1) {
         // Unknown job: refresh from the server instead of inventing a card.
+        const job = buildJob(payload)
+        if (job.isTerminal()) this.notifyAddition(job)
         void this.loadJobs()
         return
       }
@@ -99,6 +130,7 @@ export const useJobsStore = defineStore('jobs', {
       this.items.splice(idx, 1, updated)
       if (updated.isTerminal()) {
         this.stoppingIds = this.stoppingIds.filter(sid => sid !== id)
+        this.notifyAddition(updated)
       }
     },
 
@@ -138,6 +170,7 @@ export const useJobsStore = defineStore('jobs', {
             return server
           })
           this.totalItems = total
+          this.items.filter(job => job.isTerminal()).forEach(job => this.notifyAddition(job))
           this.stoppingIds = this.stoppingIds.filter(sid =>
             this.items.some(item => item.id === sid && item.isRunning())
           )

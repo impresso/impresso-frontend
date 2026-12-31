@@ -45,8 +45,10 @@ import {
   collectionsItems as collectionsItemsService
 } from '@/services'
 import type Collection from '@/models/Collection'
+import { useJobsStore } from '@/stores/jobs'
 import { NewCollectionRequest } from '@/models/generated/app/requests'
 
+const jobsStore = useJobsStore()
 const isLoading = ref(true)
 const error = ref<FeathersError | null>(null)
 const emit = defineEmits<{
@@ -113,7 +115,7 @@ async function createQueryCollection({ name, description }) {
     return
   }
   try {
-    await collectionsItemsService.create(
+    const result = await collectionsItemsService.create(
       {
         namespace: 'search',
         filters: props.filters
@@ -123,6 +125,7 @@ async function createQueryCollection({ name, description }) {
       }
     )
     emit('success', collection)
+    void jobsStore.trackAddition(result?.job)
   } catch (err) {
     error.value = err
     console.error('Error initializing collection items:', err)

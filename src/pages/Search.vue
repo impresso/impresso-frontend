@@ -880,7 +880,7 @@ onBeforeUnmount(() => {
     "query_actions": "Save / Export",
     "query_add_to_collection": "Create Collection from Search Results",
     "query_add_to_collection_success_title": "Collection Created",
-    "query_add_to_collection_success_message": "The collection has been created and the items are being added.",
+    "query_add_to_collection_success_message": "The collection has been created.",
     "Collection_Name": "Collection Name",
     "Collection_Description": "Collection Description",
     "query_export": "Export result list as ...",
