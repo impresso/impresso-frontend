@@ -132,8 +132,7 @@ export interface FilterWithItemsInterface<I = Entity> extends FilterWithItems<I>
  * @deprecated New code should use either BucketWithItem, SearchFacetBucket or SearchFacetRangeBucket
  */
 export type TermOrRangeBucketWithItem<T = Entity> = (
-  | Omit<SearchFacetBucket, 'value' | 'item'>
-  | SearchFacetRangeBucket
+  Omit<SearchFacetBucket, 'value' | 'item'> | SearchFacetRangeBucket
 ) & {
   item?: T
   value?: string | number
@@ -187,6 +186,10 @@ export interface IImage {
   mediaSourceRef?: MediaSource
   date?: Date
   imageTypes?: {
+    [key: string]: string
+  }
+  /** The original category names in the data behind the labels in `imageTypes`. */
+  imageTypeValues?: {
     [key: string]: string
   }
   /** Embeddings in the format `<model>:<base64 vector>`, only included on request. */

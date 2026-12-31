@@ -182,6 +182,7 @@
             <ImageContentItem
               :image="searchResult"
               showImageTypes
+              :filters="availableFiltersWithItems"
               showLink
               showPreview
               :showContentItemAccess="false"
