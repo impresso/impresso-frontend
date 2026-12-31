@@ -45,6 +45,12 @@
               <span>{{ $t(`label_${routeName}`) }}</span>
             </RouterLink>
           </li>
+          <li class="mx-3"><hr class="dropdown-divider" /></li>
+          <li class="px-2">
+            <LinkToModal class="nav-link" :view="ViewRecentSearches" @click="triggerClickOutside()">
+              <span>{{ $t('label_recent_searches') }}</span>
+            </LinkToModal>
+          </li>
         </BDropdown>
         <BDropdown class="px-2 text-white">
           <template v-slot:button-content>
@@ -227,13 +233,20 @@ import { useUserStore } from '@/stores/user'
 import { useNotificationsStore } from '@/stores/notifications'
 import type { ErrorMessage } from '@/stores/notifications'
 import UserArea from './UserArea.vue'
-import { PlanLabels, ViewCorpusOverview, ViewPlans, ViewTermsOfUse } from '@/constants'
+import {
+  PlanLabels,
+  ViewCorpusOverview,
+  ViewPlans,
+  ViewRecentSearches,
+  ViewTermsOfUse
+} from '@/constants'
 import { RouterLink } from 'vue-router'
 import SwitchBetweenAppDatalab from 'impresso-ui-components/components/logos/SwitchBetweenAppDatalab.vue'
 import { Routes } from '@/router/routes'
 import type { RouteLocationRaw } from 'vue-router'
 import { useRoute } from 'vue-router'
 import InfoButton from './base/InfoButton.vue'
+import { triggerClickOutside } from '@/composables/useClickOutside'
 
 const route = useRoute()
 const jobsStore = useJobsStore()
@@ -643,6 +656,7 @@ watch(
     "label_search_text": "Search text",
     "label_searchImages": "Search images",
     "label_searchNgrams": "Search ngrams",
+    "label_recent_searches": "Recent searches",
     "label_faq": "Documentation",
     "label_documentation": "Web App Documentation",
     "label_terms-of-use": "Terms of Use"
