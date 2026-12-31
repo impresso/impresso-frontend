@@ -507,6 +507,7 @@ export const VisualContentFacet: Story = {
     searchIndex: 'images'
   },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText(/^image detection/i)).toBeVisible()
     await expect(canvas.getByText('Image')).toBeVisible()
     await expect(canvas.getByText('Possible non-image region')).toHaveAttribute(
       'title',
