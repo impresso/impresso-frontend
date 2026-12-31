@@ -76,12 +76,11 @@
           :content-item="contentItemOriginal"
           withIIIFViewer
         />
-        <IssueViewerText v-if="viewMode === RegionTranscriptMode" :article_id="contentItemId" />
 
         <IssueViewerBookmarker
           :article="contentItem"
           :visible="viewMode === FacsimileMode"
-          @click-full-text="changeViewMode(RegionTranscriptMode)"
+          @click-full-text="changeViewMode(IIIFViewerTranscriptMode)"
         />
         <ListOfTextReusePassages
           v-if="contentItem && viewMode === TextReuseMode"
@@ -161,14 +160,13 @@ import { includes } from '@/util/fn'
 
 // Viewer modes
 const FacsimileMode = '0'
-const RegionTranscriptMode = '1'
+// '1' was the former region transcript, links to it open the transcript below
 const IIIFViewerTranscriptMode = '2'
 const TextReuseMode = '3'
 const SimilarArticlesMode = '4'
 const ContentItemCardMode = '5'
 const AvailableViewModes = [
   FacsimileMode,
-  // RegionTranscriptMode,
   IIIFViewerTranscriptMode,
   TextReuseMode,
   SimilarArticlesMode,
@@ -209,9 +207,7 @@ const viewMode = computed(() => {
   }
   return IIIFViewerTranscriptMode
 })
-const isTranscriptMode = computed(() =>
-  [IIIFViewerTranscriptMode, RegionTranscriptMode].includes(viewMode.value)
-)
+const isTranscriptMode = computed(() => viewMode.value === IIIFViewerTranscriptMode)
 
 const contentItemId = computed(() => {
   const id =
@@ -540,7 +536,6 @@ watch(
   "en": {
     "viewModes": {
       "0": "Facsimile",
-      "1": "Region Transcript",
       "2": "Content item transcript",
       "3": "Text Reuse",
       "4": "Similar Articles",

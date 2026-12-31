@@ -406,17 +406,9 @@ export default {
             this.entity.countItems
           ),
           name: 'content-items'
-        },
-        {
-          label: this.$t(
-            'tabs.mentions',
-            {
-              count: this.$n(this.entity.countMentions)
-            },
-            this.entity.countMentions
-          ),
-          name: 'mentions'
         }
+        // The 'mentions' tab is hidden: the middle layer no longer has the `mentions` service.
+        // Old links with `tab=mentions` open the overview.
       ]
     },
     preferredImage() {
