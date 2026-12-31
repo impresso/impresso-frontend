@@ -52,6 +52,8 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const description = () => screen.getByTestId('options-description')
+
 /** The button opens the filter window with all options. */
 export const Default: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -60,6 +62,43 @@ export const Default: Story = {
       expect(screen.getAllByTestId('facet-explorer-list-item-checkbox')).toHaveLength(4)
     )
     await expect(screen.getByTestId('search-field')).toHaveValue('')
+    await expect(description()).toHaveTextContent(/^4 options available$/)
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Search within 4 options')).toBeVisible()
+    )
+  }
+}
+
+/** The text above the list describes the listed options, not the text being typed. */
+export const SearchedOptions: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByTestId('add-filter-button'))
+    await waitFor(() => expect(description()).toHaveTextContent('4 options available'))
+    await userEvent.type(screen.getByTestId('search-field'), 'express')
+    await expect(description()).toHaveTextContent('4 options available')
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(description()).toHaveTextContent("2 options matching 'express'"))
+  }
+}
+
+/** One option matches the typed text. */
+export const OneMatch: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByTestId('add-filter-button'))
+    await waitFor(() => expect(description()).toHaveTextContent('4 options available'))
+    await userEvent.type(screen.getByTestId('search-field'), 'gazette{Enter}')
+    await waitFor(() => expect(description()).toHaveTextContent("1 option matching 'gazette'"))
+  }
+}
+
+/** No option matches the typed text. */
+export const NoResults: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByTestId('add-filter-button'))
+    await waitFor(() => expect(description()).toHaveTextContent('4 options available'))
+    await userEvent.type(screen.getByTestId('search-field'), 'qqqxyz{Enter}')
+    await waitFor(() => expect(description()).toHaveTextContent("No results for 'qqqxyz'"))
+    await expect(screen.queryAllByTestId('facet-explorer-list-item-checkbox')).toHaveLength(0)
   }
 }
 
