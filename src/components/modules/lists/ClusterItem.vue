@@ -86,7 +86,7 @@ export default {
           id: this.item.textSampleArticle.id.split('-')[0]
         },
         date: this.item.textSampleDate,
-        pageNumbers: [1],
+        pageNumbers: this.item.textSamplePageNumbers ?? [],
         issue: {
           id: this.item.textSampleArticle.id.split('-i')[0]
         },

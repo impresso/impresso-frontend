@@ -25,6 +25,8 @@ export default class TextReuseCluster implements IEntity {
   textSampleContent: string
   textSampleExcerpt: string
   textSampleDate: string
+  /** Pages of the sample passage, empty if they are not known. */
+  textSamplePageNumbers: number[]
   timeDifferenceDay: number
   maxDate: Date
   minDate: Date
@@ -39,6 +41,7 @@ export default class TextReuseCluster implements IEntity {
     textSampleContent = '',
     textSampleExcerpt = '',
     textSampleDate = '',
+    textSamplePageNumbers = [],
     timeDifferenceDay = 0,
     maxDate = new Date(),
     minDate = new Date(),
@@ -56,6 +59,7 @@ export default class TextReuseCluster implements IEntity {
     this.textSampleContent = String(textSampleContent)
     this.textSampleExcerpt = String(textSampleExcerpt)
     this.textSampleDate = String(textSampleDate)
+    this.textSamplePageNumbers = textSamplePageNumbers
     this.maxDate = maxDate
     this.minDate = minDate
     // recalculate timedifferencedya using dates
@@ -103,6 +107,7 @@ export default class TextReuseCluster implements IEntity {
         item.content.length > 200 ? `${item.content.substring(0, 200)}...` : item.content,
       textSampleArticle: item.article,
       textSampleDate: item.date,
+      textSamplePageNumbers: item.pageNumbers,
       timeDifferenceDay: item.textReuseCluster.timeDifferenceDay,
       maxDate,
       minDate,

@@ -76,6 +76,16 @@ export const UnknownMediaSource: Story = {
   }
 }
 
+/** The page is not known: it is left out of the label and of the link. */
+export const UnknownPage: Story = {
+  args: { item: { ...passage, pageNumbers: [] } },
+  play: async ({ canvas, canvasElement }) => {
+    const title = canvas.getByRole('link', { name: /Bundesbeschluss/ })
+    await expect(title.getAttribute('href')).not.toContain('p=')
+    await expect(canvasElement).not.toHaveTextContent('no pages')
+  }
+}
+
 /** Passage comparison shows the label on a dark background. */
 export const OnDarkBackground: Story = {
   args: { item: passage },

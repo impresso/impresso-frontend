@@ -49,6 +49,7 @@ describe('TextReusePassageItemLabel', () => {
       global
     })
     expect(wrapper.find('h3 a').attributes('href')).toMatch(/\/viewer\?contentItemId=i0012$/)
+    expect(wrapper.text()).not.toContain('–')
   })
 
   it('links the name sent with the passage without loading the media source', () => {
