@@ -25,8 +25,10 @@
       type="newspaper"
     />
     <span class="small ml-2">
-      {{ $d(new Date(item.date), 'short') }} &ndash;
-      {{ $t('pp', { pages: item.pageNumbers.join(',') }, item.pageNumbers.length) }}
+      {{ $d(new Date(item.date), 'short') }}
+      <template v-if="item.pageNumbers.length">
+        &ndash; {{ $t('pp', { pages: item.pageNumbers.join(',') }, item.pageNumbers.length) }}
+      </template>
     </span>
   </div>
 </template>

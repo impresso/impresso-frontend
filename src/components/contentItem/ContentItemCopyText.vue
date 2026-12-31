@@ -27,6 +27,7 @@
         <ContentItemCitation
           v-if="isModalVisible"
           class="small"
+          show-access-date
           :content-item="contentItem"
           @citation-generated="handleCitationGenerated"
         />

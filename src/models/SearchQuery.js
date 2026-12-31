@@ -1,6 +1,6 @@
 import { protobuf } from 'impresso-jscommons'
 import FilterFactory from '@/models/FilterFactory'
-import { toCanonicalFilter } from '@/logic/filters'
+import { deserializeFilters, toCanonicalFilter } from '@/logic/filters'
 import { v4 } from 'uuid'
 
 /**
@@ -38,7 +38,7 @@ export default class SearchQuery {
   }
 
   static deserialize(pq = '') {
-    return new SearchQuery(protobuf.searchQuery.deserialize(pq))
+    return new SearchQuery({ filters: deserializeFilters(pq) })
   }
 
   static serialize(

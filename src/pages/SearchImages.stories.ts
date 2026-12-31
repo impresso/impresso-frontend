@@ -4,6 +4,7 @@ import { getCurrentInstance } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import SearchImages from '@/pages/SearchImages.vue'
+import { useUserStore } from '@/stores/user'
 import { expect, waitFor } from 'storybook/test'
 import { MockImages } from '.storybook/mockData/images'
 
@@ -223,5 +224,45 @@ export const SimilarToWithoutEmbedding: Story = {
     await userEvent.click(await canvas.findByRole('button', { name: /DINOv2/ }))
     await userEvent.click(await canvas.findByRole('menuitem', { name: /OpenCLIP/ }))
     await expect(await canvas.findByText(/No similar images found/)).toBeVisible()
+  }
+}
+
+const describedRoute = '/search/images?description=a crowd in front of a train station'
+
+type UserData = ReturnType<typeof useUserStore>['userData']
+
+const withUser = (userData: UserData) => () => ({
+  setup() {
+    useUserStore().userData = userData
+  },
+  template: '<story />'
+})
+
+/** Images found with a description instead of words in their captions. */
+export const Described: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post('/api/tools/embedder/text', () =>
+          HttpResponse.json({ embedding: 'siglip2-768:AAAA' })
+        ),
+        findImagesHandler,
+        findSearchFacetsImagesHandler
+      ]
+    }
+  },
+  decorators: [withUser({ username: 'reader' } as unknown as UserData), withRoute(describedRoute)],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/images that best match/)).toBeVisible()
+    await expect(canvas.getByRole('button', { name: /SigLIP 2/ })).toBeVisible()
+  }
+}
+
+/** A shared link with a description, opened without logging in. */
+export const DescribedLoggedOut: Story = {
+  decorators: [withUser(false), withRoute(describedRoute)],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Log in to see the images/)).toBeVisible()
+    await expect(canvas.queryByText(/no images found/i)).toBeNull()
   }
 }

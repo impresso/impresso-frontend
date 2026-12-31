@@ -30,3 +30,25 @@ export const buildSimilarImagesFilter = (
   // The optional suffix is the number of nearest neighbours to retrieve.
   return FilterFactory.create({ type: 'embedding', q: `${embedding}:${limit}` })
 }
+
+/** Models that compare images with a text. DINOv2 only knows images. */
+export const ImageDescriptionModels = [
+  'siglip2-768',
+  'openclip-768'
+] as const satisfies ImageSimilarityModel[]
+export type ImageDescriptionModel = (typeof ImageDescriptionModels)[number]
+
+/**
+ * SigLIP 2 also understands German and French descriptions. OpenCLIP often finds images
+ * that contain the words of the description instead.
+ */
+export const DefaultImageDescriptionModel: ImageDescriptionModel = 'siglip2-768'
+
+export const toImageDescriptionModel = (value: unknown): ImageDescriptionModel =>
+  ImageDescriptionModels.find(model => model === value) ?? DefaultImageDescriptionModel
+
+/**
+ * Number of nearest neighbours to retrieve for a description. The API applies it to each
+ * of the two parts of the image index, so that 50 returns the 100 best matches.
+ */
+export const ImageDescriptionLimit = 50

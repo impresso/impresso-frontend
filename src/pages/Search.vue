@@ -345,7 +345,7 @@ import FilterFactory from '@/models/FilterFactory'
 import { buildEmptyFacets, SearchDynamicFacetTypes, SearchDecimalFacetTypes } from '@/logic/facets'
 import { buildExportDescription } from '@/logic/exportDescription'
 import { buildExportSignature, isDuplicateExport } from '@/logic/exportGuard'
-import { SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
+import { appendFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
 import {
   contentItems as contentItemsService,
@@ -617,7 +617,7 @@ function handleFiltersChanged(newFilters: Filter[]) {
 }
 
 function onSuggestion(filter: Filter | Filter[]) {
-  handleFiltersChanged(filters.value.concat(filter))
+  handleFiltersChanged(appendFilters(filters.value, filter))
 }
 
 function handleSemanticSearch({ text, embedding }: { text: string; embedding: string }) {

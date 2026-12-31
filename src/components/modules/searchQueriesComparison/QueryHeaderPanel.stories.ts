@@ -61,6 +61,7 @@ type Story = StoryObj<typeof meta>
 export const ResultsInCommon: Story = {
   args: { total: 42 },
   play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText(/Three separate lists/)).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'About results in common' }))
     const link = await screen.findByRole('link', { name: /more info/i })
     await expect(screen.getByRole('tooltip')).toHaveTextContent('match both queries')
@@ -73,7 +74,18 @@ export const ResultsInCommon: Story = {
 
 export const NoOverlap: Story = {
   args: { total: 0, mode: 'compare' },
-  play: ResultsInCommon.play
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'About results in common' }))
+    await screen.findByRole('link', { name: /more info/i })
+    await expect(screen.getByRole('tooltip')).toHaveTextContent('match both queries')
+  }
+}
+
+export const CompareView: Story = {
+  args: { total: 42, mode: 'compare' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/One chart for each category/)).toBeVisible()
+  }
 }
 
 export const Overview: Story = {

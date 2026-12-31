@@ -23,38 +23,23 @@
         </b-button>
         <div class="small mt-2">
           <span v-if="isLoading">{{ $t('actions.loading') }}</span>
-          <span
-            v-else-if="searchQueryModel.length === 0"
-            v-html="
-              $t(
-                `description.${searchingEnabled ? 'search' : 'facets'}`,
-                {
-                  searchQuery: searchQueryModel,
-                  count: $n(totalResults)
-                },
-                totalResults
-              )
-            "
-          />
-          <span
-            v-else
-            v-html="
-              $t(
-                `description.${searchingEnabled ? 'search' : 'facets'}`,
-                {
-                  searchQuery: searchQueryModel,
-
-                  count: $n(totalResults)
-                },
-                totalResults
-              )
-            "
-          ></span>
+          <span v-else data-testid="options-description">{{
+            $t(
+              `description.${searchedQuery ? 'matching' : 'available'}`,
+              { searchQuery: searchedQuery, count: $n(totalResults) },
+              totalResults
+            )
+          }}</span>
         </div>
         <form v-if="searchingEnabled" @submit.prevent="search" class="mt-2">
           <div class="input-group">
             <b-form-input
-              :placeholder="$t('searchField.placeholder', totalResults)"
+              :placeholder="
+                // After a search the total only counts the matches, but the field searches all options.
+                searchedQuery || isLoading
+                  ? $t('searchField.search')
+                  : $t('searchField.searchWithin', { count: $n(totalResults) }, totalResults)
+              "
               v-model.trim="searchQueryModel"
               autofocus
               data-testid="search-field"
@@ -358,6 +343,7 @@ async function search(): Promise<void> {
 
   buckets.value = []
   isLoading.value = true
+  searchedQuery.value = props.searchingEnabled ? searchQueryModel.value : ''
 
   if (props.searchingEnabled) {
     await searchWithService(searchParameters.value).then(result => {
@@ -418,6 +404,8 @@ const filter = computed({
 })
 
 const searchQueryModel = ref<string>(props.initialQ || '')
+// The text the listed options match, which can differ from the text being typed.
+const searchedQuery = ref('')
 
 // --- Lifecycle & Watchers ---
 onMounted(() => {
@@ -486,12 +474,12 @@ watch(
   "en": {
     "explore": "Refine your search with additional filters",
     "description": {
-      "search": "It looks like there are <b>no available options</b> matching '{searchQuery}' | ... Just <b>one</b> option matching '{searchQuery}' | Select among <b>{count}</b> options matching '{searchQuery}'",
-      "facets": "It looks like there are <b>no available options</b> using current search  | ... Just <b>one</b> option to refine your search | Select among <b>{count}</b> options to refine your search "
+      "available": "No options available | {count} option available | {count} options available",
+      "matching": "No results for '{searchQuery}' | {count} option matching '{searchQuery}' | {count} options matching '{searchQuery}'"
     },
     "searchField": {
-      "placeholder": "...|There is only one choice...|Search one of {n} available choices",
-      "notAvailable": "...|There is only one choice:|Pick one of the <span class='number'>{n}</span> available choiches:"
+      "search": "Search options",
+      "searchWithin": "Search options | Search within {count} option | Search within {count} options"
     },
     "labels": {
       "daterange": "by date",
