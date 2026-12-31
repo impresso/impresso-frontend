@@ -52,7 +52,7 @@
               class="btn btn-outline-primary btn-sm"
               :to="searchPageLink"
             >
-              {{ $t('label.seeArticles') }}
+              {{ $t('actions.searchMore') }}
             </router-link>
           </b-navbar-nav>
         </b-navbar>
@@ -589,11 +589,10 @@ function handleSuggestedTermSelected(term: string) {
         "unigramTitle": "Yearly unigram mentions (per million)",
         "unigramDescription": " "
       },
-      "seeArticles": "See articles",
       "noUnigram": "... look for a specific <em>unigram</em> in",
       "withTrends": "{trends} in",
       "availableFacets": "Available filters for ngram analysis",
-      "addSimilar": "add similar"
+      "addSimilar": "add similar words"
     },
     "loading": "Loading ...",
     "tooltipValueUnit": "per 1 million",

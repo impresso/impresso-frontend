@@ -1,14 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
-import { expect } from 'storybook/test'
+import { expect, screen, waitFor } from 'storybook/test'
 import { vueRouter } from 'storybook-vue3-router'
 import CollectionDetailPage from './CollectionDetailPage.vue'
 import { deserializeFilters } from '@/logic/filters'
+import { useUserStore } from '@/stores/user'
 
 const collectionId = 'user-collection-123'
 
 const meta = {
   component: CollectionDetailPage,
+  // The app sets the years of the corpus when it starts.
+  beforeEach: () => {
+    Object.assign(window, { impressoDocumentsYearSpan: { firstYear: 1732, lastYear: 2022 } })
+  },
   decorators: [
     vueRouter(
       [
@@ -37,6 +42,12 @@ const meta = {
         ),
         http.get('/api/content-items', () =>
           HttpResponse.json({ data: [], pagination: { total: 0, offset: 0, limit: 10 } })
+        ),
+        http.get('/api/search-facets/search', () =>
+          HttpResponse.json({ data: [], pagination: { total: 0, offset: 0, limit: 10 } })
+        ),
+        http.get('/api/datalab-support/impresso-py-function', () =>
+          HttpResponse.json({ functionCall: '' })
         )
       ]
     }
@@ -49,10 +60,37 @@ type Story = StoryObj<typeof meta>
 export const EmptyCollection: Story = {
   play: async ({ canvas }) => {
     const link = await canvas.findByRole('link', { name: /open in search page/i })
-    const url = new URL(link.getAttribute('href')!, window.location.origin)
+    // the router of the story uses hash links
+    const url = new URL(link.getAttribute('href')!.replace(/^#/, ''), window.location.origin)
     await expect(url.pathname).toBe('/search')
     await expect(deserializeFilters(url.searchParams.get('sq'))).toMatchObject([
       { type: 'collection', q: collectionId }
     ])
+  }
+}
+
+/** The owner can change or delete the collection, and has to confirm the deletion. */
+export const EditCollection: Story = {
+  decorators: [
+    () => ({
+      setup() {
+        useUserStore().userData = {
+          username: 'ada',
+          uid: 'user-collection',
+          groups: []
+        } as unknown as ReturnType<typeof useUserStore>['userData']
+      },
+      template: '<story />'
+    })
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Edit collection' }))
+    await expect(
+      await canvas.findByRole('button', { name: 'Update Collection Description' })
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Collection' }))
+    const question = "Are you sure you want to delete collection 'My collection'?"
+    // the dialog fades in
+    await waitFor(() => expect(screen.getByText(question)).toBeVisible())
   }
 }
