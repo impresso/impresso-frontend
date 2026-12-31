@@ -27,9 +27,9 @@
           as-label
           class="d-inline"
         ></DataProviderLabel>
-        <template v-if="item.accessRight">
+        <template v-if="item.copyright">
           {{ ' ' }}
-          &mdash; <RightsLabel :copyright="item.accessRight" />
+          &mdash; <RightsLabel :copyright="item.copyright" />
         </template>
       </div>
     </div>

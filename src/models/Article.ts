@@ -322,7 +322,8 @@ export default class Article extends ArticleBase implements ArticleInterface {
     contentLineBreaks = [],
     regionBreaks = [],
     mentions = [],
-    content = ''
+    content = '',
+    copyright
   }: ArticleConstructorParams = {}) {
     super({
       id,
@@ -344,7 +345,8 @@ export default class Article extends ArticleBase implements ArticleInterface {
       regionBreaks,
       mentions,
       content,
-      dataProvider
+      dataProvider,
+      copyright
     })
     // missing data from ArticleBase
     this.country = String(country)

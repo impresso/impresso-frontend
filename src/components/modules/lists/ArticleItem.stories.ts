@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { vueRouter } from 'storybook-vue3-router'
 import ArticleItem from './ArticleItem.vue'
 import { ArticleInterface } from '@/models/Article'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import Newspaper from '@/models/Newspaper'
 import Issue from '@/models/Issue'
 import Page from '@/models/Page'
@@ -58,7 +58,8 @@ const mockArticle = {
   }),
   mediaSource: { name: 'GDL', type: 'newspaper', id: 'gdl' },
   dataProvider: 'SBC',
-  accessRight: 'pdm',
+  accessRight: 'pbl',
+  copyright: 'pbl',
   locations: [
     new Entity({ id: 'loc1', name: 'Geneva', countItems: 5 }),
     new Entity({ id: 'loc2', name: 'Lausanne', countItems: 3 }),
@@ -129,6 +130,29 @@ export const WithMeta: Story = {
   args: {
     ...Default.args,
     showMeta: true
+  }
+}
+
+/** The label shows the copyright status, not whether access is private or public. */
+export const InCopyrightPrivateAccess: Story = {
+  args: {
+    item: { ...mockArticle, accessRight: 'prt', copyright: 'in_cpy' } as ArticleInterface,
+    showMeta: true
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId('article-access-rights')).toHaveTextContent(
+      'Rights in copyright'
+    )
+  }
+}
+
+export const WithoutCopyrightStatus: Story = {
+  args: {
+    item: { ...mockArticle, copyright: undefined } as ArticleInterface,
+    showMeta: true
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId('article-access-rights')).not.toHaveTextContent('Rights')
   }
 }
 
