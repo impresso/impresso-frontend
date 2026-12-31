@@ -488,7 +488,7 @@ export default {
         }
       },
       sourceType: {
-        title: 'Media Type | Media Type | Media Types',
+        title: 'Media type | Media type | Media types',
         filterTitle: 'media type',
         filtered: 'Results are filtered when:',
         selected: 'Filter results if their media type is <b>one of {count} selected</b>',
@@ -500,7 +500,7 @@ export default {
         }
       },
       sourceMedium: {
-        title: 'Source Medium | Source Medium | Source Mediums',
+        title: 'Source medium | Source medium | Source mediums',
         filterTitle: 'source medium',
         filtered: 'Results are filtered when:',
         selected: 'Filter results if their source medium is <b>one of {count} selected</b>',
@@ -515,14 +515,14 @@ export default {
         title: 'Collection | Collection | Collections',
         filterTitle: 'collection',
         filtered: 'Results are filtered when:',
-        selected: 'Filter results if <b>one of {count} selected</b> collection applies',
+        selected: 'Filter results if <b>one of {count} selected</b> collections applies',
         description: 'Check one or more collection to filter results',
 
         empty: "... you haven't saved any result item in your collection",
         item: 'Collection'
       },
       contentLength: {
-        title: 'Transcript Length | Transcript Length | Transcript Lengths',
+        title: 'Transcript length | Transcript length | Transcript lengths',
         filterTitle: 'transcript length',
         filtered: 'Results are filtered when:',
         selected: 'Filter results if they are within the range',
@@ -533,7 +533,7 @@ export default {
 
       copyright: {
         title: 'Copyright',
-        filterTitle: 'Copyright Status',
+        filterTitle: 'copyright status',
         filtered: 'Results are filtered.',
         empty: '...',
         context: {
@@ -542,7 +542,7 @@ export default {
         }
       },
       country: {
-        title: 'Country | Country | Countries',
+        title: 'Country of publication | Country of publication | Countries of publication',
         filterTitle: 'country of publication',
         filtered: 'results are filtered when:',
         selected:
@@ -552,7 +552,7 @@ export default {
         item: 'Country of publication'
       },
       nag: {
-        title: 'News Agency | News Agency | News Agencies',
+        title: 'News agency | News agency | News agencies',
         filterTitle: 'news agency',
         filtered: 'results are filtered when:',
         selected: 'filter results if <b>one of {count} selected</b> news agencies applies',
@@ -561,7 +561,7 @@ export default {
         item: 'News agency'
       },
       newsagency: {
-        title: 'News Agency | News Agency | News Agencies',
+        title: 'News agency | News agency | News agencies',
         filterTitle: 'news agency',
         moreLikeThis: 'More news agencies',
         filtered: 'results are filtered when:',
@@ -571,7 +571,7 @@ export default {
         item: 'News agency'
       },
       radiostation: {
-        title: 'Radio Station | Radio Station | Radio Stations',
+        title: 'Radio station | Radio station | Radio stations',
         filterTitle: 'radio station',
         moreLikeThis: 'More radio stations',
         filtered: 'results are filtered when:',
@@ -629,7 +629,7 @@ export default {
         filterTitle: 'language',
         filtered: 'results are filtered when:',
         selected: 'filter results if they are written in <b>one of {count} selected</b> languages',
-        description: 'check one or more language to filter results',
+        description: 'check one or more languages to filter results',
         empty: '(no results)'
       },
 
@@ -637,7 +637,7 @@ export default {
         title: 'Location | Location | Locations',
         filterTitle: 'location',
         filtered: 'results are filtered when:',
-        selected: 'filter results if <b>one of {count} selected</b> locations are mentioned',
+        selected: 'filter results if <b>one of {count} selected</b> locations is mentioned',
         description: 'check one or more locations to filter results',
         empty: 'There is no location available'
       },
@@ -659,7 +659,7 @@ export default {
         empty: '(no results)'
       },
       mediaSource: {
-        title: 'Media Source | Media Source | Media Sources',
+        title: 'Media source | Media source | Media sources',
         filterTitle: 'media source',
         filtered: 'results are filtered when:',
         selected: 'filter results if they appear in <b>one of {count} selected</b> media sources',
@@ -671,12 +671,12 @@ export default {
         }
       },
       partner: {
-        title: 'Data Provider | Data Provider | Data Providers',
+        title: 'Data provider | Data provider | Data providers',
         filterTitle: 'provider',
         filtered: 'results are filtered when:',
         selected:
           'filter results if they are published in <b>one of {count} selected</b> providers',
-        description: 'check one or more data provider to filter results',
+        description: 'check one or more data providers to filter results',
         empty: '(no results)'
       },
       person: {
@@ -684,7 +684,7 @@ export default {
         filterTitle: 'person',
         filterBy: 'filter by person mentioned (experimental)',
         filtered: 'results are filtered when:',
-        selected: 'filter results if <b>one of {count} selected</b> people are mentioned',
+        selected: 'filter results if <b>one of {count} selected</b> persons is mentioned',
         description: 'check one or more persons to filter results',
         empty: 'No person has been recognized in results'
       },
@@ -714,10 +714,10 @@ export default {
       textReuseCluster: {
         filterBy: 'filter by text reuse cluster',
         item: 'Text reuse cluster id',
-        title: 'Text reuse clusters',
-        description: 'check one or more text reuse cluster to filter results',
-        selected: 'filter results if <b>one of {count} selected</b> text reuse cluster applies',
-        filterTitle: 'text reuse clusters',
+        title: 'Text reuse cluster | Text reuse cluster | Text reuse clusters',
+        description: 'check one or more text reuse clusters to filter results',
+        selected: 'filter results if <b>one of {count} selected</b> text reuse clusters applies',
+        filterTitle: 'text reuse cluster',
         filtered: 'results are filtered when:',
         empty: '(no results)',
         context: {
@@ -729,7 +729,7 @@ export default {
         title: 'title'
       },
       type: {
-        title: 'Item type | Item types | Item types',
+        title: 'Item type | Item type | Item types',
         optionsTitle: 'Article content type',
         filterTitle: 'item type',
         filtered: 'results are filtered when:',
@@ -746,7 +746,7 @@ export default {
         filterBy: 'filter by topic',
         filterTitle: 'topic',
         filtered: 'results are filtered when:',
-        selected: 'filter results if <b>one of {count} selected</b> topic applies',
+        selected: 'filter results if <b>one of {count} selected</b> topics applies',
         description: 'check one or more topics to filter results',
         empty: 'There is no topic available'
       },
@@ -761,7 +761,7 @@ export default {
         }
       },
       imageVisualContent: {
-        title: 'Visual Content | Visual Content | Visual Contents',
+        title: 'Visual content | Visual content | Visual contents',
         filterTitle: 'visual content',
         filtered: 'results are filtered when:',
         selected: 'filter results if <b>one of {count} selected</b> visual contents applies',
@@ -785,7 +785,7 @@ export default {
         }
       },
       imageCommunicationGoal: {
-        title: 'Communication Goal | Communication Goal | Communication Goals',
+        title: 'Communication goal | Communication goal | Communication goals',
         filterTitle: 'communication goal',
         filtered: 'results are filtered when:',
         selected: 'filter results if <b>one of {count} selected</b> communication goals applies',
@@ -797,7 +797,7 @@ export default {
         }
       },
       imageContentType: {
-        title: 'Content Type | Content Type | Content Types',
+        title: 'Content type | Content type | Content types',
         filterTitle: 'content type',
         filtered: 'results are filtered when:',
         selected: 'filter results if <b>one of {count} selected</b> content types applies',
