@@ -451,8 +451,9 @@ export default {
           if (err.code === 400) {
             console.warn('[TextReuseExplorer] handleAddToCollectionClick', err.data)
             this.addNotification({
-              title: 'Error',
-              message: 'You cannot add to this collection',
+              title: this.$t('collectionNotChanged'),
+              // the API explains why it rejects the addition, for example the collection limit
+              message: err.message,
               type: 'error'
             })
             return
@@ -586,7 +587,8 @@ export default {
       "textReuseClusters": "List of Text Reuse Clusters"
     },
     "confirmAddToCollectionFromFilters": "Add all filtered articles to a collection",
-    "saveToTheCollection": "Save to my collection"
+    "saveToTheCollection": "Save to my collection",
+    "collectionNotChanged": "The collection was not changed"
   }
 }
 </i18n>
