@@ -478,7 +478,7 @@ onMounted(() => {
                   :normalize-locally="normalize"
                   :with-power-scale="withPowerScale"
                 />
-                <b-dropdown size="sm" variant="outline-secondary" right containsForm initialIsOpen>
+                <b-dropdown size="sm" variant="outline-secondary" right containsForm>
                   <template #button-content> {{ $t('visualisationSettings') }}</template>
                   <section class="py-2">
                     <div
