@@ -25,13 +25,14 @@
             @submit="handleSubmitSearchTerm"
           />
         </div>
-        <div class="d-flex justify-content-between align-items-center px-3 pb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 pb-3">
           <h5 class="m-0 font-size-inherit">
             <slot name="count" :total="total || 0" :isLoading="isLoading">
               <span v-html="$t('numbers.itemsGeneric', { n: $n(total || 0) }, total || 0)"></span>
             </slot>
           </h5>
           <div v-if="orderByOptions.length" class="d-flex align-items-center gap-2">
+            <span class="small-caps">{{ $t('sortBy') }}</span>
             <BDropdown size="sm" variant="outline-primary" right>
               <template #button-content>
                 {{ currentOrderByLabel }}
@@ -41,7 +42,7 @@
                 :key="option.value"
                 @click="orderBy = option.value"
               >
-                {{ option.label }}
+                {{ option.text }}
               </BDropdownItem>
             </BDropdown>
           </div>
@@ -63,11 +64,7 @@ import type {
   ListOfFindResponseItemsProps
 } from './ListOfFindResponseItems.vue'
 import BSearchInputForm from './legacy/bootstrap/BSearchInputForm.vue'
-
-export interface ListOfFindResponseItemsSidebarOrderByOption {
-  label: string
-  value: string
-}
+import type { OrderByOption } from '@/logic/orderBy'
 
 export interface ListOfFindResponseItemsSidebarProps {
   /** The service to list, any Feathers service whose `find` accepts a `term`. */
@@ -83,7 +80,7 @@ export interface ListOfFindResponseItemsSidebarProps {
    * Sort options of the dropdown, as `order_by` values. Without them there is no
    * dropdown, for a service that sorts its results itself.
    */
-  orderByOptions?: ListOfFindResponseItemsSidebarOrderByOption[]
+  orderByOptions?: OrderByOption[]
   /** Items per page. */
   limit?: number
   collapsible?: boolean
@@ -114,7 +111,7 @@ const handleSubmitSearchTerm = (term: string) => {
 const currentOrderBy = computed(() => orderBy.value || props.orderByOptions[0]?.value)
 
 const currentOrderByLabel = computed(
-  () => props.orderByOptions.find(({ value }) => value === currentOrderBy.value)?.label
+  () => props.orderByOptions.find(({ value }) => value === currentOrderBy.value)?.text
 )
 
 const listParams = computed(() => ({

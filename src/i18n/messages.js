@@ -820,43 +820,28 @@ export default {
         browseList: 'browse {n} entities'
       }
     },
+    // Texts of the order menus, see `logic/orderBy.ts`. The keys are `order_by` values.
     sort: {
-      name: {
-        asc: 'order by name, A-Z',
-        desc: 'order by name, Z-A'
-      },
-      publicationDate: {
-        asc: 'order by publication date, oldest',
-        desc: 'order by publication date, most recent first'
-      },
-      relevanceArticles: {
-        asc: 'order by relevance in articles, lowest first',
-        desc: 'order by relevance in articles, highest first'
-      },
-      countArticles: {
-        asc: 'order by n. of articles, lowest first',
-        desc: 'order by n. of articles, highest first'
-      },
-      countMentions: {
-        asc: 'order by n. of mentions, lowest first',
-        desc: 'order by n. of mentions, highest first'
-      },
-      idMentions: {
-        asc: 'order by publication date, oldest first',
-        desc: 'order by publication date, most recent first'
-      },
-      relevance: {
-        desc: 'relevance'
-      },
-      ocrQuality: {
-        desc: 'OCR quality'
-      },
-      date: {
-        asc: 'publication date, oldest first',
-        desc: 'publication date, most recent first'
-      }
+      name: { label: 'Name', asc: 'A–Z', desc: 'Z–A' },
+      date: { label: 'Publication date', asc: 'oldest first', desc: 'newest first' },
+      creationDate: { label: 'Creation date', asc: 'oldest first', desc: 'newest first' },
+      dateLastModified: { label: 'Last modified', asc: 'oldest first', desc: 'newest first' },
+      firstIssue: { label: 'First issue', asc: 'oldest first', desc: 'newest first' },
+      lastIssue: { label: 'Last issue', asc: 'oldest first', desc: 'newest first' },
+      relevance: { label: 'Relevance', asc: 'lowest first', desc: 'highest first' },
+      ocrQuality: { label: 'OCR quality', asc: 'lowest first', desc: 'highest first' },
+      count: { label: 'Number of articles', asc: 'fewest first', desc: 'most first' },
+      'count-mentions': { label: 'Number of mentions', asc: 'fewest first', desc: 'most first' },
+      'passages-count': { label: 'Number of passages', asc: 'fewest first', desc: 'most first' },
+      clusterSize: { label: 'Cluster size', asc: 'smallest first', desc: 'largest first' },
+      size: { label: 'Passage length', asc: 'shortest first', desc: 'longest first' },
+      timeDifferenceDay: { label: 'Time difference', asc: 'shortest first', desc: 'longest first' },
+      lexicalOverlap: { label: 'Lexical overlap', asc: 'lowest first', desc: 'highest first' },
+      mean: { label: 'Mean', asc: 'lowest first', desc: 'highest first' },
+      max: { label: 'Maximum', asc: 'lowest first', desc: 'highest first' }
     },
-    sortBy: 'order by',
+    sortBy: 'Order by',
+    sortDefault: 'Default',
     collectionVisibility: {
       label: 'visibility',
       public: 'public',

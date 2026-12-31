@@ -31,7 +31,7 @@
         <span class="small text-muted">{{ $t('sortBy') }}</span>
         <i-dropdown
           :model-value="orderBy"
-          :options="RequestsOrderByOptions.map(value => ({ value, text: $t(`orderBy.${value}`) }))"
+          :options="toOrderByOptions($t, RequestsOrderByOptions)"
           size="sm"
           variant="outline-primary"
           @update:model-value="value => emit('update:orderBy', value as RequestsOrderBy)"
@@ -79,6 +79,7 @@ import BSearchInputForm from '@/components/legacy/bootstrap/BSearchInputForm.vue
 import BDropdown from '@/components/legacy/bootstrap/BDropdown.vue'
 import { RequestsOrderByOptions, type RequestsOrderBy } from '@/composables/useRequestsQuery'
 import type { RequestsExportFormat } from '@/composables/useRequestsExport'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 
 export interface RequestsToolbarProps {
   term: string
@@ -120,11 +121,6 @@ watch(
     "searchPlaceholder": "Search by requester name",
     "searchButtonLabel": "Search requests",
     "reset": "Reset filters",
-    "sortBy": "Sort by",
-    "orderBy": {
-      "-dateLastModified": "Recently modified first",
-      "dateLastModified": "Oldest modified first"
-    },
     "export": {
       "label": "Export logs",
       "inProgress": "Exporting...",

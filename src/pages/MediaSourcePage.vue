@@ -6,7 +6,7 @@
       :searchPlaceholder="$t('label_filter_media_sources')"
       :searchButtonLabel="$t('actions.search')"
       :listIsEmptyMessage="$t('no_media_sources')"
-      :orderByOptions="OrderByOptions.map(value => ({ value, label: $t(`sort_${value}`) }))"
+      :orderByOptions="toOrderByOptions($t, OrderByOptions)"
     >
       <template #count="{ total }">
         <span v-html="$t('numbers.mediaSources', { n: $n(total) }, total)"></span>
@@ -108,6 +108,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { mediaSources as mediaSourcesService } from '@/services'
 import { Filter } from '@/models'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 
 import SearchFacetTimeline from '@/components/SearchFacetTimeline.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
@@ -120,7 +121,7 @@ const route = useRoute()
 const mediaSource = ref<MediaSource>()
 const loading = ref(true)
 const error = ref(false)
-const OrderByOptions = ['name', '-name', 'firstIssue', '-firstIssue', 'lastIssue', '-lastIssue']
+const OrderByOptions = ['name', '-name', '-firstIssue', 'firstIssue', '-lastIssue', 'lastIssue']
 
 const props = withDefaults(defineProps<{ filtersWithItems: Filter[]; filters: Filter[] }>(), {
   filtersWithItems: () => [],
@@ -205,12 +206,6 @@ watch(() => route.params.media_source_id, fetchMediaSource, { immediate: true })
     "label_filter_media_sources": "Search media sources",
     "no_media_sources": "No media sources found",
     "mediaSources": "Media Sources",
-    "sort_name": "order by name, A-Z",
-    "sort_-name": "order by name, Z-A",
-    "sort_firstIssue": "order by first pub., asc",
-    "sort_-firstIssue": "order by first pub., desc",
-    "sort_lastIssue": "order by last pub., asc",
-    "sort_-lastIssue": "order by last pub., desc",
     "contentItemOverTime": {
       "title": "Content items over time",
       "description": "Number of content items associated with this media source over time"

@@ -44,7 +44,8 @@
             <div v-if="description">"<span v-html="description" />" (wikidata)</div>
           </b-navbar>
           <b-navbar-nav v-if="tab.name === 'content-items' || tab.name === 'mentions'" class="px-2">
-            <li>
+            <li class="d-flex align-items-center gap-2">
+              <span class="small-caps text-nowrap">{{ $t('sortBy') }}</span>
               <i-dropdown
                 v-model="orderBy"
                 v-bind:options="orderByOptions"
@@ -217,6 +218,7 @@ import StackedBarsPanel from '@/components/modules/vis/StackedBarsPanel.vue'
 import Facet from '@/models/Facet'
 import { getImpressoMetadata } from '@/models/ImpressoMetadata'
 import SearchQuery from '@/models/SearchQuery'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { searchFacets as searchFacetsService } from '@/services'
 import type { FindQuery as FindContentItemsQuery } from '@/services/types/contentItems'
 import type { FindQuery as FindMentionsQuery } from '@/services/types/mentions'
@@ -353,46 +355,20 @@ export default {
       text: string
     }[] {
       if (this.tab.name === 'content-items') {
-        return [
-          {
-            value: 'date',
-            text: this.$t('sort.publicationDate.asc')
-          },
-          {
-            value: '-date',
-            text: this.$t('sort.publicationDate.desc')
-          },
-          {
-            value: 'relevance',
-            text: this.$t('sort.relevanceArticles.asc')
-          },
-          {
-            value: '-relevance',
-            text: this.$t('sort.relevanceArticles.desc')
-          }
-        ] satisfies {
-          value: FindContentItemsQuery['order_by']
-          text: string
-        }[]
+        return toOrderByOptions<NonNullable<FindContentItemsQuery['order_by']>>(this.$t, [
+          '-date',
+          'date',
+          '-relevance',
+          'relevance'
+        ])
       }
 
       return [
-        {
-          value: undefined,
-          text: this.$t('sort.relevanceArticles.asc')
-        },
-        {
-          value: 'id',
-          text: this.$t('sort.idMentions.asc')
-        },
-        {
-          value: '-id',
-          text: this.$t('sort.idMentions.desc')
-        }
-      ] satisfies {
-        value: FindMentionsQuery['order_by']
-        text: string
-      }[]
+        { value: undefined, text: this.$t('sortDefault') },
+        ...toOrderByOptions<NonNullable<FindMentionsQuery['order_by']>>(this.$t, ['id', '-id'], {
+          id: 'date'
+        })
+      ]
     },
     tabs(): { name: TabId; label: string }[] {
       return [
