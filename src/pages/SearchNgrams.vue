@@ -28,9 +28,9 @@
       </b-form-group>
     </SearchSidebar>
     <!-- main section -->
-    <i-layout-section main>
+    <i-layout-section main stacked-scroll>
       <template v-slot:header>
-        <b-navbar class="d-flex p-0 border-bottom align-items-center">
+        <b-navbar class="navbar-stacked d-flex p-0 border-bottom align-items-center">
           <b-navbar-nav class="border-right flex-grow-1 px-2 pl-3 py-2">
             <PageHeading :label="$t('search_ngrams_label')" :title="$t('search_ngrams_title')">
               <ellipsis v-bind:initialHeight="60">
@@ -46,7 +46,7 @@
               </ellipsis>
             </PageHeading>
           </b-navbar-nav>
-          <b-navbar-nav class="ml-auto px-2">
+          <b-navbar-nav class="ml-auto px-3 px-md-2">
             <router-link
               :disabled="trends.length === 0"
               class="btn btn-outline-primary btn-sm"
@@ -56,7 +56,7 @@
             </router-link>
           </b-navbar-nav>
         </b-navbar>
-        <b-navbar class="border-bottom">
+        <b-navbar class="navbar-stacked border-bottom">
           <span style="white-space: nowrap" class="mr-3">
             {{ $t('actions.enterUnigram') }}
             <info-button name="what-are-ngram" />

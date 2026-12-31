@@ -4,9 +4,9 @@ import Layout from './Layout.vue'
 import Section from './Section.vue'
 
 /**
- * A sidebar and a main section. With `stacked` on the layout and `stackedLabel` on the
- * sidebar, screens below 768 px show the sidebar above the main section and hide its body
- * behind a button. Wider screens keep the columns.
+ * A sidebar and a main section. Screens below 768 px show the sidebar above the main section
+ * and hide its body behind a button with the `stackedLabel`. Wider screens keep the columns.
+ * With `stackedScroll`, the header of a main section scrolls away on narrow screens.
  */
 const meta = {
   component: Section,
@@ -17,7 +17,7 @@ const meta = {
     setup: () => ({ args }),
     template: `
       <div style="height: 100vh">
-        <Layout stacked>
+        <Layout>
           <Section v-bind="args">
             <template #header><div class="p-3">Search by keyword</div></template>
             <p v-for="year in 40" :key="year" class="px-3">Newspaper {{ year }}</p>
@@ -60,5 +60,29 @@ export const NarrowScreenOpen: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
     await expect(canvas.getByText('Newspaper 1')).toBeVisible()
     await expect(canvas.getByText('Results')).toBeVisible()
+  }
+}
+
+export const NarrowScreenScrollingHeader: Story = {
+  globals: { viewport: { value: 'mobile1' } },
+  args: { main: true, stackedScroll: true, stackedLabel: undefined, width: 'auto' },
+  render: args => ({
+    components: { Layout, Section },
+    setup: () => ({ args }),
+    template: `
+      <div style="height: 100vh">
+        <Layout>
+          <Section v-bind="args">
+            <template #header><h3 class="p-3 m-0">Results</h3></template>
+            <p v-for="item in 40" :key="item" class="px-3">Article {{ item }}</p>
+          </Section>
+        </Layout>
+      </div>`
+  }),
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole('heading', { name: 'Results' })
+    const top = heading.getBoundingClientRect().top
+    canvas.getByText('Article 40').scrollIntoView()
+    await expect(heading.getBoundingClientRect().top).toBeLessThan(top - 100)
   }
 }

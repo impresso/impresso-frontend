@@ -1,5 +1,5 @@
 <template>
-  <i-layout class="FaqPage" stacked>
+  <i-layout class="FaqPage">
     <i-layout-section v-model:stacked-open="tocOpen" :stacked-label="$t('tableOfContents')">
       <template v-slot:header>
         <b-tabs pills class="toc-tabs mx-2 pt-2">

@@ -1,6 +1,6 @@
 <template>
   <i-layout>
-    <i-layout-section width="350px">
+    <i-layout-section width="350px" stacked-label="List of collections">
       <template v-slot:header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item active">

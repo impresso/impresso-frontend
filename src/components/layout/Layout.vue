@@ -16,7 +16,7 @@ export interface Props {
   width?: string | false // 50vw, 768px, 80%
   minWidth?: string | false
   maxWidth?: string | false
-  /** Place the sections above each other on narrow screens */
+  /** Place the sections above each other on narrow screens. On by default. */
   stacked?: boolean
 }
 
@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
   width: false,
   minWidth: false,
   maxWidth: false,
-  stacked: false
+  stacked: true
 })
 
 const computedStyle = computed<CSSProperties>(() => {
@@ -56,6 +56,16 @@ main {
     // Let the main section shrink so that its body scrolls within the screen.
     > :deep(.i-layout-section) {
       min-height: 0;
+      width: 100%;
+      max-width: none !important;
+    }
+
+    // Older pages have a plain list instead of a sidebar section.
+    > :deep(.List) {
+      position: relative;
+      flex: 0 0 40%;
+      width: 100% !important;
+      border-bottom: 1px solid #c6ccd2;
     }
   }
 }

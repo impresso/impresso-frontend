@@ -18,163 +18,186 @@
         <Logo />
       </a>
 
-      <b-navbar-nav class="align-items-center text-center">
-        <BDropdown class="px-2 text-white">
-          <template v-slot:button-content>
-            <span
-              class="text-white"
-              @click="$router.push(getRouteWithSearchQuery({ name: 'search' }))"
-              >{{ $t('label_search') }}</span
+      <button
+        ref="menuToggle"
+        type="button"
+        class="TheHeader__toggle"
+        aria-controls="app-header-menu"
+        :aria-expanded="isMenuOpen"
+        @click="isMenuOpen = !isMenuOpen"
+      >
+        {{ $t(isMenuOpen ? 'label_close_menu' : 'label_menu') }}
+        <span class="TheHeader__toggleIcon" aria-hidden="true" />
+      </button>
+
+      <!-- One menu on narrow screens; on wide screens its children are part of the bar. -->
+      <div
+        id="app-header-menu"
+        class="TheHeader__menu"
+        :class="{ open: isMenuOpen }"
+        @click="closeMenuAfterChoice"
+      >
+        <b-navbar-nav class="align-items-center text-center">
+          <BDropdown class="px-2 text-white">
+            <template v-slot:button-content>
+              <span class="text-white" @click="openSearch">{{ $t('label_search') }}</span>
+            </template>
+            <li
+              class="px-2"
+              v-for="routeName in [
+                Routes.search.name,
+                Routes.searchImages.name,
+                Routes.searchNgrams.name
+              ]"
+              :key="routeName"
             >
-          </template>
-          <li
-            class="px-2"
-            v-for="routeName in [
-              Routes.search.name,
-              Routes.searchImages.name,
-              Routes.searchNgrams.name
-            ]"
-            :key="routeName"
+              <RouterLink
+                :to="getRouteWithSearchQuery({ name: routeName })"
+                active-class="active"
+                :title="$t(`label_${routeName}`)"
+                class="nav-link"
+              >
+                <span>{{ $t(`label_${routeName}`) }}</span>
+              </RouterLink>
+            </li>
+            <li class="mx-3"><hr class="dropdown-divider" /></li>
+            <li class="px-2">
+              <LinkToModal
+                class="nav-link"
+                :view="ViewRecentSearches"
+                @click="triggerClickOutside()"
+              >
+                <span>{{ $t('label_recent_searches') }}</span>
+              </LinkToModal>
+            </li>
+          </BDropdown>
+          <BDropdown class="px-2 text-white">
+            <template v-slot:button-content>
+              <span>{{ $t('label_explore') }}</span>
+            </template>
+            <li class="px-2">
+              <RouterLink
+                :to="getRouteWithSearchQuery({ name: 'sources' })"
+                active-class="active"
+                :title="$t('label_corpus_overview')"
+                class="nav-link"
+              >
+                <span>{{ $t('label_corpus_overview') }}</span>
+              </RouterLink>
+            </li>
+            <li class="px-2">
+              <RouterLink
+                :to="{ name: 'compare', query: compareRouteQuery }"
+                active-class="active"
+                title="Inspect & Compare"
+                class="nav-link"
+              >
+                <span>{{ $t('label_compare') }}</span></RouterLink
+              >
+            </li>
+
+            <li class="px-2">
+              <RouterLink
+                v-if="textReuseEnabled"
+                :to="getRouteWithSearchQuery({ name: 'textReuseOverview' }, { p: 1 })"
+                active-class="active"
+                title="Text reuse"
+                class="nav-link"
+              >
+                <span>{{ $t('label_text_reuse') }}</span>
+              </RouterLink>
+            </li>
+          </BDropdown>
+          <b-nav-item
+            v-if="user"
+            :to="getRouteWithSearchQuery({ name: 'collections' })"
+            :active="$route.path.indexOf('/collections') === 0"
           >
-            <RouterLink
-              :to="getRouteWithSearchQuery({ name: routeName })"
-              active-class="active"
-              :title="$t(`label_${routeName}`)"
-              class="nav-link"
-            >
-              <span>{{ $t(`label_${routeName}`) }}</span>
-            </RouterLink>
-          </li>
-          <li class="mx-3"><hr class="dropdown-divider" /></li>
-          <li class="px-2">
-            <LinkToModal class="nav-link" :view="ViewRecentSearches" @click="triggerClickOutside()">
-              <span>{{ $t('label_recent_searches') }}</span>
-            </LinkToModal>
-          </li>
-        </BDropdown>
-        <BDropdown class="px-2 text-white">
-          <template v-slot:button-content>
-            <span>{{ $t('label_explore') }}</span>
-          </template>
-          <li class="px-2">
-            <RouterLink
-              :to="getRouteWithSearchQuery({ name: 'sources' })"
-              active-class="active"
-              :title="$t('label_corpus_overview')"
-              class="nav-link"
-            >
-              <span>{{ $t('label_corpus_overview') }}</span>
-            </RouterLink>
-          </li>
-          <li class="px-2">
-            <RouterLink
-              :to="{ name: 'compare', query: compareRouteQuery }"
-              active-class="active"
-              title="Inspect & Compare"
-              class="nav-link"
-            >
-              <span>{{ $t('label_compare') }}</span></RouterLink
-            >
-          </li>
+            <span :class="{ 'text-decoration-line-through': !userCollectionEnabled }">{{
+              $t('collections')
+            }}</span>
+            <InfoButton
+              v-if="!userCollectionEnabled"
+              name="user-collection-disabled"
+              :defaultContent="$t('collectionsDisabledInfo')"
+              placement="bottom"
+              teleport
+              class="ml-1"
+            />
+          </b-nav-item>
 
-          <li class="px-2">
-            <RouterLink
-              v-if="textReuseEnabled"
-              :to="getRouteWithSearchQuery({ name: 'textReuseOverview' }, { p: 1 })"
-              active-class="active"
-              title="Text reuse"
-              class="nav-link"
-            >
-              <span>{{ $t('label_text_reuse') }}</span>
-            </RouterLink>
-          </li>
-        </BDropdown>
-        <b-nav-item
-          v-if="user"
-          :to="getRouteWithSearchQuery({ name: 'collections' })"
-          :active="$route.path.indexOf('/collections') === 0"
-        >
-          <span :class="{ 'text-decoration-line-through': !userCollectionEnabled }">{{
-            $t('collections')
-          }}</span>
-          <InfoButton
-            v-if="!userCollectionEnabled"
-            name="user-collection-disabled"
-            :defaultContent="$t('collectionsDisabledInfo')"
-            placement="bottom"
-            teleport
-            class="ml-1"
-          />
-        </b-nav-item>
-
-        <!-- <b-nav-item :to="getRouteWithSearchQuery({ name: 'topics' })" active-class="active">
+          <!-- <b-nav-item :to="getRouteWithSearchQuery({ name: 'topics' })" active-class="active">
           <span>{{ $t('label_topics') }}</span>
         </b-nav-item> -->
-        <!-- b-nav-item :to="getRouteWithSearchQuery({ name: 'entities' })" active-class="active">
+          <!-- b-nav-item :to="getRouteWithSearchQuery({ name: 'entities' })" active-class="active">
           <span>{{$t("label_entities")}}</span>
         </b-nav-item -->
-      </b-navbar-nav>
+        </b-navbar-nav>
 
-      <b-navbar-nav class="ml-auto">
-        <b-nav-item v-if="!connectivityStatus">
-          <span class="badge badge-warning">{{ $t('connectivityStatus.offline') }}</span>
-        </b-nav-item>
-        <b-nav-item v-if="connectivityStatus">
-          <span class="badge border border-accent rounded">{{
-            $t('connectivityStatus.online')
-          }}</span>
-        </b-nav-item>
-        <BDropdown class="px-2">
-          <template v-slot:button-content>
-            <span class="text-white">{{ $t('label_faq') }}</span>
-          </template>
-          <li>
-            <LinkToModal class="nav-link px-3" :view="ViewCorpusOverview">
-              <span>{{ $t('label_corpus_catalogue') }}</span>
-            </LinkToModal>
-          </li>
-          <li>
-            <RouterLink :to="{ name: 'faq' }" active-class="active" class="nav-link px-3">
-              <span>{{ $t('label_documentation') }}</span>
-            </RouterLink>
-          </li>
-        </BDropdown>
-        <TasksDropdownPreview v-if="user" :max-items="4" />
-        <BDropdown class="px-2">
-          <template v-slot:button-content>
-            <span>{{ $t('label_data_access') }}</span>
-          </template>
-          <li>
-            <RouterLink
-              :to="{ name: Routes.plans.name }"
-              active-class="active"
-              class="nav-link px-3"
-            >
-              <span>{{ $t('label_plans') }}</span>
-            </RouterLink>
-          </li>
-          <li v-for="viewName in [ViewTermsOfUse]" :key="viewName">
-            <LinkToModal class="nav-link px-3" :view="viewName">
-              <span>{{ $t(`label_${viewName.toLowerCase()}`) }}</span>
-            </LinkToModal>
-          </li>
-        </BDropdown>
-      </b-navbar-nav>
-      <!-- user area -->
-      <b-navbar-nav v-if="user" class="TheHeader__userArea mx-2">
-        <UserArea :user="user" :userPlan="userPlan" :userPlanLabel="userPlanLabel" />
-      </b-navbar-nav>
-      <!-- end of user area -->
-      <!-- login area -->
-      <b-navbar-nav v-if="!user" class="TheHeader__userArea mx-2">
-        <b-nav-item :to="loginRouteParams">
-          <span class="small-caps">{{ $t('login') }}</span>
-        </b-nav-item>
-        <li class="navbar-text mx-1">|</li>
-        <b-nav-item :to="registerRouteParams">
-          <span class="small-caps">{{ $t('register') }}</span>
-        </b-nav-item>
-      </b-navbar-nav>
+        <b-navbar-nav class="ml-auto">
+          <b-nav-item v-if="!connectivityStatus">
+            <span class="badge badge-warning">{{ $t('connectivityStatus.offline') }}</span>
+          </b-nav-item>
+          <b-nav-item v-if="connectivityStatus">
+            <span class="badge border border-accent rounded">{{
+              $t('connectivityStatus.online')
+            }}</span>
+          </b-nav-item>
+          <BDropdown class="px-2">
+            <template v-slot:button-content>
+              <span class="text-white">{{ $t('label_faq') }}</span>
+            </template>
+            <li>
+              <LinkToModal class="nav-link px-3" :view="ViewCorpusOverview">
+                <span>{{ $t('label_corpus_catalogue') }}</span>
+              </LinkToModal>
+            </li>
+            <li>
+              <RouterLink :to="{ name: 'faq' }" active-class="active" class="nav-link px-3">
+                <span>{{ $t('label_documentation') }}</span>
+              </RouterLink>
+            </li>
+          </BDropdown>
+          <TasksDropdownPreview v-if="user" :max-items="4" />
+          <BDropdown class="px-2">
+            <template v-slot:button-content>
+              <span>{{ $t('label_data_access') }}</span>
+            </template>
+            <li>
+              <RouterLink
+                :to="{ name: Routes.plans.name }"
+                active-class="active"
+                class="nav-link px-3"
+              >
+                <span>{{ $t('label_plans') }}</span>
+              </RouterLink>
+            </li>
+            <li v-for="viewName in [ViewTermsOfUse]" :key="viewName">
+              <LinkToModal class="nav-link px-3" :view="viewName">
+                <span>{{ $t(`label_${viewName.toLowerCase()}`) }}</span>
+              </LinkToModal>
+            </li>
+          </BDropdown>
+        </b-navbar-nav>
+        <!-- user area -->
+        <b-navbar-nav v-if="user" class="TheHeader__userArea mx-2">
+          <UserArea :user="user" :userPlan="userPlan" :userPlanLabel="userPlanLabel" />
+        </b-navbar-nav>
+        <!-- end of user area -->
+        <!-- login area -->
+        <b-navbar-nav v-if="!user" class="TheHeader__userArea mx-2">
+          <b-nav-item :to="loginRouteParams">
+            <span class="small-caps">{{ $t('login') }}</span>
+          </b-nav-item>
+          <li class="navbar-text mx-1">|</li>
+          <b-nav-item :to="registerRouteParams">
+            <span class="small-caps">{{ $t('register') }}</span>
+          </b-nav-item>
+        </b-navbar-nav>
+        <LinkToModal class="TheHeader__feedback nav-link" :view="ViewFeedback">
+          {{ $t('label_feedback') }}
+        </LinkToModal>
+      </div>
     </b-navbar>
     <b-alert :show="showAlert" dismissible variant="warning" class="m-0 px-3">
       <div v-for="(error, idx) in errorMessages" v-bind:key="idx">
@@ -222,7 +245,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Logo from '@/components/Logo.vue'
 import LinkToModal from './LinkToModal.vue'
 import TasksDropdownPreview from '@/components/TasksDropdownPreview.vue'
@@ -237,6 +260,7 @@ import UserArea from './UserArea.vue'
 import {
   PlanLabels,
   ViewCorpusOverview,
+  ViewFeedback,
   ViewPlans,
   ViewRecentSearches,
   ViewTermsOfUse
@@ -250,6 +274,7 @@ import InfoButton from './base/InfoButton.vue'
 import { triggerClickOutside } from '@/composables/useClickOutside'
 
 const route = useRoute()
+const router = useRouter()
 const jobsStore = useJobsStore()
 const featuresStore = useFeaturesStore()
 const userStore = useUserStore()
@@ -259,7 +284,7 @@ const searchQueriesStore = useSearchQueriesStore()
 const jobsPaginationPerPage = 4
 
 // `sync`: the links below read the stored queries as soon as the route changes.
-watch(useRouter().currentRoute, (to, from) => searchQueriesStore.recordVisitedRoute(to, from), {
+watch(router.currentRoute, (to, from) => searchQueriesStore.recordVisitedRoute(to, from), {
   immediate: true,
   flush: 'sync'
 })
@@ -322,6 +347,34 @@ function getRouteWithSearchQuery(
   }
 }
 
+/** Whether the menu is open. Only narrow screens hide it. */
+const isMenuOpen = ref(false)
+const menuToggle = ref<HTMLButtonElement>()
+
+/** The label opens Search in the bar, but in the menu it only unfolds the entries below it. */
+function openSearch() {
+  if (isMenuOpen.value) return
+  void router.push(getRouteWithSearchQuery({ name: 'search' }))
+}
+
+/** Links, also those to dialogs, close the menu. Buttons unfold their entries and keep it open. */
+function closeMenuAfterChoice(event: MouseEvent) {
+  if ((event.target as Element).closest('a')) isMenuOpen.value = false
+}
+
+function closeMenuOnEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !isMenuOpen.value) return
+  isMenuOpen.value = false
+  menuToggle.value?.focus()
+}
+
+watch(
+  () => route.fullPath,
+  () => (isMenuOpen.value = false)
+)
+onMounted(() => window.addEventListener('keydown', closeMenuOnEscape))
+onBeforeUnmount(() => window.removeEventListener('keydown', closeMenuOnEscape))
+
 watch(
   user,
   value => {
@@ -336,6 +389,16 @@ watch(
 <style lang="css">
 .TheHeader {
   height: 56px;
+}
+
+/* Wide screens: the menu is the bar itself. */
+.TheHeader__menu {
+  display: contents;
+}
+
+.TheHeader__toggle,
+.TheHeader__menu .TheHeader__feedback {
+  display: none;
 }
 
 .TheHeader .navbar-nav .nav-link {
@@ -641,6 +704,115 @@ watch(
 .TheHeader_switchToDatalab:hover {
   transform: translate(-50%, 0);
 }
+
+/* Narrower than this, the entries of signed-in users no longer fit in the bar. */
+@media (max-width: 991.98px) {
+  .TheHeader__toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 var(--spacing-3);
+    border: 0;
+    background: transparent;
+    color: var(--impresso-color-paper);
+  }
+
+  .TheHeader__toggleIcon {
+    width: 18px;
+    height: 12px;
+    border: solid currentColor;
+    border-width: 2px 0;
+    background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+  }
+
+  #app-header .TheHeader__menu {
+    position: absolute;
+    z-index: 1050;
+    top: 56px;
+    right: 0;
+    left: 0;
+    display: none;
+    max-height: calc(100vh - 56px);
+    max-height: calc(100dvh - 56px);
+    padding: var(--spacing-2) 0 var(--spacing-4);
+    overflow-y: auto;
+    background-color: var(--clr-grey-100);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+  }
+
+  #app-header .TheHeader__menu.open {
+    display: block;
+  }
+
+  #app-header .TheHeader__menu .navbar-nav {
+    flex-direction: column;
+    align-items: stretch !important;
+    margin: 0 !important;
+    text-align: left !important;
+  }
+
+  #app-header .TheHeader__menu .nav-link,
+  #app-header .TheHeader__menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    max-width: none;
+    min-height: 44px;
+    padding: 0 var(--spacing-4);
+    color: var(--impresso-color-paper);
+    white-space: normal;
+  }
+
+  /* The drop-downs unfold in place. */
+  #app-header .TheHeader__menu .dropdown {
+    display: block;
+    width: 100%;
+    padding: 0 !important;
+    background-color: transparent !important;
+  }
+
+  #app-header .TheHeader__menu .btn.dropdown-toggle {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--spacing-4);
+    text-align: left;
+  }
+
+  #app-header .TheHeader__menu .nav-item > .badge {
+    margin: var(--spacing-2) var(--spacing-4);
+  }
+
+  /* The ID of an error is one long word. */
+  #app-header .alert .error-alert {
+    flex-wrap: wrap;
+  }
+
+  #app-header .alert .error-id {
+    margin-left: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  #app-header .TheHeader__menu .dropdown-menu {
+    position: static;
+    float: none;
+    width: 100%;
+    max-width: none;
+    padding: 0 0 var(--spacing-2) var(--spacing-3);
+    border: 0;
+    box-shadow: none;
+  }
+
+  #app-header .TheHeader__menu .navbar-text {
+    display: none;
+  }
+
+  #app-header .TheHeader__menu .TheHeader__feedback {
+    display: flex;
+  }
+}
 </style>
 
 <i18n lang="json">
@@ -670,6 +842,9 @@ watch(
     "label_searchNgrams": "Search ngrams",
     "label_recent_searches": "Recent searches",
     "label_faq": "Documentation",
+    "label_menu": "Menu",
+    "label_close_menu": "Close",
+    "label_feedback": "Send feedback",
     "label_documentation": "Web App Documentation",
     "label_terms-of-use": "Terms of Use"
   }

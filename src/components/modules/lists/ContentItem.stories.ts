@@ -581,3 +581,8 @@ export const KeywordSearchResult: Story = {
     await expect(canvas.queryByText('Similarity')).not.toBeInTheDocument()
   }
 }
+
+export const NarrowScreen: Story = {
+  ...KeywordSearchResult,
+  globals: { viewport: { value: 'mobile1' } }
+}

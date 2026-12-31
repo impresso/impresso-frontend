@@ -1,6 +1,7 @@
 <template>
   <i-layout id="HomePage2020" class="HomePage">
     <i-layout-section
+      stacked-label="Versions and contacts"
       class="HomePage__sidebar"
       :class="{ ' mr-1px border-top border-right': showLines, 'border-tertiary': darkMode }"
     >
@@ -349,8 +350,10 @@ export default {
   padding: var(--spacing-3);
 }
 
-.HomePage__sidebar {
-  min-width: 400px;
+@media (min-width: 768px) {
+  .HomePage__sidebar {
+    min-width: 400px;
+  }
 }
 
 .HomePage {

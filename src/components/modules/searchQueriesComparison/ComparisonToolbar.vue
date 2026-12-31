@@ -1,5 +1,5 @@
 <template>
-  <div class="ComparisonToolbar d-flex justify-content-center gap-2 p-4">
+  <div class="ComparisonToolbar d-flex flex-wrap justify-content-center gap-2 p-4">
     <BDropdown size="sm" variant="outline-primary">
       <template v-slot:button-content>
         <span>{{ $t('scale') }}: {{ $t(`scales.${scale}`) }}</span>

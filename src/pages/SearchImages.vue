@@ -97,7 +97,7 @@
       </b-form-group>
     </SearchSidebar>
 
-    <i-layout-section main>
+    <i-layout-section main stacked-scroll>
       <template v-slot:header>
         <PageNavbarHeading :label="$t('search')" :title="$t('searchImages')">
           <template #actions>
@@ -111,7 +111,7 @@
             </b-button>
           </template>
         </PageNavbarHeading>
-        <b-navbar type="light" variant="light" class="border-bottom py-0 px-3">
+        <b-navbar type="light" variant="light" class="navbar-stacked border-bottom py-0 px-3">
           <b-navbar-nav class="border-right flex-grow-1 py-2">
             <ellipsis :initialHeight="60">
               <search-results-summary
@@ -140,7 +140,7 @@
               </search-results-summary>
             </ellipsis>
           </b-navbar-nav>
-          <b-navbar-nav class="ml-auto pl-2 align-items-center" v-if="!isSimilaritySearch">
+          <b-navbar-nav class="ml-auto pl-md-2 align-items-center" v-if="!isSimilaritySearch">
             <label class="mr-1 mb-0 text-nowrap">{{ $t('label_order') }}</label>
             <i-dropdown
               v-model="orderBy"
@@ -150,7 +150,7 @@
               class="pl-1"
             />
           </b-navbar-nav>
-          <b-navbar-nav class="ml-auto pl-2 align-items-center" v-else>
+          <b-navbar-nav class="ml-auto pl-md-2 align-items-center" v-else>
             <label class="mr-1 mb-0 text-nowrap">{{ $t('label_order') }}</label>
             <b class="small-caps font-weight-bold">{{ $t('sort_by_similarity') }}</b>
             <label class="ml-3 mr-1 mb-0 text-nowrap">{{ $t('label_similarity_model') }}</label>

@@ -21,7 +21,7 @@
         </div>
       </div>
       <slot name="terms-of-use-status"></slot>
-      <div class="container bg-light">
+      <div class="PlansContent__table container bg-light">
         <div class="row position-sticky top-0 bg-light" style="z-index: 1">
           <div class="col-lg-2"></div>
           <div class="col py-3 d-flex align-items-end" v-for="plan in plans" :key="plan.id">
@@ -317,6 +317,22 @@ watch(
 .PlansContent h2,
 .PlansContent h3 {
   font-size: inherit;
+}
+/* Too narrow for all plans: keep the columns under their plan and scroll sideways. */
+@media (max-width: 991.98px) {
+  .PlansContent__table {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .PlansContent__table > * {
+    min-width: 860px;
+  }
+
+  .PlansContent__table .col-lg-2 {
+    flex: 0 0 16.6667%;
+    max-width: 16.6667%;
+  }
 }
 .PlansContent svg.Icon_check {
   stroke: limegreen;

@@ -1,6 +1,6 @@
 <template>
   <i-layout>
-    <i-layout-section width="400px">
+    <i-layout-section width="400px" stacked-label="Filters">
       <!--  header -->
       <template v-slot:header>
         <b-tabs pills class="mx-2 pt-2">
@@ -257,7 +257,7 @@ export default {
         page: 1,
         filters: this.allowedFilters
       }
-       
+
       console.debug('[TextReuse] searchFacetApiQueryParams', query)
       return {
         query,
@@ -268,7 +268,6 @@ export default {
   methods: {
     /** @param {Filter[]} filters */
     handleFiltersChanged(filters) {
-       
       console.debug('[TextReuse] handleFiltersChanged', filters)
       this.$navigation.updateQueryParameters({
         [CommonQueryParameters.SearchFilters]: serializeFilters(filters)
@@ -280,7 +279,7 @@ export default {
         this.handleFiltersChanged(this.filters.filter(({ type: t }) => t !== type))
         return
       }
-       
+
       console.debug('[TextReuse] handleFacetFiltersChanged', filters)
       // filter exists, update it
       const filterExists = this.filters.some(({ type }) => type === filters[0].type)
@@ -332,7 +331,7 @@ export default {
       }
       const stringFilter = FilterFactory.create({ type: 'string', q })
       const filterExists = this.filters.some(({ type }) => type === 'string')
-       
+
       console.debug(
         '[TextReuse] handleSearchInputSubmit \n - q:',
         q,
@@ -383,7 +382,6 @@ export default {
     }
   },
   mounted() {
-     
     console.debug('[TextReuse] @mounted')
   },
   watch: {
@@ -392,7 +390,7 @@ export default {
         if (previousValue && previousValue.hash === hash) {
           return false
         }
-         
+
         console.debug('[TextReuse] @searchApiQueryParameters \n query:', query)
         this.fetchTimelineFacet({
           searchIndex: 'tr_passages',

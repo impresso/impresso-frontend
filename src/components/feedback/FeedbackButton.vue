@@ -7,7 +7,7 @@
     :errorMessages="errorMessages"
     :is-loading="feedbackCollectorResponse.status === 'loading'"
   />
-  <div class="position-fixed" style="right: 0; top: 50%">
+  <div class="FeedbackButton position-fixed" style="right: 0; top: 50%">
     <button
       type="button"
       class="btn btn-primary rounded-md FeedbackButton__trigger"
@@ -103,6 +103,12 @@ const createFeedback = async (payload: FeedbackFormPayloadWithRoute) => {
 }
 .FeedbackButton__trigger:hover span {
   text-decoration: underline;
+}
+/* On narrow screens the tab would cover the content: the header menu has the same entry. */
+@media (max-width: 991.98px) {
+  .FeedbackButton {
+    display: none;
+  }
 }
 .FeedbackButton__trigger svg {
   stroke: currentColor;

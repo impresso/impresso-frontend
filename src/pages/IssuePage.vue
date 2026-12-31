@@ -1,6 +1,6 @@
 <template>
   <i-layout class="IssuePage">
-    <i-layout-section width="380px">
+    <i-layout-section width="380px" stacked-label="Content items in this issue">
       <template #header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item active">

@@ -1,6 +1,6 @@
 <template>
   <i-layout id="SearchQueriesComparisonPage">
-    <i-layout-section main class="border-top">
+    <i-layout-section main stacked-scroll class="border-top">
       <template v-slot:header>
         <div class="header row pm-fixer bg-light">
           <div class="one-third" v-for="(queryResult, queryIdx) in queriesResults" :key="queryIdx">
@@ -182,6 +182,18 @@ const roundValueForDisplay = (value: number): string => {
   flex: 1 1 auto !important;
   max-width: 33.33%;
   max-width: calc(100% / 3);
+}
+
+// Narrow screens: A, the comparison and B below each other.
+@media (max-width: 767.98px) {
+  .pm-fixer {
+    flex-wrap: wrap !important;
+  }
+
+  .one-third {
+    flex: 0 0 100% !important;
+    max-width: 100%;
+  }
 }
 </style>
 

@@ -1,5 +1,5 @@
 <template>
-  <i-layout-section :collapsible="collapsible" :width="width">
+  <i-layout-section :collapsible="collapsible" :width="width" :stacked-label="title">
     <template #header>
       <ul class="nav nav-pills mx-2 mt-1">
         <li class="nav-item active">

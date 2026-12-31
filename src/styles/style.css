@@ -983,3 +983,25 @@ svg path.domain {
   padding-bottom: var(--spacing-2);
   border-bottom: 0px solid transparent;
 }
+
+/* Navbars with a title and actions: below each other on narrow screens, and wrapping. */
+@media (max-width: 767.98px) {
+  .navbar.navbar-stacked {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch !important;
+  }
+
+  .navbar-stacked > .navbar-nav {
+    flex-wrap: wrap;
+    max-width: 100%;
+    margin-left: 0 !important;
+    border-right: 0 !important;
+    border-left: 0 !important;
+  }
+
+  .navbar-stacked > .navbar-nav + .navbar-nav {
+    padding-top: 0 !important;
+    padding-bottom: var(--spacing-2) !important;
+  }
+}

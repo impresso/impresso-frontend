@@ -3,7 +3,7 @@
     <b-navbar
       type="light"
       variant="light"
-      class="p-0 align-items-stretch justify-content-between border-bottom"
+      class="navbar-stacked p-0 align-items-stretch justify-content-between border-bottom"
     >
       <b-navbar-nav class="px-3 py-2">
         <div>
@@ -26,7 +26,7 @@
     </b-navbar>
     <b-navbar
       v-if="!!$slots.summary || !!$slots.summaryActions"
-      class="p-0 align-items-stretch justify-content-between border-bottom"
+      class="navbar-stacked p-0 align-items-stretch justify-content-between border-bottom"
     >
       <b-navbar-nav v-if="!!$slots.summary" class="px-3 py-2 flex-grow-1">
         <slot name="summary" />

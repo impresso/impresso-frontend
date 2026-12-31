@@ -1,6 +1,6 @@
 <template lang="html">
   <i-layout id="TopicsPage">
-    <i-layout-section collapsible width="380px">
+    <i-layout-section collapsible width="380px" stacked-label="List of topics">
       <template #header>
         <ul class="nav nav-pills mx-2 mt-1">
           <li class="nav-item active">

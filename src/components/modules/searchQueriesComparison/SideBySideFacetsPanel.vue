@@ -253,6 +253,14 @@ export default {
   max-width: calc(100% / 3);
 }
 
+// Narrow screens: A, the comparison and B below each other.
+@media (max-width: 767.98px) {
+  .one-third {
+    flex: 0 0 100% !important;
+    max-width: 100%;
+  }
+}
+
 .empty-col {
   align-items: center;
   display: flex;

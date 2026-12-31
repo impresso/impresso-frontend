@@ -1,8 +1,7 @@
 <template>
-  <i-layout id="SearchPage" stacked>
+  <i-layout id="SearchPage">
     <SearchSidebar
       width="380px"
-      :stacked-label="$t('filters')"
       :filters="enrichedFilters"
       :facets="facets"
       contextTag="search"
@@ -74,7 +73,7 @@
       </template>
     </SearchSidebar>
 
-    <i-layout-section main>
+    <i-layout-section main stacked-scroll>
       <template v-slot:header>
         <PageNavbarHeading :label="$t('pageLabel')" :title="$t('pageTitle')">
           <template #actions>
@@ -230,7 +229,7 @@
           <LoadingBlock v-if="isLoading && !searchResults.length" />
           <div class="row">
             <div class="col-12" v-for="searchResult in searchResults" :key="searchResult.id">
-              <div class="p-3 border rounded my-2 shadow-sm mr-5">
+              <div class="p-3 border rounded my-2 shadow-sm mr-lg-5">
                 <AudioContentItem
                   v-if="searchResult.meta?.sourceMedium === 'audio'"
                   :contentItem="searchResult"
@@ -768,7 +767,8 @@ async function fetchSearchResults({
 
     nextTick(() => {
       if (!isStale()) {
-        searchResultsFirstElementRef.value?.scrollIntoView({ behavior: 'smooth' })
+        // `nearest`: keep the title in view when the results already start on the screen.
+        searchResultsFirstElementRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
       }
     })
 
@@ -866,7 +866,6 @@ onBeforeUnmount(() => {
   "en": {
     "pageTitle": "Search Text",
     "pageLabel": "Search ",
-    "filters": "Filters",
     "label_display": "Display As",
     "label_order": "Order By",
     "label_group": "Group By",

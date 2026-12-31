@@ -1,6 +1,6 @@
 <template>
   <i-layout class="ContentItemPage">
-    <i-layout-section width="380px">
+    <i-layout-section width="380px" stacked-label="Items from the same day">
       <template #header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item">
@@ -97,7 +97,7 @@
       </ListOfFindResponseItems>
     </i-layout-section>
 
-    <i-layout-section main>
+    <i-layout-section main stacked-scroll>
       <template v-slot:header>
         <b-navbar class="py-3 d-block container ml-0">
           <section class="py-1">

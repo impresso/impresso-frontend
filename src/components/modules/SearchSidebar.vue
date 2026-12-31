@@ -1,5 +1,5 @@
 <template>
-  <i-layout-section :width="width" :stacked-label="stackedLabel">
+  <i-layout-section :width="width" :stacked-label="$t('filters')">
     <!--  header -->
     <template v-slot:header>
       <div class="border-bottom bg-light">
@@ -59,8 +59,6 @@ export interface SearchSidebarProps {
   /** The search index to use */
   searchIndex?: SearchIndex
   width?: string
-  /** Label of the button that opens the filters on narrow screens, inside a stacked layout */
-  stackedLabel?: string
   filters?: Filter[]
   /** facets to visualize */
   facets?: Facet[]
@@ -72,7 +70,6 @@ export interface SearchSidebarProps {
 
 const props = withDefaults(defineProps<SearchSidebarProps>(), {
   width: '400px',
-  stackedLabel: undefined,
   filters: () => [],
   facets: () => [],
   ignoredFilterTypes: () => [],
@@ -136,3 +133,11 @@ const endYear = computed(() => {
   border-color: white;
 }
 </style>
+
+<i18n lang="json">
+{
+  "en": {
+    "filters": "Filters"
+  }
+}
+</i18n>

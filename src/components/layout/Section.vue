@@ -1,12 +1,14 @@
 <template>
   <section
+    ref="sectionRef"
     class="i-layout-section"
     :class="{
       'border-left': main,
       collapsed: isCollapsed,
       'auto-width': width === 'auto' && !main,
       'stacked-sidebar': stackedLabel,
-      'stacked-open': stackedLabel && stackedOpen
+      'stacked-open': stackedLabel && stackedOpen,
+      'stacked-scroll': stackedScroll
     }"
     :style="style"
   >
@@ -61,9 +63,14 @@ export interface Props {
   defaultCollapsed?: boolean
   /**
    * Label of the button that opens the body on narrow screens.
-   * Use it for sidebars inside `<i-layout stacked>`.
+   * Every sidebar needs one, except inside `<i-layout :stacked="false">`.
    */
   stackedLabel?: string
+  /**
+   * Let the header scroll away with the body on narrow screens.
+   * Use it for main sections with a tall header.
+   */
+  stackedScroll?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -72,7 +79,8 @@ const props = withDefaults(defineProps<Props>(), {
   variant: '',
   collapsible: false,
   defaultCollapsed: false,
-  stackedLabel: undefined
+  stackedLabel: undefined,
+  stackedScroll: false
 })
 
 /** Whether the body of a stacked sidebar is open on narrow screens */
@@ -82,6 +90,7 @@ const emit = defineEmits<{
   scroll: [payload: { scrollTop: number }]
 }>()
 
+const sectionRef = ref<HTMLElement | null>(null)
 const bodyRef = ref<HTMLDivElement | null>(null)
 const scrollTop = ref(0)
 const isCollapsed = ref(props.defaultCollapsed)
@@ -105,18 +114,20 @@ const style = computed<CSSProperties>(() => {
   }
 })
 
-function onScroll() {
-  if (!bodyRef.value) return
-  scrollTop.value = bodyRef.value.scrollTop
+function onScroll(event: Event) {
+  scrollTop.value = (event.currentTarget as HTMLElement).scrollTop
   emit('scroll', { scrollTop: scrollTop.value })
 }
 
 onMounted(() => {
   bodyRef.value?.addEventListener('scroll', onScroll)
+  // With `stackedScroll`, narrow screens scroll the section instead of its body.
+  sectionRef.value?.addEventListener('scroll', onScroll)
 })
 
 onBeforeUnmount(() => {
   bodyRef.value?.removeEventListener('scroll', onScroll)
+  sectionRef.value?.removeEventListener('scroll', onScroll)
 })
 </script>
 
@@ -225,6 +236,36 @@ section.i-layout-section {
       }
     }
 
+    // The button above the body replaces the round one at the edge.
+    &.stacked-sidebar > .toggle {
+      display: none;
+    }
+
+    &.stacked-scroll {
+      display: block;
+      overflow-y: auto;
+
+      > .body {
+        overflow: visible;
+      }
+
+      > .footer {
+        position: sticky;
+        z-index: 2;
+        bottom: 0;
+      }
+
+      // Absolute positions would scroll away with the section.
+      :deep(.fixed-pagination-footer) {
+        position: sticky;
+        left: auto;
+        display: flow-root;
+        width: fit-content;
+        margin: 0 auto !important;
+        transform: none;
+      }
+    }
+
     &.stacked-open {
       max-height: 70%;
 
@@ -248,7 +289,8 @@ section.i-layout-section {
       padding: 0 1rem;
       border: 0;
       border-bottom: 1px solid #c6ccd2;
-      background-color: #fff;
+      background-color: transparent;
+      color: inherit;
       font-weight: 500;
       text-align: left;
     }
