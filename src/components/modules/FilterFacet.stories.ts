@@ -155,10 +155,7 @@ const loadMorePartialBucketsHandler = http.get(
   }
 )
 
-const generateSimpleFacet = (
-  numBuckets: number,
-  totalBuckets?: number
-): Facet => ({
+const generateSimpleFacet = (numBuckets: number, totalBuckets?: number): Facet => ({
   buckets: Array.from({ length: numBuckets }, (_, i) => ({
     value: `bucket-${i}`,
     item: {
@@ -515,5 +512,38 @@ export const VisualContentFacet: Story = {
       'title',
       expect.stringContaining('classified as non-image content')
     )
+  }
+}
+
+/**
+ * Language names come from the translations, not from the API. Rare languages are often
+ * mistakes of the language identification, but they need a name too.
+ */
+export const RareLanguages: Story = {
+  render: Default.render,
+  args: {
+    facet: {
+      type: 'language',
+      numBuckets: 10,
+      buckets: Object.entries({
+        eo: 22,
+        tl: 20,
+        sv: 12,
+        bs: 5,
+        vi: 4,
+        id: 2,
+        sk: 2,
+        sw: 2,
+        ms: 1,
+        nb: 1
+      }).map(([value, count]) => ({ value, count, item: { id: value, label: value } }))
+    },
+    collapsible: false
+  },
+  play: async ({ canvas }) => {
+    const row = (name: string) => canvas.getByText(name).closest('.FilterFacetBucket')
+    await expect(row('Swedish')).toHaveTextContent('Swedish (12 results)')
+    await expect(row('Swahili')).toHaveTextContent('Swahili (2 results)')
+    await expect(canvas.queryByText(/buckets\.language/)).toBeNull()
   }
 }
