@@ -124,6 +124,31 @@ export const AllYearsInTimeline: Story = {
 }
 
 /**
+ * A category the user filters by is also shown for possible non-image regions,
+ * because it explains why the image was found.
+ */
+export const FilteredByVisualCategory: Story = {
+  args: {
+    filtersWithItems: [
+      {
+        type: 'imageContentType',
+        context: 'include',
+        op: 'OR',
+        q: ['human_rep_scene'],
+        items: [{ id: 'human_rep_scene', label: 'Scene with people' }]
+      }
+    ] as unknown as NonNullable<Story['args']>['filtersWithItems']
+  },
+  decorators: [withRoute('/search/images')],
+  play: async ({ canvas }) => {
+    const [region] = await canvas.findAllByText('Possible non-image region')
+    const card = region.closest<HTMLElement>('.ImageContentItem')
+    await expect(card).toHaveTextContent('Scene with people')
+    await expect(card).not.toHaveTextContent('Photographic')
+  }
+}
+
+/**
  * Empty results story: exercises the "no images found" state (empty grid and
  * hidden pagination footer).
  */

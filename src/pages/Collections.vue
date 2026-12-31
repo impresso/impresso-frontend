@@ -39,24 +39,22 @@
                   )
                 "
               />
-              <div class="d-flex align-items-center justify-content-between mt-2">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
                 <div
                   class="text-muted"
                   v-html="$t('numbers.collections', { n: $n(total) }, total)"
                 ></div>
 
-                <i-dropdown
-                  right
-                  v-model="orderBy"
-                  :options="
-                    orderByOptions.map(value => ({
-                      value,
-                      text: $t(`label_sort_${value}`)
-                    }))
-                  "
-                  size="sm"
-                  variant="outline-tertiary"
-                ></i-dropdown>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="small-caps text-nowrap">{{ $t('sortBy') }}</span>
+                  <i-dropdown
+                    right
+                    v-model="orderBy"
+                    :options="toOrderByOptions($t, orderByOptions, { date: 'dateLastModified' })"
+                    size="sm"
+                    variant="outline-tertiary"
+                  ></i-dropdown>
+                </div>
               </div>
             </div>
           </template>
@@ -91,6 +89,7 @@ import type {
   ListOfFindResponseItemsExposed
 } from '../components/ListOfFindResponseItems.vue'
 import SearchInput from '@/components/modules/SearchInput.vue'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 
 const collectionsList = ref<ListOfFindResponseItemsExposed | null>(null)
 
@@ -101,7 +100,7 @@ provide('updateCollectionsListItem', (itemId: string, patch: Record<string, unkn
 })
 
 const orderBy = ref('-date')
-const orderByOptions = ['date', '-date', 'creationDate', '-creationDate']
+const orderByOptions = ['-date', 'date', '-creationDate', 'creationDate']
 const searchTerm = ref('')
 
 const listParams = computed(() => {
@@ -153,11 +152,7 @@ const onSearchQuery = ({ q: query }) => {
   "en": {
     "collections": "collections",
     "searchPlaceholder": "search in {total} collections ...",
-    "searchPlaceholderLoading": "searching ...",
-    "label_sort_date": "sort by date ↑",
-    "label_sort_creationDate": "sort by creation date ↑ ",
-    "label_sort_-date": "sort by date ↓",
-    "label_sort_-creationDate": "sort by creation date ↓"
+    "searchPlaceholderLoading": "searching ..."
   }
 }
 </i18n>

@@ -30,7 +30,11 @@
       </div>
 
       <ul v-else class="TasksDropdownPreview__list">
-        <li v-for="job in visibleJobs" :key="job.id" class="TasksDropdownPreview__row border-bottom">
+        <li
+          v-for="job in visibleJobs"
+          :key="job.id"
+          class="TasksDropdownPreview__row border-bottom"
+        >
           <JobCard :item="job" />
         </li>
       </ul>
@@ -45,8 +49,8 @@
 <script setup lang="ts">
 /**
  * TasksDropdownPreview - a fast, standalone dropdown wired to the same
- * jobs store as the legacy tasks dropdown. Renders the latest N export
- * jobs with no pagination so the panel is instant.
+ * jobs store as the legacy tasks dropdown. Renders the latest N exports
+ * and additions to a collection, with no pagination so the panel is instant.
  *
  * The toggle button shows an unread-count badge (jobs updated since the
  * user last closed the dropdown) instead of auto-opening the panel.
@@ -69,7 +73,7 @@ import { useSettingsStore } from '@/stores/settings'
 export interface TasksDropdownPreviewProps {
   /** Maximum number of jobs to render. Defaults to 4. */
   maxItems?: number
-  /** If true, show every job type instead of only exports. */
+  /** If true, show every job type instead of only exports and additions to a collection. */
   includeAllTypes?: boolean
 }
 
@@ -88,11 +92,11 @@ const settingsStore = useSettingsStore()
 const dropdownRef = ref<{ show: () => void; hide: () => void } | null>(null)
 const isOpen = ref(false)
 
-const EXPORT_TYPES = new Set(['EXP', 'EXC'])
+const SHOWN_TYPES = new Set(['EXP', 'EXC', 'BCQ'])
 
 const filteredJobs = computed(() => {
   if (props.includeAllTypes) return jobsStore.items
-  return jobsStore.items.filter(job => EXPORT_TYPES.has(job.type))
+  return jobsStore.items.filter(job => SHOWN_TYPES.has(job.type))
 })
 
 const visibleJobs = computed(() => {
@@ -288,7 +292,7 @@ defineExpose({
 {
   "en": {
     "label": "Tasks",
-    "empty": "No recent exports. Your downloads will appear here.",
+    "empty": "No recent tasks. Your exports and additions to collections will appear here.",
     "viewingLast": "showing last {visible} of {total}",
     "unreadTitle": "{n} task update(s) since you last checked"
   }

@@ -758,7 +758,7 @@ defineExpose({ focus })
         "moreLikeThis": "More Topics ..."
       },
       "person": {
-        "title": "Suggested People",
+        "title": "Suggested Persons",
         "moreLikeThis": "More Persons ..."
       },
       "location": {

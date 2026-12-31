@@ -155,10 +155,7 @@ const loadMorePartialBucketsHandler = http.get(
   }
 )
 
-const generateSimpleFacet = (
-  numBuckets: number,
-  totalBuckets?: number
-): Facet => ({
+const generateSimpleFacet = (numBuckets: number, totalBuckets?: number): Facet => ({
   buckets: Array.from({ length: numBuckets }, (_, i) => ({
     value: `bucket-${i}`,
     item: {
@@ -494,7 +491,7 @@ export const FilterRemovedWhileLoading: Story = {
 }
 
 /**
- * The label "Non-image region" has a tooltip that explains it.
+ * The label "Possible non-image region" has a tooltip that explains it.
  */
 export const VisualContentFacet: Story = {
   render: Default.render,
@@ -504,16 +501,49 @@ export const VisualContentFacet: Story = {
       numBuckets: 2,
       buckets: [
         { value: 'image', label: 'Image', count: 3120 },
-        { value: 'not_image', label: 'Non-image region', count: 480 }
+        { value: 'not_image', label: 'Possible non-image region', count: 480 }
       ].map(({ value, label, count }) => ({ value, label, count, item: { id: value, label } }))
     },
     searchIndex: 'images'
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Image')).toBeVisible()
-    await expect(canvas.getByText('Non-image region')).toHaveAttribute(
+    await expect(canvas.getByText('Possible non-image region')).toHaveAttribute(
       'title',
       expect.stringContaining('classified as non-image content')
     )
+  }
+}
+
+/**
+ * Language names come from the translations, not from the API. Rare languages are often
+ * mistakes of the language identification, but they need a name too.
+ */
+export const RareLanguages: Story = {
+  render: Default.render,
+  args: {
+    facet: {
+      type: 'language',
+      numBuckets: 10,
+      buckets: Object.entries({
+        eo: 22,
+        tl: 20,
+        sv: 12,
+        bs: 5,
+        vi: 4,
+        id: 2,
+        sk: 2,
+        sw: 2,
+        ms: 1,
+        nb: 1
+      }).map(([value, count]) => ({ value, count, item: { id: value, label: value } }))
+    },
+    collapsible: false
+  },
+  play: async ({ canvas }) => {
+    const row = (name: string) => canvas.getByText(name).closest('.FilterFacetBucket')
+    await expect(row('Swedish')).toHaveTextContent('Swedish (12 results)')
+    await expect(row('Swahili')).toHaveTextContent('Swahili (2 results)')
+    await expect(canvas.queryByText(/buckets\.language/)).toBeNull()
   }
 }

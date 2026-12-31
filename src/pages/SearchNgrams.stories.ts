@@ -6,9 +6,55 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { deserializeFilters } from '@/logic/filters'
 import SearchNgrams from './SearchNgrams.vue'
 
-const years = Array.from({ length: 10 }, (_, index) => 1910 + index)
+const years = Array.from({ length: 200 }, (_, i) => 1820 + i)
 
-/** Installs the router of the app in the story, because the page uses `useRoute`. */
+const facetsHandler = http.get('/api/search-facets/search', ({ request }) => {
+  const { searchParams } = new URL(request.url)
+  if (![...searchParams.values()].includes('year')) return HttpResponse.json({ data: [] })
+  // Like the API: the years with the most content items come first, 10 unless a limit is given.
+  const buckets = years
+    .map(year => ({ value: year, count: 5000 - Math.abs(year - 1934) * 20, item: { y: year } }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, Number(searchParams.get('limit') ?? 10))
+  return HttpResponse.json({
+    data: [
+      { type: 'daterange', numBuckets: 0, buckets: [] },
+      { type: 'year', numBuckets: years.length, buckets }
+    ]
+  })
+})
+
+const emptyFacetsHandler = http.get('/api/search-facets/search', () =>
+  HttpResponse.json({ data: [] })
+)
+
+const collectionFacetHandler = http.get('/api/search-facets/search/collection', () =>
+  HttpResponse.json({ type: 'collection', numBuckets: 0, buckets: [] })
+)
+
+const trendsHandler = http.post('/api/ngram-trends', () => {
+  const values = years.map(year => 200 - Math.abs(year - 1934))
+  return HttpResponse.json({
+    trends: [{ ngram: 'europa', values, total: values.reduce((sum, value) => sum + value, 0) }],
+    domainValues: years.map(String),
+    totals: years.map(() => 1000000),
+    timeInterval: 'year'
+  })
+})
+
+// Like the API: a word that does not occur has 0 mentions in every year.
+const noMentionsHandler = http.post('/api/ngram-trends', () =>
+  HttpResponse.json({
+    trends: [{ ngram: 'xqzzyv', values: years.map(() => 0), total: 0 }],
+    domainValues: years.map(String),
+    totals: years.map(() => 1000000),
+    timeInterval: 'year'
+  })
+)
+
+/**
+ * Installs the router of the app in the story, because the page uses `useRoute`.
+ */
 const withRoute = (initialRoute: string) => () => ({
   setup() {
     const router = createRouter({
@@ -16,10 +62,11 @@ const withRoute = (initialRoute: string) => () => ({
       // The page and its sidebar link to these routes.
       routes: [
         ['home', '/'],
-        ['search', '/search'],
         ['searchImages', '/search/images'],
+        ['search', '/search'],
         ['searchNgrams', '/search/ngrams'],
-        ['faq', '/faq']
+        ['faq', '/faq'],
+        ['newspaper', '/newspaper/:newspaper_id']
       ].map(([name, path]) => ({ name, path, component: { template: '<div />' } }))
     })
     getCurrentInstance()!.appContext.app.use(router)
@@ -30,60 +77,59 @@ const withRoute = (initialRoute: string) => () => ({
 
 const meta: Meta<typeof SearchNgrams> = {
   component: SearchNgrams,
+  tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    msw: {
-      handlers: [
-        http.get('/api/search-facets/search', () =>
-          HttpResponse.json({
-            data: [
-              {
-                type: 'year',
-                numBuckets: years.length,
-                buckets: years.map(year => ({ value: year, count: 100, label: `${year}` }))
-              }
-            ],
-            pagination: { total: 1, limit: 25, offset: 0 }
-          })
-        ),
-        http.get('/api/search-facets/search/collection', () =>
-          HttpResponse.json({ type: 'collection', numBuckets: 0, buckets: [] })
-        ),
-        http.post('/api/ngram-trends', () =>
-          HttpResponse.json({
-            trends: [{ ngram: 'train', total: 145, values: years.map((_, index) => 10 + index) }],
-            domainValues: years.map(String),
-            totals: years.map(() => 1000000),
-            timeInterval: 'year'
-          })
-        )
-      ]
-    }
+    msw: { handlers: [facetsHandler, collectionFacetHandler, trendsHandler] }
   }
 }
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Nothing is searched yet. */
+/**
+ * The number of content items and the publication date chart cover all 200 years,
+ * not only the 25 years with the most content items.
+ */
+export const AllYears: Story = {
+  decorators: [withRoute('/search/ngrams?unigrams=europa')],
+  play: async ({ canvas }) => {
+    const total = years.reduce((sum, year) => sum + 5000 - Math.abs(year - 1934) * 20, 0)
+    await expect(
+      await canvas.findByText(new RegExp(total.toLocaleString('en')), {}, { timeout: 5000 })
+    ).toBeVisible()
+  }
+}
+
+/** Nothing is searched yet: the page asks for a word, and the button to add similar words is shown. */
 export const NoUnigram: Story = {
   decorators: [withRoute('/search/ngrams')],
   play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/no unigram has been selected/)).toBeVisible()
     await expect(await canvas.findByRole('button', { name: 'add similar words' })).toBeVisible()
   }
 }
 
 /** The unigram can be opened in the search page. */
 export const OneUnigram: Story = {
-  decorators: [withRoute('/search/ngrams?unigrams=train')],
+  decorators: [withRoute('/search/ngrams?unigrams=europa')],
   play: async ({ canvas }) => {
     const link = await canvas.findByRole('link', { name: 'Open in Search page' })
     await waitFor(() => {
       const url = new URL(link.getAttribute('href')!, window.location.origin)
       expect(url.pathname).toBe('/search')
       expect(deserializeFilters(url.searchParams.get('sq'))).toMatchObject([
-        { type: 'string', q: 'train' }
+        { type: 'string', q: 'europa' }
       ])
     })
+  }
+}
+
+/** The word does not occur in any content item. */
+export const NoContentItems: Story = {
+  parameters: { msw: { handlers: [emptyFacetsHandler, noMentionsHandler] } },
+  decorators: [withRoute('/search/ngrams?unigrams=xqzzyv')],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/no content items/, {}, { timeout: 5000 })).toBeVisible()
   }
 }

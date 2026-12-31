@@ -71,8 +71,15 @@
         >
         <span
           class="small-caps"
-          v-else-if="['imageContentType', 'imageVisualContent'].includes(filter.type)"
-          ><ImageTypeLabel :label="item.label ?? String(item.id)"
+          v-else-if="
+            [
+              'imageVisualContent',
+              'imageTechnique',
+              'imageCommunicationGoal',
+              'imageContentType'
+            ].includes(filter.type)
+          "
+          ><ImageTypeLabel :label="item.label ?? String(item.id)" :value="String(item.id)"
         /></span>
         <template v-else-if="filter.type === 'topic'">
           <span class="small-caps" v-if="item.label">{{ item.label }}</span>
@@ -232,8 +239,10 @@ const hiddenCount = computed(() => filterItems.value.length - visibleItems.value
       "permissionExplore": "with explore access:",
       "permissionGetTranscript": "with transcript access:",
       "permissionGetImage": "with facsimile access:",
-      "imageContentType": "with content type:",
-      "imageVisualContent": "being:"
+      "imageVisualContent": "with image detection:",
+      "imageTechnique": "with technique:",
+      "imageCommunicationGoal": "with purpose:",
+      "imageContentType": "with visual category:"
     },
     "exclude": {
       "sourceMedium": "not",
@@ -277,8 +286,10 @@ const hiddenCount = computed(() => filterItems.value.length - visibleItems.value
       "permissionExplore": "without WebApp access:",
       "permissionGetTranscript": "without transcript access:",
       "permissionGetImage": "without facsimile access:",
-      "imageContentType": "without content type:",
-      "imageVisualContent": "not being:"
+      "imageVisualContent": "without image detection:",
+      "imageTechnique": "without technique:",
+      "imageCommunicationGoal": "without purpose:",
+      "imageContentType": "without visual category:"
     }
   }
 }

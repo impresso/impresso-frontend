@@ -185,7 +185,7 @@ export const MentionHelp: Story = {
       '/faq#what-is-the-difference-between-a-mention-and-a-linked-entity'
     )
     await expect(input).toHaveValue('Marie Curie')
-    await expect(canvas.getByText('Suggested People')).toBeVisible()
+    await expect(canvas.getByText('Suggested Persons')).toBeVisible()
     await expect(args.onSubmit).not.toHaveBeenCalled()
   }
 }

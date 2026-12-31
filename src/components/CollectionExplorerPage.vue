@@ -51,12 +51,7 @@
           </b-nav-item>
           <i-dropdown
             v-model="orderBy"
-            :options="
-              orderByOptions.map(value => ({
-                value,
-                text: $t(`label_sort_${value}`)
-              }))
-            "
+            :options="toOrderByOptions($t, orderByOptions)"
             class="mr-auto"
             size="sm"
             variant="outline-tertiary"
@@ -173,6 +168,7 @@ import ContentItemListItem from './modules/lists/ContentItem.vue'
 import { FindQuery } from '@/services/types/contentItems'
 import { ContentItem } from '@/models/generated/canonical/contentItem'
 import { TextContentItemFacets } from '@/logic/filters.js'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 
 const userStore = useUserStore()
 
@@ -402,9 +398,7 @@ watch(
     "label_all_overview": "Overview of my collected items",
     "label_all_ci": "List of my collected Items",
     "label_TabOverview": "Overview",
-    "label_TabContentItems": "Content Items",
-    "label_sort_-date": "publication date, most recent first",
-    "label_sort_date": "publication date, oldest first"
+    "label_TabContentItems": "Content Items"
   }
 }
 </i18n>

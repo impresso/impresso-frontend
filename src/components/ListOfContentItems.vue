@@ -21,12 +21,7 @@
           <div class="small-caps">{{ $t('sortBy') }}</div>
           <i-dropdown
             v-model="orderBy"
-            :options="
-              orderByOptions.map(value => ({
-                value,
-                text: $t(`label_sort_${value}`)
-              }))
-            "
+            :options="toOrderByOptions($t, orderByOptions)"
             class="mr-auto"
             size="sm"
             variant="outline-tertiary"
@@ -84,6 +79,7 @@ import { contentItems as contentItemService } from '@/services'
 import type { ServiceFindParams } from '@/services/types'
 import ListOfFindResponseItems from '@/components/ListOfFindResponseItems.vue'
 import { useScrollToTop } from '@/composables/useScrollToTop'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import type { ListOfFindResponseItemsExposed } from '@/components/ListOfFindResponseItems.vue'
 import ContentItem from './modules/lists/ContentItem.vue'
 import Alert from './Alert.vue'
@@ -114,7 +110,7 @@ const emit = defineEmits<{
 }>()
 
 const orderBy = ref('-date')
-const orderByOptions = ['date', '-date', 'ocrQuality', '-ocrQuality']
+const orderByOptions = ['-date', 'date', '-ocrQuality', 'ocrQuality']
 
 const isSuccess = ref(false)
 const topOfListRef = ref<HTMLElement | null>(null)
@@ -153,14 +149,3 @@ defineExpose({
   refreshFromFirstPage
 })
 </script>
-<i18n lang="json">
-{
-  "en": {
-    "sortBy": "Sort by",
-    "label_sort_date": "Date (ascending)",
-    "label_sort_-date": "Date (descending)",
-    "label_sort_ocrQuality": "OCR Quality (low first)",
-    "label_sort_-ocrQuality": "OCR Quality (top first)"
-  }
-}
-</i18n>

@@ -19,6 +19,34 @@ const iiifPreviewUrls = [
   'https://impresso-project.ch/img/impresso-preview-4.jpg'
 ]
 
+const buildImageTypes = (
+  types: Record<string, [value: string, label: string]>
+): Pick<IImage, 'imageTypes' | 'imageTypeValues'> => ({
+  imageTypes: Object.fromEntries(Object.entries(types).map(([key, [, label]]) => [key, label])),
+  imageTypeValues: Object.fromEntries(Object.entries(types).map(([key, [value]]) => [key, value]))
+})
+
+const MockImageTypes = [
+  buildImageTypes({
+    visualContent: ['image', 'Image'],
+    technique: ['not_photograph', 'Non-photographic'],
+    communicationGoal: ['decorative', 'Decorative'],
+    visualContentType: ['other', 'Other']
+  }),
+  buildImageTypes({
+    visualContent: ['image', 'Image'],
+    technique: ['photograph', 'Photographic'],
+    communicationGoal: ['informative_or_illustrative', 'Informative or illustrative'],
+    visualContentType: ['human_rep_portrait', 'Portrait']
+  }),
+  buildImageTypes({
+    visualContent: ['not_image', 'Possible non-image region'],
+    technique: ['photograph', 'Photographic'],
+    communicationGoal: ['informative_or_illustrative', 'Informative or illustrative'],
+    visualContentType: ['human_rep_scene', 'Scene with people']
+  })
+]
+
 function buildImage(index: number): IImage {
   const isEven = index % 2 === 0
   const year = 1900 + (index % 40)
@@ -29,6 +57,7 @@ function buildImage(index: number): IImage {
     },
     caption: `Sample caption for image #${index}`,
     issueId: `issue-${year}-${index}`,
+    ...MockImageTypes[index % MockImageTypes.length],
     contentItemId: `ci-${index}`,
     previewUrl: iiifPreviewUrls[index % iiifPreviewUrls.length],
     pageNumbers: [1 + (index % 8)],

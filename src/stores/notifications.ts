@@ -16,6 +16,8 @@ export interface Notification {
   type: 'success' | 'error' | 'info'
 }
 
+const DefaultNotificationDuration = 5000
+
 export interface StoredNotification extends Notification {
   id: string
 }
@@ -89,12 +91,12 @@ export const useNotificationsStore = defineStore('notifications', {
     setInitSequenceDone() {
       this.initSequenceDone = true
     },
-    addNotification(notification: Notification) {
+    addNotification(notification: Notification, duration = DefaultNotificationDuration) {
       const id = v4()
       this.notifications = [...this.notifications, { ...notification, id }]
       setTimeout(() => {
         this.notifications = this.notifications.filter(n => n.id !== id)
-      }, 5000)
+      }, duration)
       console.log('notification', this.notifications)
     },
     removeNotification(id: string) {

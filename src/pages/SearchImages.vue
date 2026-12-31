@@ -6,6 +6,7 @@
       :ignored-filter-types="ignoredFilterTypes"
       :facets="facets"
       contextTag="images"
+      with-section-labels
       searchIndex="images"
       @changed="handleFiltersChanged"
     >
@@ -141,17 +142,17 @@
             </ellipsis>
           </b-navbar-nav>
           <b-navbar-nav class="ml-auto pl-2 align-items-center" v-if="!isSimilaritySearch">
-            <label class="mr-1 mb-0 text-nowrap">{{ $t('label_order') }}</label>
+            <label class="mr-1 mb-0 text-nowrap">{{ $t('sortBy') }}</label>
             <i-dropdown
               v-model="orderBy"
-              :options="translatedOrderByOptions"
+              :options="toOrderByOptions($t, orderByOptions)"
               size="sm"
               variant="outline-primary"
               class="pl-1"
             />
           </b-navbar-nav>
           <b-navbar-nav class="ml-auto pl-2 align-items-center" v-else>
-            <label class="mr-1 mb-0 text-nowrap">{{ $t('label_order') }}</label>
+            <label class="mr-1 mb-0 text-nowrap">{{ $t('sortBy') }}</label>
             <b class="small-caps font-weight-bold">{{ $t('sort_by_similarity') }}</b>
             <label class="ml-3 mr-1 mb-0 text-nowrap">{{ $t('label_similarity_model') }}</label>
             <i-dropdown
@@ -181,6 +182,7 @@
             <ImageContentItem
               :image="searchResult"
               showImageTypes
+              :filters="availableFiltersWithItems"
               showLink
               showPreview
               :showContentItemAccess="false"
@@ -232,7 +234,6 @@
 {
   "en": {
     "similar_to_image": "Similar to this image",
-    "label_order": "Order By",
     "sort_by_similarity": "Similarity",
     "label_similarity_model": "Compare using",
     "similarity_model_dinov2-1024": "Visual appearance (DINOv2)",
@@ -246,10 +247,7 @@
     "loading_description": "... looking for images that match “{description}”",
     "results_description": "No images found for “{description}” | The image that best matches “{description}” | The {n} images that best match “{description}”",
     "description_failed": "The description could not be processed. Please try again later.",
-    "description_login": "Log in to see the images that match this description.",
-    "sort_date": "Date",
-    "sort_asc": "ascending",
-    "sort_desc": "descending"
+    "description_login": "Log in to see the images that match this description."
   }
 }
 </i18n>
@@ -272,6 +270,7 @@ import type { SearchMode } from '@/components/SearchModeSwitch.vue'
 import { useImageFacets } from '@/composables/useImageFacets'
 import { useImageDescriptionFilter } from '@/composables/useImageDescriptionFilter'
 import { useSimilarImagesFilter } from '@/composables/useSimilarImagesFilter'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
 import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import {
@@ -453,28 +452,7 @@ const isFront = computed<boolean>({
   }
 })
 
-interface OrderByOptionSpec {
-  value: string
-  textKey: string
-  suffixKey: string
-}
-
-const orderByOptions: OrderByOptionSpec[] = [
-  { value: '-date', textKey: 'sort_date', suffixKey: 'sort_desc' },
-  { value: 'date', textKey: 'sort_date', suffixKey: 'sort_asc' }
-]
-
-/**
- * `i-dropdown` accepts `{ value, text }[]`, so the labels have to be
- * resolved eagerly. `proxy.$t` is used here (rather than `useI18n`) to keep
- * setup free of the `useI18n` hook per project conventions.
- */
-const translatedOrderByOptions = computed(() =>
-  orderByOptions.map(o => ({
-    value: o.value,
-    text: `${proxy.$t(o.textKey)} ${proxy.$t(o.suffixKey)}`
-  }))
-)
+const orderByOptions = ['-date', 'date'] as const
 
 const orderBy = computed<string>({
   get() {

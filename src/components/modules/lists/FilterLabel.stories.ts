@@ -123,7 +123,34 @@ export const NonImageRegionFilter: Story = {
       op: 'OR',
       type: 'imageVisualContent',
       q: ['not_image'],
-      items: [{ id: 'not_image', label: 'Non-image region' }]
+      items: [{ id: 'not_image', label: 'Possible non-image region' }]
+    }
+  } as FilterAsLabelProps
+}
+
+export const VisualCategoryFilter: Story = {
+  args: {
+    filter: {
+      context: 'include',
+      op: 'OR',
+      type: 'imageContentType',
+      q: ['human_rep_scene', 'human_rep_portrait'],
+      items: [
+        { id: 'human_rep_scene', label: 'Scene with people' },
+        { id: 'human_rep_portrait', label: 'Portrait' }
+      ]
+    }
+  } as FilterAsLabelProps
+}
+
+export const ExcludedPurposeFilter: Story = {
+  args: {
+    filter: {
+      context: 'exclude',
+      op: 'OR',
+      type: 'imageCommunicationGoal',
+      q: ['advertising'],
+      items: [{ id: 'advertising', label: 'Advertising' }]
     }
   } as FilterAsLabelProps
 }

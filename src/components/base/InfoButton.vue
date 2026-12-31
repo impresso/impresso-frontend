@@ -53,7 +53,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { arrow, offset, useFloating, autoPlacement, type Side } from '@floating-ui/vue'
+import { arrow, offset, shift, useFloating, autoPlacement, type Side } from '@floating-ui/vue'
 import { useClickOutside } from '@/composables/useClickOutside'
 import { useSettingsStore } from '@/stores/settings'
 import { useFaqContent, type FAQItem } from '@/composables/useFaqContent'
@@ -101,6 +101,8 @@ const middleware = computed(() => {
   return [
     ...(props.placement == null ? [autoPlacement()] : []),
     offset(props.offsetOptions),
+    // Keep long help inside the window.
+    ...(props.teleport ? [shift({ padding: 8 })] : []),
     arrow({ element: floatingArrow })
   ]
 })

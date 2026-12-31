@@ -1,8 +1,12 @@
 import { defineComponent, computed, ref, nextTick } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { useSearchQueriesComparison } from '@/composables/useSearchQueriesComparison'
-import { serializeFilters } from '@/logic/filters'
+import {
+  ComparisonFacets,
+  useSearchQueriesComparison
+} from '@/composables/useSearchQueriesComparison'
+import messages from '@/i18n/messages'
+import { serializeFilters, TextContentItemFacets } from '@/logic/filters'
 import type { Filter } from '@/models'
 import type { Comparable } from '@/logic/queryComparison'
 
@@ -23,6 +27,33 @@ vi.mock('@/services', () => ({
   filtersItems: { find: services.findFilters }
 }))
 
+describe('comparison facets', () => {
+  const types = ComparisonFacets.map(([type]) => type).filter(type => type !== 'year')
+
+  it('are in the same order as in the sidebar of the search page', () => {
+    expect(types).toEqual([
+      'language',
+      'mediaSource',
+      'type',
+      'country',
+      'person',
+      'location',
+      'nag',
+      'organisation',
+      'topic'
+    ])
+    expect(types).toEqual(TextContentItemFacets.filter(type => types.includes(type)))
+  })
+
+  it('have the same singular name as in the sidebar', () => {
+    const labels: Record<string, unknown> = messages.en.label
+    types.forEach(type => {
+      const { title, filterTitle } = labels[type] as { title: string; filterTitle: string }
+      expect(title.split(' | ')[1]).toBe(filterTitle[0].toUpperCase() + filterTitle.slice(1))
+    })
+  })
+})
+
 describe('comparison filter enrichment', () => {
   it('immediately shows updated filters and ignores a late response for the old query', async () => {
     const oldFilter: Filter = { type: 'string', q: 'old' }
@@ -40,18 +71,20 @@ describe('comparison filter enrichment', () => {
     const left = ref<Comparable>({ type: 'query', query: { filters: [oldFilter] } })
     const right = ref<Comparable>({ type: 'query' })
     let comparison!: ReturnType<typeof useSearchQueriesComparison>
-    const wrapper = mount(defineComponent({
-      setup() {
-        comparison = useSearchQueriesComparison({
-          leftComparable: computed(() => left.value),
-          rightComparable: computed(() => right.value),
-          barSortingMethod: computed(() => 'HighestAbsoluteIntersection'),
-          getBucketLabel: () => undefined,
-          selectCollectionLabel: () => ''
-        })
-        return () => null
-      }
-    }))
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          comparison = useSearchQueriesComparison({
+            leftComparable: computed(() => left.value),
+            rightComparable: computed(() => right.value),
+            barSortingMethod: computed(() => 'HighestAbsoluteIntersection'),
+            getBucketLabel: () => undefined,
+            selectCollectionLabel: () => ''
+          })
+          return () => null
+        }
+      })
+    )
     await flushPromises()
 
     left.value = { type: 'query', query: { filters: [newFilter] } }
@@ -75,18 +108,20 @@ describe('comparison filter enrichment', () => {
     const addedFilter: Filter = { type: 'person', q: 'person-1', context: 'include' }
     const left = ref<Comparable>({ type: 'query', query: { filters: leftFilters } })
     const right = ref<Comparable>({ type: 'query', query: { filters: rightFilters } })
-    const wrapper = mount(defineComponent({
-      setup() {
-        useSearchQueriesComparison({
-          leftComparable: computed(() => left.value),
-          rightComparable: computed(() => right.value),
-          barSortingMethod: computed(() => 'HighestAbsoluteIntersection'),
-          getBucketLabel: () => undefined,
-          selectCollectionLabel: () => ''
-        })
-        return () => null
-      }
-    }))
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          useSearchQueriesComparison({
+            leftComparable: computed(() => left.value),
+            rightComparable: computed(() => right.value),
+            barSortingMethod: computed(() => 'HighestAbsoluteIntersection'),
+            getBucketLabel: () => undefined,
+            selectCollectionLabel: () => ''
+          })
+          return () => null
+        }
+      })
+    )
     await flushPromises()
     services.findFacets.mockClear()
     services.findItems.mockClear()
@@ -101,9 +136,11 @@ describe('comparison filter enrichment', () => {
     expect(services.findItems).toHaveBeenCalledWith({
       query: { filters: [...rightFilters, addedFilter], limit: 0 }
     })
-    expect(services.compare).toHaveBeenCalledWith(expect.objectContaining({
-      filtersSets: [leftFilters, [...rightFilters, addedFilter]]
-    }))
+    expect(services.compare).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filtersSets: [leftFilters, [...rightFilters, addedFilter]]
+      })
+    )
     wrapper.unmount()
   })
 })
