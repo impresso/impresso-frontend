@@ -9,15 +9,42 @@
       searchIndex="images"
       @changed="handleFiltersChanged"
     >
-      <template v-slot:header>
+      <template v-slot:header="{ focusHandler }">
         <div class="mb-2">
           <filter-image-upload v-if="enableUpload" />
-          <search-input
-            ref="searchInputRef"
-            :placeholder="$t('search_captions')"
-            @submit="onSearchQuery"
-          />
-          <ImageDescriptionSearch v-model="description" class="mt-2" :isLoggedIn="isLoggedIn" />
+          <div class="d-flex gap-1 mb-2">
+            <Autocomplete
+              ref="autocompleteRef"
+              class="flex-grow-1"
+              v-model:search-mode="autocompleteSearchMode"
+              :enable-mode-switch="true"
+              :available-search-modes="['keyword', 'semantic']"
+              :allowed-suggestion-types="ImageSuggestionTypes"
+              :keyword-placeholder="$t('search_captions')"
+              @submit="onSuggestion"
+              @submit-semantic="onSemanticSearch"
+              @input-focus="focusHandler"
+              :filters="availableFiltersWithItems"
+            >
+              <template v-if="autocompleteSearchMode === 'semantic'" #hint>
+                <p class="small text-muted mt-1 mb-0">
+                  {{ $t(isLoggedIn ? 'description_hint' : 'description_hint_login') }}
+                </p>
+              </template>
+              <template v-if="description" #append>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary px-2 pt-1"
+                  :title="$t('clear_description')"
+                  :aria-label="$t('clear_description')"
+                  data-testid="image-description-clear"
+                  @click="description = ''"
+                >
+                  <icon name="cross" :stroke-width="2" :height="16" :width="16" />
+                </button>
+              </template>
+            </Autocomplete>
+          </div>
           <!-- next to the filter pills, because it is combined with them -->
           <div
             v-if="similarToImage"
@@ -213,6 +240,9 @@
     "similarity_model_siglip2-768": "Image content (SigLIP 2)",
     "no_similar_images": "No similar images found. The selected method may not be available for this image.",
     "search_captions": "Search in captions ...",
+    "clear_description": "Remove the description",
+    "description_hint": "Compares your description with the images themselves, not with their captions.",
+    "description_hint_login": "Log in to find images by describing them.",
     "loading_description": "... looking for images that match “{description}”",
     "results_description": "No images found for “{description}” | The image that best matches “{description}” | The {n} images that best match “{description}”",
     "description_failed": "The description could not be processed. Please try again later.",
@@ -236,7 +266,8 @@ import Pagination from '@/components/modules/Pagination.vue'
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
 import Ellipsis from '@/components/modules/Ellipsis.vue'
-import SearchInput from '@/components/modules/SearchInput.vue'
+import Autocomplete from '@/components/Autocomplete.vue'
+import type { SearchMode } from '@/components/SearchModeSwitch.vue'
 
 import { useImageFacets } from '@/composables/useImageFacets'
 import { useImageDescriptionFilter } from '@/composables/useImageDescriptionFilter'
@@ -261,11 +292,12 @@ import type { IImage, Filter, FilterType, FacetType } from '@/models'
 import { includes } from '@/util/fn'
 import Icon from '@/components/base/Icon.vue'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
-import ImageDescriptionSearch from '@/components/images/ImageDescriptionSearch.vue'
 import ImageContentItem from '@/components/images/ImageContentItem.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 
 const AllowedFilterTypes = SupportedFiltersByContext.images
+/** Suggestions that the image search can filter by: the sources and the dates. */
+const ImageSuggestionTypes = ['newspaper', 'daterange']
 
 const MIN_LIMIT = 12
 const MAX_LIMIT = 50
@@ -314,9 +346,10 @@ const isLoading = ref(false)
 const selectedItems = ref<IImage[]>([])
 const similarToImage = ref<IImage | null>(null)
 const searchResults = ref<IImage[]>([])
-const searchInputRef = ref<{
+const autocompleteRef = ref<{
   focus(): void
 } | null>(null)
+const autocompleteSearchMode = ref<SearchMode>('keyword')
 const paginationTotalRows = ref(0)
 const canLoadRandomPage = computed(() => !isLoading.value && paginationTotalRows.value > 0)
 
@@ -533,12 +566,23 @@ function onRemoveSimilarTo() {
   similarToImageId.value = ''
 }
 
-function onSearchQuery({ q = '' }: { q?: string }) {
-  handleFiltersChanged(
-    availableFiltersWithItems.value.concat(
-      q.trim().length ? [FilterFactory.create({ type: 'title', q })] : []
-    )
-  )
+/**
+ * Keyword searches are caption searches, which is the `title` filter here. A new
+ * caption search replaces the previous one.
+ */
+function onSuggestion(filter: Filter | Filter[]) {
+  const added = ([] as Filter[])
+    .concat(filter)
+    .map(f => (f.type === 'string' ? FilterFactory.create({ ...f, type: 'title' }) : f))
+  const hasNewTitle = added.some(({ type }) => type === 'title')
+  const kept = hasNewTitle
+    ? availableFiltersWithItems.value.filter(({ type }) => type !== 'title')
+    : availableFiltersWithItems.value
+  handleFiltersChanged(kept.concat(added))
+}
+
+function onSemanticSearch(text: string) {
+  if (text) description.value = text
 }
 
 async function loadRandomPage() {
@@ -664,7 +708,7 @@ watch(
 onMounted(() => {
   // Focus the search field as soon as the page is ready.
   nextTick(() => {
-    searchInputRef.value?.focus()
+    autocompleteRef.value?.focus()
   })
 })
 </script>

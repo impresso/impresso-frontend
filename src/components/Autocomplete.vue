@@ -15,7 +15,10 @@
         ref="input"
         class="flex-grow-1"
         v-model="q"
-        :placeholder="$t(`searchModes.${searchMode}.placeholder`)"
+        :placeholder="
+          (searchMode === 'keyword' && keywordPlaceholder) ||
+          $t(`searchModes.${searchMode}.placeholder`)
+        "
         :icon="searchModeIcon"
         :submit-title="$t(`searchModes.${searchMode}.submit`)"
         :submit-on-enter="false"
@@ -33,6 +36,7 @@
       </SearchInput>
       <slot name="extra-actions"></slot>
     </div>
+    <slot name="hint" :search-mode="searchMode" />
     <div class="suggestions position-absolute pb-2" v-show="showSuggestions">
       <p v-if="queryProblem" class="query-hint small m-0 px-2 py-2 border-bottom" role="alert">
         {{ $t(`queryHint.${queryProblem}`) }}
@@ -235,6 +239,10 @@ export interface AutocompleteProps {
   enableModeSwitch?: boolean
   searchMode?: SearchMode
   availableSearchModes?: SearchMode[]
+  /** Suggestion types to offer. All of them when not set. */
+  allowedSuggestionTypes?: string[]
+  /** Replaces the placeholder of the keyword mode. */
+  keywordPlaceholder?: string
 }
 
 const props = withDefaults(defineProps<AutocompleteProps>(), {
@@ -245,6 +253,12 @@ const props = withDefaults(defineProps<AutocompleteProps>(), {
   searchMode: 'keyword',
   availableSearchModes: () => ['keyword', 'semantic', 'prompt']
 })
+
+const enabledTypes = computed(() =>
+  props.allowedSuggestionTypes
+    ? AVAILABLE_TYPES.filter(type => props.allowedSuggestionTypes!.includes(type))
+    : AVAILABLE_TYPES
+)
 
 const emit = defineEmits<{
   (e: 'submit', filter: Filter | Filter[]): void
@@ -312,7 +326,7 @@ const suggestionData = computed(() => {
   let idx = staticSuggestions.value.length - 1
   let selectableSuggestionsList: Suggestion[] = [...staticSuggestions.value]
 
-  AVAILABLE_TYPES.forEach(type => {
+  enabledTypes.value.forEach(type => {
     if (index[type]) {
       index[type] = index[type].map(d => {
         idx += 1
@@ -347,7 +361,7 @@ const selectableSuggestions = computed(() => suggestionData.value.selectableSugg
 const maxSelectedIndex = computed(() => suggestionData.value.maxSelectedIndex)
 
 const suggestionTypes = computed(() => {
-  return AVAILABLE_TYPES.filter(type => !!suggestionIndex.value[type])
+  return enabledTypes.value.filter(type => !!suggestionIndex.value[type])
 })
 
 const searchModeIcon = computed(() => {

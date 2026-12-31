@@ -1,4 +1,4 @@
-import { flushPromises, shallowMount } from '@vue/test-utils'
+import { flushPromises, shallowMount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { LocationQueryRaw } from 'vue-router'
@@ -6,6 +6,7 @@ import { nextTick, type App } from 'vue'
 import SearchImages from './SearchImages.vue'
 import FilterFactory from '@/models/FilterFactory'
 import { serializeFilters } from '@/logic/filters'
+import type { Filter } from '@/models'
 
 const { findImages, findFacets, getImage, embedText, userStore } = vi.hoisted(() => ({
   embedText: vi.fn(),
@@ -58,6 +59,22 @@ async function mountSearch(query: LocationQueryRaw = {}) {
       renderStubDefaultSlot: true,
       stubs: {
         'i-layout': { template: '<div><slot /></div>' },
+        SearchSidebar: {
+          template: '<div><slot name="header" :focusHandler="() => {}" /><slot /></div>'
+        },
+        Autocomplete: {
+          name: 'Autocomplete',
+          props: [
+            'allowedSuggestionTypes',
+            'availableSearchModes',
+            'enableModeSwitch',
+            'filters',
+            'keywordPlaceholder',
+            'searchMode'
+          ],
+          methods: { focus() {} },
+          template: '<div><slot name="hint" /></div>'
+        },
         'i-layout-section': { template: '<div><slot name="header" /><slot /></div>' },
         PageNavbarHeading: { template: '<div><slot name="actions" /></div>' },
         'b-button': {
@@ -72,7 +89,8 @@ async function mountSearch(query: LocationQueryRaw = {}) {
       }
     }
   })
-  return { wrapper, router, button: () => wrapper.get('button') }
+  const button = () => wrapper.findAll('button').find(b => b.text() === 'actions.loadRandomPage')!
+  return { wrapper, router, button }
 }
 
 const mounted: Awaited<ReturnType<typeof mountSearch>>[] = []
@@ -377,6 +395,63 @@ describe('SearchImages similar images button', () => {
   it('does not change the filters without a caption query', async () => {
     const { query, sq } = await clickSimilar([mediaSource])
     expect(query()).toMatchObject({ similarTo: 'image-2', sq })
+  })
+})
+
+describe('SearchImages search input', () => {
+  const autocomplete = (wrapper: VueWrapper) => wrapper.findComponent({ name: 'Autocomplete' })
+
+  it('configures the autocomplete for captions and descriptions only', async () => {
+    const { wrapper } = await setup()
+    const input = autocomplete(wrapper)
+    expect(input.props('keywordPlaceholder')).toBe('search_captions')
+    expect(input.props('availableSearchModes')).toEqual(['keyword', 'semantic'])
+    expect(input.props('allowedSuggestionTypes')).toEqual(['newspaper', 'daterange'])
+  })
+
+  it('turns a keyword submission into the caption filter', async () => {
+    const { wrapper } = await setup()
+    const isFront = FilterFactory.create({ type: 'isFront' })
+    await wrapper.setProps({ filtersWithItems: [isFront] })
+    autocomplete(wrapper).vm.$emit(
+      'submit',
+      FilterFactory.create({ type: 'string', q: ['Jeep'], op: 'OR', context: 'include' })
+    )
+    const [[filters]] = wrapper.emitted('filters-changed')!.slice(-1) as [Filter[]][]
+    expect(filters.map(({ type }) => type)).toEqual(['isFront', 'title'])
+    expect(filters[1].q).toEqual(['Jeep'])
+  })
+
+  it('replaces the previous caption filter', async () => {
+    const { wrapper } = await setup()
+    const isFront = FilterFactory.create({ type: 'isFront' })
+    await wrapper.setProps({
+      filtersWithItems: [isFront, FilterFactory.create({ type: 'title', q: 'old' })]
+    })
+    autocomplete(wrapper).vm.$emit('submit', FilterFactory.create({ type: 'title', q: 'new' }))
+    const [[filters]] = wrapper.emitted('filters-changed')!.slice(-1) as [Filter[]][]
+    expect(filters.map(({ type }) => type)).toEqual(['isFront', 'title'])
+    expect(filters[1].q).toEqual(['new'])
+  })
+
+  it('explains the description search only in semantic mode', async () => {
+    userStore.userData = { username: 'reader' }
+    const { wrapper } = await setup()
+    await flushPromises()
+    const hint = () => wrapper.find('p.text-muted')
+    expect(hint().exists()).toBe(false)
+    autocomplete(wrapper).vm.$emit('update:searchMode', 'semantic')
+    await flushPromises()
+    expect(hint().text()).toBe('description_hint')
+  })
+
+  it('searches for the description in semantic mode', async () => {
+    userStore.userData = { username: 'reader' }
+    const { wrapper, router } = await setup()
+    await flushPromises()
+    autocomplete(wrapper).vm.$emit('submit-semantic', 'a crowd in front of a train station')
+    await flushPromises()
+    expect(router.currentRoute.value.query.description).toBe('a crowd in front of a train station')
   })
 })
 
