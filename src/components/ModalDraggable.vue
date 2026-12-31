@@ -49,7 +49,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '@/components/base/Icon.vue'
 
-/** Distance in pixels to the corner with `bottomRightOnMount`. */
+/** Distance in pixels to the corner with `bottomLeftOnMount`. */
 const CornerMargin = 16
 
 export interface ModalDraggableProps {
@@ -58,8 +58,8 @@ export interface ModalDraggableProps {
   zIndex?: number
   respectBoundaries?: boolean
   centerOnMount?: boolean
-  /** Keep the window in the bottom right corner of its container until the user drags it. */
-  bottomRightOnMount?: boolean
+  /** Keep the window in the bottom left corner of its container until the user drags it, also when it is reduced. */
+  bottomLeftOnMount?: boolean
   title?: string
   reduceLabel?: string
   restoreLabel?: string
@@ -75,7 +75,7 @@ const props = withDefaults(defineProps<ModalDraggableProps>(), {
   zIndex: 2,
   respectBoundaries: false,
   centerOnMount: false,
-  bottomRightOnMount: false,
+  bottomLeftOnMount: false,
   title: '',
   reduceLabel: 'Reduce',
   restoreLabel: 'Restore',
@@ -141,9 +141,9 @@ const updateDimensions = () => {
     hasInitializedPosition.value = true
   }
 
-  if (props.bottomRightOnMount && !hasBeenDragged.value) {
+  if (props.bottomLeftOnMount && !hasBeenDragged.value) {
     position.value = {
-      x: Math.max(0, containerSize.value.width - modalSize.value.width - CornerMargin),
+      x: CornerMargin,
       y: Math.max(0, containerSize.value.height - modalSize.value.height - CornerMargin)
     }
   }
@@ -152,6 +152,15 @@ const updateDimensions = () => {
 }
 
 const containerStyle = computed(() => {
+  if (isReduced.value && props.bottomLeftOnMount) {
+    return {
+      transform: 'none',
+      bottom: `${CornerMargin}px`,
+      left: `${CornerMargin}px`,
+      zIndex: props.zIndex
+    }
+  }
+
   if (isReduced.value) {
     return {
       position: 'fixed' as const,

@@ -73,7 +73,7 @@ const visibleFilters = computed(() =>
     "tipSettings": "Adjust: change the scale and the size of the bars in the visualisation settings.",
     "currentSearch": "Your current search is applied: content items",
     "openRecentSearches": "Start from one of your recent searches",
-    "openAgain": "You can open this guide again from the Navigator."
+    "openAgain": "You can open this guide again with the button next to \"Visualisation Settings\"."
   }
 }
 </i18n>
