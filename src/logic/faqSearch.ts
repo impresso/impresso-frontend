@@ -85,7 +85,7 @@ function getExcerpt(text: string, words: string[], stems: string[]): string[] {
   const last = words[words.length - 1]
   const matches = [...text.matchAll(/[\p{L}\p{M}\p{N}]+|%/gu)].filter(([word]) => {
     const normalized = plain(word)
-    return stems.includes(stem(normalized)) || (last.length > 2 && normalized.startsWith(last))
+    return stems.includes(stem(normalized)) || (last.length > 1 && normalized.startsWith(last))
   })
   if (!matches.length) return []
   // Prefer the first place where most of the searched words are close together.
@@ -135,7 +135,7 @@ export function searchFaq(index: FaqSearchIndex, query: string): FaqSearchResult
   const scores = index.map(({ fields }) =>
     words.map((word, i) => {
       // The last word may still be incomplete while typing.
-      const isPrefix = i === words.length - 1 && word.length > 2
+      const isPrefix = i === words.length - 1 && word.length > 1
       return Math.max(
         ...fields.map(field => {
           if (field.stems.has(stems[i])) return field.weight

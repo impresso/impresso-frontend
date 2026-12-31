@@ -24,6 +24,32 @@ describe('searchFaq', () => {
     expect(find('embedd')).toContain('Word embeddings and similar words')
   })
 
+  it('finds a name from its first two letters', () => {
+    const dhIndex = buildFaqIndex([
+      {
+        id: 'section-tools',
+        title: 'Tools',
+        groups: [
+          {
+            links: [],
+            entries: [
+              {
+                id: 'dhlab',
+                title: 'What is DHLab?',
+                label: 'DHLab',
+                summary: 'A workspace for digital humanities.',
+                description: '',
+                related: [],
+                aliases: []
+              }
+            ]
+          }
+        ]
+      }
+    ])
+    expect(searchFaq(dhIndex, 'DH').map(({ label }) => label)).toEqual(['DHLab'])
+  })
+
   it('finds nothing for unknown words or an empty query', () => {
     expect(find('xylophone')).toEqual([])
     expect(find(' ?! ')).toEqual([])
