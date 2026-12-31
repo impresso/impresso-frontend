@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { serializeFilters } from '@/logic/filters'
+import { mergeFilters } from '@/logic/searchQueriesComparison'
+import { getLatestSerializedSearchQuery, setLatestSerializedSearchQuery } from '@/logic/storage'
+import type { Filter } from '@/models'
 import { SearchQueryHistoryLimit, useSearchQueriesStore } from '@/stores/searchQueries'
 
 describe('useSearchQueriesStore', () => {
@@ -91,5 +95,100 @@ describe('useSearchQueriesStore', () => {
     store.clear()
 
     expect(store.entries).toEqual([])
+  })
+})
+
+describe('useSearchQueriesStore: visited routes and latest comparison', () => {
+  const word = (q: string): Filter[] => [{ type: 'string', q, context: 'include' }]
+  const A = serializeFilters(word('cattenom'))
+  const B = serializeFilters(word('metz'))
+  const other = serializeFilters(word('vins'))
+
+  const search = (sq?: string) => ({ name: 'search', query: { sq } })
+  const compare = (query: Record<string, string>) => ({ name: 'compare', query })
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    const items = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value)
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('remembers a search opened from a link', () => {
+    const store = useSearchQueriesStore()
+    setLatestSerializedSearchQuery(other)
+    store.recordVisitedRoute(search(A))
+    expect(getLatestSerializedSearchQuery()).toBe(A)
+  })
+
+  it('keeps the latest query on a page without a query', () => {
+    const store = useSearchQueriesStore()
+    setLatestSerializedSearchQuery(A)
+    store.recordVisitedRoute({ name: 'faq', query: {} })
+    expect(getLatestSerializedSearchQuery()).toBe(A)
+  })
+
+  it.each([
+    ['left', { left: B, right: other }],
+    ['right', { left: A, right: B }]
+  ])('follows the changed panel, without a new entry in the list: %s', (_, query) => {
+    const store = useSearchQueriesStore()
+    store.recordHash(A, 'first query')
+    store.recordVisitedRoute(compare(query), compare({ left: A, right: other }))
+    expect(getLatestSerializedSearchQuery()).toBe(B)
+    expect(store.entries.map(entry => entry.hash)).toEqual([A])
+  })
+
+  it('keeps the latest query when a panel is cleared', () => {
+    const store = useSearchQueriesStore()
+    setLatestSerializedSearchQuery(A)
+    store.recordVisitedRoute(
+      compare({ left: '', right: other }),
+      compare({ left: A, right: other })
+    )
+    expect(getLatestSerializedSearchQuery()).toBe(A)
+    expect(store.entries).toEqual([])
+  })
+
+  it('stores a collection as a query', () => {
+    const store = useSearchQueriesStore()
+    const collection = serializeFilters([{ type: 'collection', q: 'abc' }])
+    store.recordVisitedRoute(compare({ left: A, right: 'c:abc' }), compare({ left: A }))
+    expect(getLatestSerializedSearchQuery()).toBe(collection)
+  })
+
+  it('does not replace the latest query when a comparison is opened from a link', () => {
+    const store = useSearchQueriesStore()
+    setLatestSerializedSearchQuery(other)
+    store.recordVisitedRoute(compare({ left: A, right: B }))
+    expect(getLatestSerializedSearchQuery()).toBe(other)
+    expect(store.entries).toEqual([])
+  })
+
+  it('leads back to the comparison from A, B, the common results or the unchanged query', () => {
+    const store = useSearchQueriesStore()
+    const query = { left: A, right: B, mode: 'compare' }
+    const common = serializeFilters(mergeFilters([word('cattenom'), word('metz')]))
+    setLatestSerializedSearchQuery(other)
+    store.recordVisitedRoute(compare(query))
+    for (const sq of [A, B, common, other]) expect(store.compareRouteQuery(sq)).toEqual(query)
+  })
+
+  it('starts a new comparison with a new query', () => {
+    const store = useSearchQueriesStore()
+    store.recordVisitedRoute(compare({ left: A, right: B }))
+    expect(store.compareRouteQuery(other)).toEqual({ left: other })
+  })
+
+  it('ignores an empty comparison', () => {
+    const store = useSearchQueriesStore()
+    store.recordVisitedRoute(compare({}))
+    expect(store.compareRouteQuery('')).toEqual({ left: '' })
   })
 })

@@ -227,9 +227,9 @@ import Logo from '@/components/Logo.vue'
 import LinkToModal from './LinkToModal.vue'
 import TasksDropdownPreview from '@/components/TasksDropdownPreview.vue'
 import { getLatestSerializedSearchQuery } from '@/logic/storage'
-import { getCompareRouteQuery, recordVisitedRoute } from '@/logic/latestComparison'
 import { useJobsStore } from '@/stores/jobs'
 import { useFeaturesStore } from '@/stores/features'
+import { useSearchQueriesStore } from '@/stores/searchQueries'
 import { useUserStore } from '@/stores/user'
 import { useNotificationsStore } from '@/stores/notifications'
 import type { ErrorMessage } from '@/stores/notifications'
@@ -254,11 +254,12 @@ const jobsStore = useJobsStore()
 const featuresStore = useFeaturesStore()
 const userStore = useUserStore()
 const notificationsStore = useNotificationsStore()
+const searchQueriesStore = useSearchQueriesStore()
 
 const jobsPaginationPerPage = 4
 
 // `sync`: the links below read the stored queries as soon as the route changes.
-watch(useRouter().currentRoute, (to, from) => recordVisitedRoute(to, from), {
+watch(useRouter().currentRoute, (to, from) => searchQueriesStore.recordVisitedRoute(to, from), {
   immediate: true,
   flush: 'sync'
 })
@@ -270,7 +271,9 @@ const searchQueryHash = computed(() => {
   return getLatestSerializedSearchQuery() ?? ''
 })
 
-const compareRouteQuery = computed(() => getCompareRouteQuery(searchQueryHash.value))
+const compareRouteQuery = computed(() =>
+  searchQueriesStore.compareRouteQuery(searchQueryHash.value)
+)
 
 const loginRouteParams = computed(() => ({
   name: 'login',
