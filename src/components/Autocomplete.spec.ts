@@ -23,7 +23,11 @@ function setup() {
   const wrapper = shallowMount(Autocomplete, {
     global: {
       plugins: [createPinia()],
-      mocks: { $t: (key: string) => key, $d: (date: Date) => date.toISOString().slice(0, 10) }
+      mocks: {
+        $t: (key: string, values?: { example?: string }) =>
+          [key, values?.example].filter(Boolean).join(' '),
+        $d: (date: Date) => date.toISOString().slice(0, 10)
+      }
     }
   })
   const input = wrapper.findComponent({ name: 'SearchInput' })
@@ -250,6 +254,24 @@ describe('typed operators', () => {
     expect(wrapper.emitted('submit')).toBeUndefined()
     expect(wrapper.find('[role=alert]').text()).toBe('queryHint.mixed')
     expect(wrapper.findComponent({ name: 'SearchInput' }).props('modelValue')).toBe('a AND b OR c')
+  })
+
+  it.each([
+    ['vente vins', 'queryHint.phraseExample vente OR vins'],
+    ['Swiss federal council', 'queryHint.phrase'],
+    ['5 March', 'queryHint.phrase'],
+    ['vente', undefined],
+    ['"vente vins"', undefined],
+    ['vente OR vins', undefined]
+  ])('explains the phrase search for %s', async (text, hint) => {
+    const { wrapper } = setup()
+    suggestions.find.mockResolvedValue({ data: [] })
+    collections.find.mockResolvedValue({ data: [] })
+    wrapper.findComponent({ name: 'SearchInput' }).vm.$emit('update:modelValue', text)
+    await flushPromises()
+    const element = wrapper.find('[data-testid=phrase-hint]')
+    expect(element.exists() ? element.text() : undefined).toBe(hint)
+    wrapper.unmount()
   })
 
   it('does not merge two groups of alternatives in titles', () => {
