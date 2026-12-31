@@ -68,7 +68,7 @@
           </li>
           <li class="px-2">
             <RouterLink
-              :to="{ name: 'compare', query: { left: searchQueryHash } }"
+              :to="{ name: 'compare', query: compareRouteQuery }"
               active-class="active"
               title="Inspect & Compare"
               class="nav-link"
@@ -229,6 +229,7 @@ import TasksDropdownPreview from '@/components/TasksDropdownPreview.vue'
 import { getLatestSerializedSearchQuery } from '@/logic/storage'
 import { useJobsStore } from '@/stores/jobs'
 import { useFeaturesStore } from '@/stores/features'
+import { useSearchQueriesStore } from '@/stores/searchQueries'
 import { useUserStore } from '@/stores/user'
 import { useNotificationsStore } from '@/stores/notifications'
 import type { ErrorMessage } from '@/stores/notifications'
@@ -244,7 +245,7 @@ import { RouterLink } from 'vue-router'
 import SwitchBetweenAppDatalab from 'impresso-ui-components/components/logos/SwitchBetweenAppDatalab.vue'
 import { Routes } from '@/router/routes'
 import type { RouteLocationRaw } from 'vue-router'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import InfoButton from './base/InfoButton.vue'
 import { triggerClickOutside } from '@/composables/useClickOutside'
 
@@ -253,8 +254,15 @@ const jobsStore = useJobsStore()
 const featuresStore = useFeaturesStore()
 const userStore = useUserStore()
 const notificationsStore = useNotificationsStore()
+const searchQueriesStore = useSearchQueriesStore()
 
 const jobsPaginationPerPage = 4
+
+// `sync`: the links below read the stored queries as soon as the route changes.
+watch(useRouter().currentRoute, (to, from) => searchQueriesStore.recordVisitedRoute(to, from), {
+  immediate: true,
+  flush: 'sync'
+})
 
 const searchQueryHash = computed(() => {
   const sq = route.query.sq
@@ -262,6 +270,10 @@ const searchQueryHash = computed(() => {
   if (!Array.isArray(sq) && sq != null) return String(sq)
   return getLatestSerializedSearchQuery() ?? ''
 })
+
+const compareRouteQuery = computed(() =>
+  searchQueriesStore.compareRouteQuery(searchQueryHash.value)
+)
 
 const loginRouteParams = computed(() => ({
   name: 'login',

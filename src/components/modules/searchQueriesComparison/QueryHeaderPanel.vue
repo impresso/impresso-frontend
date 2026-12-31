@@ -138,7 +138,7 @@ import Autocomplete from '@/components/Autocomplete.vue'
 import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import InfoIgnoredFilters from '@/components/base/InfoIgnoredFilters.vue'
 import { ComparableTypes, comparableToQuery, type Comparable } from '@/logic/queryComparison'
-import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
+import { appendFilters, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import type { FacetType, Filter } from '@/models'
 
 const props = withDefaults(
@@ -209,7 +209,7 @@ const handleFiltersChanged = (filters: Filter[]) => {
 }
 
 const onSuggestion = (filter: Filter | Filter[]) => {
-  handleFiltersChanged(queryFilters.value.concat(filter))
+  handleFiltersChanged(appendFilters(queryFilters.value, filter))
 }
 </script>
 

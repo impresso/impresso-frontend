@@ -251,7 +251,12 @@ import TermsOfUseStatus from '@/components/TermsOfUseStatus.vue'
 import HomePageFooter from './HomePageFooter.vue'
 import Recipe from './Recipe.vue'
 import DataRundown from './dataRundown/DataRundown.vue'
-import { optimizeFilters, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
+import {
+  appendFilters,
+  optimizeFilters,
+  serializeFilters,
+  SupportedFiltersByContext
+} from '@/logic/filters'
 // import SearchQuery from '@/models/SearchQuery';
 import content from '@/assets/homepage.json'
 import { mapStores } from 'pinia'
@@ -315,7 +320,7 @@ export default {
     },
     onSuggestion(filter) {
       console.info('on suggestion')
-      this.handleFiltersChanged(this.filters.concat(filter))
+      this.handleFiltersChanged(appendFilters(this.filters, filter))
     },
     onSubmitEmpty() {
       this.handleFiltersChanged(this.filters)
