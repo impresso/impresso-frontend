@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { http, HttpResponse } from 'msw'
 import { onUnmounted, provide, shallowReactive } from 'vue'
 import { createMemoryHistory, createRouter, routeLocationKey, routerKey } from 'vue-router'
 import type { ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 import FaqPage from './FaqPage.vue'
+import { faqContent } from '../../.storybook/mockData/faq'
 
 const groups = ['Search', 'Collections', 'Text reuse'].map(title => ({
   title,
@@ -97,7 +98,7 @@ export const ManualScroll: Story = {
 
 export const VersionSection: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole('link', { name: '1.0' })).toHaveLength(2)
+    await expect(canvas.getAllByRole('link', { name: /1\.0/ })).toHaveLength(2)
   }
 }
 
@@ -143,5 +144,93 @@ export const NarrowScreen: Story = {
     const year = document.createRange()
     year.selectNodeContents(canvas.getByRole('cell', { name: '1918' }))
     await expect(year.getClientRects()).toHaveLength(1)
+  }
+}
+
+const withNavigation = {
+  msw: {
+    handlers: [
+      http.get(import.meta.env.VITE_FAQ_JSON_URL, () => HttpResponse.json({ en: faqContent }))
+    ]
+  }
+}
+
+const inSidebar = async (canvas: ReturnType<typeof within>, name: string) =>
+  within(await canvas.findByRole('navigation', { name: 'Questions' })).findByRole('link', { name })
+
+export const WithNavigation: Story = {
+  parameters: withNavigation,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const link = await inSidebar(canvas, 'Detecting text reuse')
+    await userEvent.click(link)
+    await waitFor(() => expect(link).toHaveAttribute('aria-current', 'location'))
+    // The version is the last question of the help section.
+    await expect(
+      canvas.getByRole('heading', { name: 'Which version of Impresso am I using?' })
+    ).toBeInTheDocument()
+    await expect(canvasElement.querySelectorAll('.faq-section')).toHaveLength(6)
+  }
+}
+
+export const ShortcutIntoAnAnswer: Story = {
+  parameters: withNavigation,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await inSidebar(canvas, 'Add similar words'))
+    // The question that contains the instructions is the current one.
+    const question = await inSidebar(canvas, 'Word embeddings and similar words')
+    await waitFor(() => expect(question).toHaveAttribute('aria-current', 'location'))
+  }
+}
+
+export const SearchResults: Story = {
+  parameters: withNavigation,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await inSidebar(canvas, 'Detecting text reuse')
+    await userEvent.keyboard('/')
+    const field = canvas.getByRole('searchbox', { name: 'Search documentation' })
+    await expect(field).toHaveFocus()
+    await userEvent.keyboard('why are two passages grouped together')
+    const first = await waitFor(() => {
+      const link = canvasElement.querySelector('.FaqNavigation ol a')
+      expect(link).toHaveTextContent('Detecting text reuse')
+      return link!
+    })
+    await userEvent.click(first)
+    await waitFor(() => expect(first).toHaveAttribute('aria-current', 'location'))
+  }
+}
+
+export const NoSearchResults: Story = {
+  parameters: withNavigation,
+  play: async ({ canvas, userEvent }) => {
+    await inSidebar(canvas, 'Detecting text reuse')
+    const field = canvas.getByRole('searchbox', { name: 'Search documentation' })
+    await userEvent.type(field, 'xylophone')
+    await expect(await canvas.findByText('No questions found')).toBeVisible()
+    await expect(canvas.getByText('Try fewer or different words.')).toBeVisible()
+  }
+}
+
+export const SearchCleared: Story = {
+  parameters: withNavigation,
+  play: async context => {
+    await NoSearchResults.play?.(context)
+    const { canvas, userEvent } = context
+    await userEvent.keyboard('{Escape}')
+    await expect(await inSidebar(canvas, 'Detecting text reuse')).toBeVisible()
+  }
+}
+
+export const SectionLink: Story = {
+  parameters: withNavigation,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    // Go back to the start of a section from its last question.
+    await userEvent.click(await inSidebar(canvas, 'Detecting text reuse'))
+    const section = canvasElement.querySelector('#section-data-processing-and-semantic-enrichment')!
+    const pane = canvasElement.querySelector('#faq-items')!.parentElement!
+    const offset = () => section.getBoundingClientRect().top - pane.getBoundingClientRect().top
+    await waitFor(() => expect(offset()).toBeLessThan(-50))
+    window.location.hash = section.id
+    await waitFor(() => expect(Math.abs(offset())).toBeLessThan(2))
   }
 }
