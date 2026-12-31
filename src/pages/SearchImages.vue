@@ -6,6 +6,7 @@
       :ignored-filter-types="ignoredFilterTypes"
       :facets="facets"
       contextTag="images"
+      with-section-labels
       searchIndex="images"
       @changed="handleFiltersChanged"
     >
