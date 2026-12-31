@@ -139,24 +139,26 @@
           </section>
         </b-navbar>
         <div class="position-relative mt-4">
-          <timeline :domain="[startYear, endYear]" :contrast="false" :values="timevalues">
-            <template v-slot="tooltipScope">
-              <div v-if="tooltipScope.tooltip.item">
-                {{ $d(tooltipScope.tooltip.item?.t ?? 0, 'year') }} &middot;
+          <SearchFacetTimeline
+            facetType="year"
+            searchIndex="search"
+            :filters="timelineFilters"
+            :domain="[startYear, endYear]"
+            itemsClass=""
+            :errorLoadingItemsMessage="$t('timelineLoadError')"
+            :listIsEmptyMessage="$t('noContentItems')"
+          >
+            <template #tooltip="{ tooltip }">
+              <div v-if="tooltip.item">
+                {{ $d(tooltip.item.t ?? 0, 'year') }} &middot;
                 <span
                   v-html="
-                    $t(
-                      'numbers.contentItems',
-                      {
-                        n: $n(tooltipScope.tooltip.item?.w ?? 0)
-                      },
-                      tooltipScope.tooltip.item?.w ?? 0
-                    )
+                    $t('numbers.contentItems', { n: $n(tooltip.item.w ?? 0) }, tooltip.item.w ?? 0)
                   "
                 ></span>
               </div>
             </template>
-          </timeline>
+          </SearchFacetTimeline>
         </div>
         <b-container fluid class="my-3">
           <!-- <h2>Facets – top ten buckets</h2> -->
@@ -208,7 +210,7 @@
 
 <script lang="ts">
 import Pagination from '@/components/modules/Pagination.vue'
-import Timeline from '@/components/modules/Timeline.vue'
+import SearchFacetTimeline from '@/components/SearchFacetTimeline.vue'
 import ArticleItem from '@/components/modules/lists/ArticleItem.vue'
 import MentionItem from '@/components/modules/lists/MentionItem.vue'
 import StackedBarsPanel from '@/components/modules/vis/StackedBarsPanel.vue'
@@ -225,7 +227,7 @@ import { useUserStore } from '@/stores/user'
 import { getWikimediaRedirectFileUrl } from '@/util/wikimedia'
 import { mapStores } from 'pinia'
 import { PropType } from 'vue'
-import { FacetType } from '@/models'
+import type { FacetType, Filter } from '@/models'
 
 import Article from '@/models/Article'
 import Bucket from '@/models/Bucket'
@@ -240,7 +242,6 @@ export type EntityFacetType = Exclude<FacetType, 'textReuseCluster' | 'textReuse
 export interface IData {
   entity: any
   mentions: any[]
-  timevalues: any[]
   tab: { name?: TabId; label?: string }
   paginationList: {
     perPage: number
@@ -274,7 +275,6 @@ export default {
     ({
       entity: null,
       mentions: [],
-      timevalues: [],
       tab: {},
       paginationList: {
         perPage: 10,
@@ -287,7 +287,7 @@ export default {
       facets: []
     }) satisfies IData,
   components: {
-    Timeline,
+    SearchFacetTimeline,
     Pagination,
     ArticleItem,
     MentionItem,
@@ -300,6 +300,9 @@ export default {
     },
     endYear() {
       return getImpressoMetadata().impressoDocumentsYearSpan?.lastYear
+    },
+    timelineFilters(): Filter[] {
+      return [{ type: 'entity', q: this.entity.id }]
     },
     preferredImageStyle() {
       return {
@@ -438,9 +441,6 @@ export default {
       return this.entitiesStore.loadDetail(this.$route.params.entity_id as string)
     },
     async loadFacets() {
-      this.entitiesStore.loadTimeline(this.$route.params.entity_id as string).then(values => {
-        this.timevalues = values
-      })
       this.facets = []
       const query = {
         facets: this.facetTypes as string[],
@@ -564,6 +564,8 @@ a:hover {
   "en": {
     "count": "Mentioned only once {n} | Mentioned {n} times",
     "view": "View in context",
+    "noContentItems": "There are currently no content items for this entity in Impresso.",
+    "timelineLoadError": "Unable to load timeline data.",
     "confidence": {
       "l": "low"
     },
