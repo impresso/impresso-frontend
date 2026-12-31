@@ -43,7 +43,7 @@
     {
       "caption": "Find images that look alike",
       "text": "Start from a typewriter advertisement of 1897 and see where it was printed again",
-      "query": "/app/search/images?similarTo=grandechonord-1897-01-25-a-i0079"
+      "query": "/app/search/images?similarTo=grandechonord-1897-01-25-a-i0079&sq="
     },
     {
       "caption": "How to limit the date range of your query?",
