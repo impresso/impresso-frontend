@@ -10,15 +10,12 @@
           </template>
         </b-tabs>
         <div class="p-3 px-xl-4">
-          <input
-            ref="searchField"
+          <SearchInput
+            ref="input"
+            class="flex-grow-1"
             v-model="query"
-            type="search"
-            class="form-control"
             :placeholder="$t('search')"
-            :aria-label="$t('search')"
-            aria-keyshortcuts="/"
-            @keydown.esc="query = ''"
+            @keyup="clearOnEscape"
           />
           <p class="small text-muted m-0 mt-2" role="status" :hidden="!results">
             <template v-if="results">{{
@@ -115,6 +112,7 @@ import { useSettingsStore } from '@/stores/settings'
 import FaqNavigation from '@/components/faq/FaqNavigation.vue'
 import FaqSectionIndex from '@/components/faq/FaqSectionIndex.vue'
 import ImpressoVersionInfo from '@/components/ImpressoVersionInfo.vue'
+import SearchInput from '@/components/modules/SearchInput.vue'
 import { buildFaqIndex, searchFaq } from '@/logic/faqSearch'
 import { buildFaqSections, type FaqEntry, type FaqSection } from '@/logic/faqStructure'
 import { useFaqContent } from '@/composables/useFaqContent'
@@ -185,11 +183,15 @@ const labels = computed(() => new Map(entries.value.map(({ id, label }) => [id, 
 const questionsCount = computed(() => entries.value.length)
 
 const query = ref('')
-const searchField = ref<HTMLInputElement>()
+const input = ref<InstanceType<typeof SearchInput>>()
 const searchIndex = computed(() => buildFaqIndex(sections.value))
 const results = computed(() =>
   query.value.trim() ? searchFaq(searchIndex.value, query.value) : undefined
 )
+
+function clearOnEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape') query.value = ''
+}
 
 const items = ref<HTMLElement>()
 const navigation = ref<InstanceType<typeof FaqNavigation>>()
@@ -295,7 +297,7 @@ function focusSearch(event: KeyboardEvent) {
   if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
   if (target.isContentEditable || target.closest('input, textarea, select')) return
   event.preventDefault()
-  searchField.value?.focus()
+  input.value?.focus()
 }
 
 onBeforeUnmount(() => window.removeEventListener('keydown', focusSearch))

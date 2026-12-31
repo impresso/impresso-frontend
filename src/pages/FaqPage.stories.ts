@@ -187,7 +187,7 @@ export const SearchResults: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await inSidebar(canvas, 'Detecting text reuse')
     await userEvent.keyboard('/')
-    const field = canvas.getByRole('searchbox', { name: 'Search documentation' })
+    const field = canvas.getByRole('textbox', { name: 'Search documentation' })
     await expect(field).toHaveFocus()
     await userEvent.keyboard('why are two passages grouped together')
     const first = await waitFor(() => {
@@ -204,7 +204,7 @@ export const NoSearchResults: Story = {
   parameters: withNavigation,
   play: async ({ canvas, userEvent }) => {
     await inSidebar(canvas, 'Detecting text reuse')
-    const field = canvas.getByRole('searchbox', { name: 'Search documentation' })
+    const field = canvas.getByRole('textbox', { name: 'Search documentation' })
     await userEvent.type(field, 'xylophone')
     await expect(await canvas.findByText('No questions found')).toBeVisible()
     await expect(canvas.getByText('Try fewer or different words.')).toBeVisible()
