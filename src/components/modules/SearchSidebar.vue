@@ -6,12 +6,23 @@
         <slot name="tabs">
           <SearchTabs />
         </slot>
-        <div class="my-3 mx-3" :class="{ focus: hasFocus }">
-          <div v-if="areSectionsLabelled" class="small-caps mb-1">{{ $t('addToSearch') }}</div>
+        <div
+          class="mx-3"
+          :class="{
+            focus: hasFocus,
+            ['my-2']: areSectionsLabelled,
+            ['my-3']: !areSectionsLabelled
+          }"
+        >
+          <div v-if="areSectionsLabelled" class="very-small text-muted ml-2 mb-1">
+            {{ $t('addToSearch') }}
+          </div>
           <slot name="header" :focusHandler="focusHandler">
             <!-- extra header -->
           </slot>
-          <div v-if="areSectionsLabelled" class="small-caps mb-1">{{ $t('currentSearch') }}</div>
+          <div v-if="areSectionsLabelled" class="very-small text-muted ml-2 mb-1">
+            {{ $t('currentSearch') }}
+          </div>
           <SearchPills :filters="filters" @changed="handleFiltersChanged" />
           <InfoIgnoredFilters
             :ignored-filter-types="ignoredFilterTypes"
