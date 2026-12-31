@@ -32,12 +32,22 @@
             </Alert>
           </div>
           <div v-for="item in items" :key="item.id" :class="eachItemClass">
-            <div class="border mb-3 rounded-md shadow-sm p-2 d-flex flex-column align-items-center">
-              <div class="mb-1 small">
+            <div
+              class="FirstPageCard border mb-3 rounded-md shadow-sm p-2 d-flex flex-column align-items-center position-relative"
+            >
+              <!-- The link covers the whole card, including the image. -->
+              <RouterLink
+                class="mb-1 small text-center stretched-link"
+                :to="{
+                  name: Routes.issue.name,
+                  params: { issue_id: item.issueId },
+                  query: { p: item.num }
+                }"
+              >
                 {{ $d(dateFromIssueId(item.issueId), 'long') }}
-              </div>
+              </RouterLink>
               <IIIFFragment
-                class="position-relative"
+                class="FirstPageCard__image position-relative"
                 :iiif="item.iiif"
                 size=",300"
                 :scale="1"
@@ -59,6 +69,7 @@ import { computed, ref } from 'vue'
 import { MediaSource } from '../../models/generated/canonical.js'
 import LoadingBlock from '../LoadingBlock.vue'
 import { useScrollToTop } from '@/composables/useScrollToTop'
+import { Routes } from '@/router/routes'
 import Alert from 'impresso-ui-components/components/Alert.vue'
 
 export interface MediaSourceFirstPagesProps {
@@ -98,3 +109,15 @@ const dateFromIssueId = (issueId: string): Date | undefined => {
   return undefined
 }
 </script>
+
+<style scoped>
+.FirstPageCard__image {
+  max-width: 100%;
+  /* Keeps the layers of IIIFFragment below the link that covers the card. */
+  z-index: 0;
+}
+.FirstPageCard__image :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+</style>
