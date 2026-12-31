@@ -720,8 +720,33 @@ const scrollTo = (scrollLeft: number, scrollTop: number) => {
   }
 }
 
+/**
+ * Scrolls to the top, and sideways to where most titles of the first rows are visible.
+ * Titles are next to their bars, which can start anywhere unless the rows are ordered by first date.
+ */
+const scrollToFirstRows = () => {
+  const visibleRows = Math.ceil(containerHeight.value / props.minimumVerticalGap)
+  const titleWidth = minimumLabelWidth + startDateWidth
+  const starts = props.dataValues
+    .slice(0, visibleRows)
+    .map(({ dateRange }) => xScale.value(dateRange[0]))
+    .sort((a, b) => a - b)
+  let left = 0
+  let mostTitles = 0
+  starts.forEach((start, i) => {
+    const end = start - titleWidth + containerWidth.value
+    const titles = starts.slice(i).filter(x => x <= end).length
+    if (titles > mostTitles) {
+      mostTitles = titles
+      left = Math.max(0, start - titleWidth)
+    }
+  })
+  scrollTo(left, 0)
+}
+
 defineExpose({
-  scrollTo
+  scrollTo,
+  scrollToFirstRows
 })
 </script>
 <style lang="css">
