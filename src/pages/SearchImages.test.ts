@@ -70,6 +70,8 @@ async function mountSearch(query: LocationQueryRaw = {}) {
             'enableModeSwitch',
             'filters',
             'keywordPlaceholder',
+            'keywordTypes',
+            'withoutExplorer',
             'searchMode'
           ],
           methods: { focus() {} },
@@ -407,15 +409,16 @@ describe('SearchImages search input', () => {
     expect(input.props('keywordPlaceholder')).toBe('search_captions')
     expect(input.props('availableSearchModes')).toEqual(['keyword', 'semantic'])
     expect(input.props('allowedSuggestionTypes')).toEqual(['newspaper', 'daterange'])
+    expect(input.props('keywordTypes')).toEqual(['title'])
   })
 
-  it('turns a keyword submission into the caption filter', async () => {
+  it('adds the caption filter to the other filters', async () => {
     const { wrapper } = await setup()
     const isFront = FilterFactory.create({ type: 'isFront' })
     await wrapper.setProps({ filtersWithItems: [isFront] })
     autocomplete(wrapper).vm.$emit(
       'submit',
-      FilterFactory.create({ type: 'string', q: ['Jeep'], op: 'OR', context: 'include' })
+      FilterFactory.create({ type: 'title', q: ['Jeep'], op: 'OR', context: 'include' })
     )
     const [[filters]] = wrapper.emitted('filters-changed')!.slice(-1) as [Filter[]][]
     expect(filters.map(({ type }) => type)).toEqual(['isFront', 'title'])

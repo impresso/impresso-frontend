@@ -61,7 +61,7 @@
         <span class="text-truncate" v-if="suggestion.h" v-html="suggestion.h" />
         <b class="text-truncate" v-else>{{ q }}</b>
         <div class="text-muted text-nowrap">
-          <span class="small">{{ $t(`label.${suggestion.type}.title`) }}</span>
+          <span class="small">{{ keywordLabel || $t(`label.${suggestion.type}.title`) }}</span>
           <span> ↵</span>
         </div>
       </div>
@@ -239,6 +239,8 @@ interface SubmitPayload {
   idx?: number
 }
 
+export type KeywordType = 'string' | 'title'
+
 export interface AutocompleteProps {
   bodyClass?: string
   variant?: string
@@ -250,6 +252,12 @@ export interface AutocompleteProps {
   allowedSuggestionTypes?: string[]
   /** Replaces the placeholder of the keyword mode. */
   keywordPlaceholder?: string
+  /** Filters that typed keywords can become. The first one is the default. */
+  keywordTypes?: KeywordType[]
+  /** Replaces the label of the typed keywords in the list of suggestions. */
+  keywordLabel?: string
+  /** Leaves out the "More ..." rows, for pages that do not handle `openExplorer`. */
+  withoutExplorer?: boolean
 }
 
 const props = withDefaults(defineProps<AutocompleteProps>(), {
@@ -258,7 +266,9 @@ const props = withDefaults(defineProps<AutocompleteProps>(), {
   filters: () => [],
   enableModeSwitch: false,
   searchMode: 'keyword',
-  availableSearchModes: () => ['keyword', 'semantic', 'prompt']
+  availableSearchModes: () => ['keyword', 'semantic', 'prompt'],
+  keywordTypes: () => ['string', 'title'],
+  withoutExplorer: false
 })
 
 const enabledTypes = computed(() =>
@@ -306,11 +316,10 @@ const inputGroupEl = computed<HTMLElement | null>(
   () => (input.value?.$el as HTMLElement | undefined) ?? null
 )
 
-const initialSuggestions: InitialSuggestion[] = [{ type: 'string' }, { type: 'title' }]
-
 // Computed
 const staticSuggestions = computed(() => {
-  return initialSuggestions.concat(recentSuggestions.value).map(
+  const typed: InitialSuggestion[] = props.keywordTypes.map(type => ({ type }))
+  return typed.concat(recentSuggestions.value).map(
     (d, idx) =>
       ({
         ...d,
@@ -343,7 +352,7 @@ const suggestionData = computed(() => {
         }
       })
 
-      if (!TypesWithoutExplorer.includes(type)) {
+      if (!props.withoutExplorer && !TypesWithoutExplorer.includes(type)) {
         idx += 1
         index[type].push({
           type,
@@ -407,7 +416,7 @@ const search = () => {
     const res = autocompleteStore.suggestRecentQuery(q.value)
     recentSuggestions.value = res.map(d => ({
       ...d,
-      type: 'string'
+      type: props.keywordTypes[0]
     }))
   }
 
@@ -456,7 +465,7 @@ const handleModeSubmit = () => {
   }
 
   if (props.searchMode === 'keyword') {
-    submit({ type: 'string', q: text })
+    submit({ type: props.keywordTypes[0], q: text })
     return
   }
 
