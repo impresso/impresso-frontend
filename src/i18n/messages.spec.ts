@@ -31,3 +31,19 @@ describe('language names', () => {
     expect(new Set(names).size).toBe(names.length)
   })
 })
+
+describe('image filter names', () => {
+  // The cards, the filters and the search summary use the same names (#2262)
+  it.each([
+    ['imageVisualContent', 'Image detection', 'image detections'],
+    ['imageTechnique', 'Technique', 'techniques'],
+    ['imageCommunicationGoal', 'Purpose', 'purposes'],
+    ['imageContentType', 'Visual category', 'visual categories']
+  ] as const)('names %s %s', (type, name, plural) => {
+    const label = messages.en.label[type]
+    expect(label.title.split(' | ')[0]).toBe(name)
+    expect(label.filterTitle).toBe(name.toLowerCase())
+    expect(label.selected).toContain(plural)
+    expect(label.description).toContain(plural)
+  })
+})

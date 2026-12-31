@@ -768,8 +768,8 @@ export default {
         }
       },
       imageVisualContent: {
-        title: 'Visual content | Visual content | Visual contents',
-        filterTitle: 'visual content',
+        title: 'Image detection | Image detection | Image detections',
+        filterTitle: 'image detection',
         filtered: 'results are filtered when:',
         selected: 'filter results if <b>one of {count} selected</b> image detections applies',
         description: 'check one or more image detections to filter results',
@@ -792,11 +792,11 @@ export default {
         }
       },
       imageCommunicationGoal: {
-        title: 'Communication goal | Communication goal | Communication goals',
-        filterTitle: 'communication goal',
+        title: 'Purpose | Purpose | Purposes',
+        filterTitle: 'purpose',
         filtered: 'results are filtered when:',
-        selected: 'filter results if <b>one of {count} selected</b> communication goals applies',
-        description: 'check one or more communication goals to filter results',
+        selected: 'filter results if <b>one of {count} selected</b> purposes applies',
+        description: 'check one or more purposes to filter results',
         empty: '(no results)',
         context: {
           include: 'tagged as',
@@ -804,11 +804,11 @@ export default {
         }
       },
       imageContentType: {
-        title: 'Content type | Content type | Content types',
-        filterTitle: 'content type',
+        title: 'Visual category | Visual category | Visual categories',
+        filterTitle: 'visual category',
         filtered: 'results are filtered when:',
-        selected: 'filter results if <b>one of {count} selected</b> content types applies',
-        description: 'check one or more content types to filter results',
+        selected: 'filter results if <b>one of {count} selected</b> visual categories applies',
+        description: 'check one or more visual categories to filter results',
         empty: '(no results)',
         context: {
           include: 'tagged as',
