@@ -95,13 +95,23 @@ export function optimizeFilters(filters: Filter[]): Filter[] {
 export const serializeFilters = toSerializedFilters
 
 /**
+ * Older links filter by `newspaper`, which is now a deprecated alias of `mediaSource`.
+ */
+export function migrateDeprecatedFilter(filter: Filter): Filter {
+  return filter.type === 'newspaper' ? { ...filter, type: 'mediaSource' } : filter
+}
+
+/**
  * @param {string | undefined} serializedFilters
  * @param {Filter[]} defaultFilters
  * @returns {Filter[]}
  */
 export function deserializeFilters(serializedFilters, defaultFilters = []) {
   if (typeof serializedFilters === 'string')
-    return protobuf.searchQuery.deserialize(serializedFilters).filters ?? defaultFilters
+    return (
+      protobuf.searchQuery.deserialize(serializedFilters).filters?.map(migrateDeprecatedFilter) ??
+      defaultFilters
+    )
   return defaultFilters
 }
 
