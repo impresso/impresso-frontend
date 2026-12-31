@@ -21,7 +21,10 @@
               :enable-mode-switch="true"
               :available-search-modes="['keyword', 'semantic']"
               :allowed-suggestion-types="ImageSuggestionTypes"
+              :keyword-types="['title']"
               :keyword-placeholder="$t('search_captions')"
+              :keyword-label="$t('search_captions_label')"
+              without-explorer
               @submit="onSuggestion"
               @submit-semantic="onSemanticSearch"
               @input-focus="focusHandler"
@@ -241,6 +244,7 @@
     "similarity_model_siglip2-768": "Image content (SigLIP 2)",
     "no_similar_images": "No similar images found. The selected method may not be available for this image.",
     "search_captions": "Search in captions ...",
+    "search_captions_label": "Search in captions",
     "clear_description": "Remove the description",
     "description_hint": "Compares your description with the images themselves, not with their captions.",
     "description_hint_login": "Log in to find images by describing them.",
@@ -544,13 +548,11 @@ function onRemoveSimilarTo() {
 }
 
 /**
- * Keyword searches are caption searches, which is the `title` filter here. A new
- * caption search replaces the previous one.
+ * Keyword searches are caption searches, which is the `title` filter here (see
+ * `keyword-types`). A new caption search replaces the previous one.
  */
 function onSuggestion(filter: Filter | Filter[]) {
-  const added = ([] as Filter[])
-    .concat(filter)
-    .map(f => (f.type === 'string' ? FilterFactory.create({ ...f, type: 'title' }) : f))
+  const added = [filter].flat()
   const hasNewTitle = added.some(({ type }) => type === 'title')
   const kept = hasNewTitle
     ? availableFiltersWithItems.value.filter(({ type }) => type !== 'title')

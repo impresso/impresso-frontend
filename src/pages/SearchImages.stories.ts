@@ -149,6 +149,30 @@ export const FilteredByVisualCategory: Story = {
 }
 
 /**
+ * Captions cannot be searched for two groups of alternatives, so the search box
+ * says so instead of searching for any of the words.
+ */
+export const UnsupportedOperators: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        findImagesHandler,
+        getImageHandler,
+        findSearchFacetsImagesHandler,
+        http.get('/api/suggestions', () => HttpResponse.json({ data: [] }))
+      ]
+    }
+  },
+  decorators: [withRoute('/search/images')],
+  play: async ({ canvas, userEvent }) => {
+    const input = await canvas.findByTestId('autocomplete-input')
+    await userEvent.type(input, '(bicyclette OR velo) AND (paris OR zurich){Enter}')
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('is not supported')
+    await expect(input).toHaveValue('(bicyclette OR velo) AND (paris OR zurich)')
+  }
+}
+
+/**
  * Empty results story: exercises the "no images found" state (empty grid and
  * hidden pagination footer).
  */
