@@ -32,7 +32,7 @@
       type="button"
       class="stacked-toggle"
       :aria-expanded="stackedOpen"
-      @click="stackedOpen = !stackedOpen"
+      @click="toggleStacked"
     >
       {{ stackedLabel }}
       <span class="stacked-toggle-icon" aria-hidden="true">›</span>
@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, type CSSProperties } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, type CSSProperties } from 'vue'
 
 /*
 <i-layout-section width="400px" />
@@ -113,6 +113,18 @@ const style = computed<CSSProperties>(() => {
     maxWidth: props.width
   }
 })
+
+/** A tall header can fill the sidebar, so show the body that the button just opened. */
+async function toggleStacked(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  stackedOpen.value = !stackedOpen.value
+  if (!stackedOpen.value) return
+  await nextTick()
+  const section = sectionRef.value
+  const body = bodyRef.value
+  // Without a tall header, the section itself does not scroll.
+  if (section && body) section.scrollTop = body.offsetTop - button.offsetHeight
+}
 
 function onScroll(event: Event) {
   scrollTop.value = (event.currentTarget as HTMLElement).scrollTop

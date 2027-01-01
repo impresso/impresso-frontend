@@ -118,9 +118,9 @@ export const NarrowScreenManyFilters: Story = {
       const bounds = sidebar.getBoundingClientRect()
       return top >= bounds.top - 1 && bottom <= bounds.bottom + 1
     }
+    await waitFor(() => expect(isInView(canvas.getByText('Newspaper 1'))).toBe(true))
     await expect(isInView(toggle)).toBe(true)
-    sidebar.scrollTop = sidebar.scrollHeight
-    await expect(isInView(canvas.getByText('Newspaper 1'))).toBe(true)
+    sidebar.scrollTop = 0
     await expect(isInView(toggle)).toBe(true)
   }
 }
