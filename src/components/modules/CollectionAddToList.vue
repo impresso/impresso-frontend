@@ -63,10 +63,10 @@
 </template>
 
 <script setup lang="ts">
-import { collections as collectionsService } from '@/services'
 import { collectionsItems as collectionsItemsService } from '@/services'
 import { ref, onUpdated, computed, watch, nextTick } from 'vue'
-import Collection from '@/models/Collection'
+import type Collection from '@/models/Collection'
+import { useCollectionsSearch } from '@/composables/useCollectionsSearch'
 import CollectionAddToListItem from './CollectionAddToListItem.vue'
 import CreateCollectionModal from '../CreateCollectionModal.vue'
 
@@ -93,12 +93,18 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const inputString = ref('')
-const lastErrorMessage = ref('')
-const isFetchingCollections = ref(false)
+const saveErrorMessage = ref('')
 const isLoading = ref(false)
 const isCreateCollectionModalVisible = ref(false)
 const inputStringRef = ref<HTMLInputElement>()
-const collections = ref<Collection[]>([])
+const {
+  collections,
+  isLoading: isFetchingCollections,
+  error: fetchError,
+  fetchCollections
+} = useCollectionsSearch()
+
+const lastErrorMessage = computed(() => saveErrorMessage.value || fetchError.value?.message || '')
 
 const createCollectionInitialPayload = computed(() => {
   return {
@@ -139,60 +145,6 @@ const collectionStates = computed(() => {
 
   return stateMap
 })
-
-const fetch = async (
-  params = {
-    query: {
-      limit: 10,
-      offset: 0,
-      includePublic: true,
-      orderBy: 'createdAt'
-    }
-  } as {
-    query: {
-      limit?: number
-      offset?: number
-      orderBy?: string
-      term?: string
-      includePublic?: boolean
-    }
-  }
-) => {
-  isFetchingCollections.value = true
-  try {
-    const [results] = await Promise.all([
-      collectionsService.find(params).then(res => {
-        return res.data as {
-          accessLevel: 'private' | 'public'
-          createdAt: Date
-          description: string
-          title: string
-          totalItems: number
-          id: string
-          updatedAt: Date
-        }[]
-      }),
-      // setTimeout with delay to show spinner for at least 300ms
-      new Promise(resolve => setTimeout(resolve, props.loadingDelay))
-    ])
-    collections.value = results.map(
-      item =>
-        new Collection({
-          id: item.id,
-          name: item.title,
-          countItems: item.totalItems,
-          status: item.accessLevel,
-          description: item.description,
-          lastModifiedDate: new Date(item.updatedAt),
-          creationDate: new Date(item.createdAt)
-        })
-    )
-  } catch (e: any) {
-    lastErrorMessage.value = e.message
-  } finally {
-    isFetchingCollections.value = false
-  }
-}
 
 /**
  * Adds items from props to an existing collection.
@@ -247,6 +199,7 @@ const toggleActive = async (collection: Collection) => {
 
   try {
     isLoading.value = true
+    saveErrorMessage.value = ''
     if (itemsIdsToAdd.length) {
       await collectionsItemsService.patch(
         null,
@@ -271,7 +224,7 @@ const toggleActive = async (collection: Collection) => {
     }
     emit('change', { items: updatedItems, collection })
   } catch (e: any) {
-    lastErrorMessage.value = e.message
+    saveErrorMessage.value = e.message
   } finally {
     isLoading.value = false
   }
@@ -286,7 +239,8 @@ watch(
   () => props.isVisible,
   newVal => {
     if (newVal) {
-      fetch()
+      saveErrorMessage.value = ''
+      fetchCollections(inputString.value, props.loadingDelay)
       nextTick(() => {
         inputStringRef.value?.focus()
       })
@@ -299,15 +253,7 @@ watch(
   () => inputString.value,
   () => {
     console.info('[CollectionAddToList] input changed:', inputString.value)
-    fetch({
-      query: {
-        limit: 10,
-        offset: 0,
-        includePublic: true,
-        orderBy: 'createdAt',
-        term: inputString.value
-      }
-    })
+    fetchCollections(inputString.value, props.loadingDelay)
   }
 )
 
