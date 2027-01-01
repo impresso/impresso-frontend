@@ -1,6 +1,6 @@
 <template>
   <i-layout>
-    <i-layout-section width="400px" stacked-label="Filters">
+    <i-layout-section width="400px" :stacked-label="$t('filters')">
       <!--  header -->
       <template v-slot:header>
         <b-tabs pills class="mx-2 pt-2">
@@ -421,6 +421,7 @@ export default {
 <i18n lang="json">
 {
   "en": {
+    "filters": "Filters",
     "searchTextReuseLabel": "search text reuse passages",
     "searchTextReusePlaceholder": "search text reuse passages"
   }

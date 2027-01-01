@@ -2,7 +2,7 @@
   <i-layout id="IssuePage" class="bg-light" ref="issuePage">
     <i-layout-section
       width="350px"
-      stacked-label="Content items in this issue"
+      :stacked-label="$t('contentItemsInIssue')"
       :stacked-open="openPanel === 'items'"
       @update:stackedOpen="togglePanel('items', $event)"
     >
@@ -220,7 +220,7 @@
       v-if="issue"
       width="120px"
       class="border-left"
-      stacked-label="Pages of this issue"
+      :stacked-label="$t('pagesOfIssue')"
       :stacked-open="openPanel === 'pages'"
       @update:stackedOpen="togglePanel('pages', $event)"
     >
@@ -951,6 +951,8 @@ div.marginalia {
 <i18n lang="json">
 {
   "en": {
+    "pagesOfIssue": "Pages of this issue",
+    "contentItemsInIssue": "Content items in this issue",
     "stats": "<b>{countArticles}</b> articles in <b>{countPages}</b> pages",
     "label_display": "Display as",
     "table_of_contents": "table of contents",

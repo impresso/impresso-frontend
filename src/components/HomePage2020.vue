@@ -1,7 +1,7 @@
 <template>
   <i-layout id="HomePage2020" class="HomePage">
     <i-layout-section
-      stacked-label="Versions and contacts"
+      :stacked-label="$t('versionsAndContacts')"
       class="HomePage__sidebar"
       :class="{ ' mr-1px border-top border-right': showLines, 'border-tertiary': darkMode }"
     >
@@ -357,6 +357,8 @@ export default {
 }
 
 .HomePage {
+  --section-background: var(--impresso-color-black);
+
   color: var(--clr-grey-500);
   background: var(--impresso-color-black); /* fallback for old browsers */
   background: -webkit-linear-gradient(
@@ -560,6 +562,7 @@ h1.HomePage__hugeHeading,
 <i18n lang="json">
 {
   "en": {
+    "versionsAndContacts": "Versions and contacts",
     "current_versions": "Current Impresso versions",
     "contacts": "Contacts",
     "release_label": "Latest data release: ",

@@ -1,6 +1,6 @@
 <template lang="html">
   <i-layout id="TopicsPage">
-    <i-layout-section collapsible width="380px" stacked-label="List of topics">
+    <i-layout-section collapsible width="380px" :stacked-label="$t('listOfTopics')">
       <template #header>
         <ul class="nav nav-pills mx-2 mt-1">
           <li class="nav-item active">
@@ -130,6 +130,7 @@ function onSearchQuery({ q }: { q: string }) {
 <i18n lang="json">
 {
   "en": {
+    "listOfTopics": "List of topics",
     "topics": "Topics",
     "searchPlaceholder": "search in {total} topics ...",
     "searchPlaceholderLoading": "searching ...",

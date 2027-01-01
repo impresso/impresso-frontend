@@ -363,7 +363,9 @@ function openSearch() {
  * Listens in the capture phase, because `BDropdownItem` stops its clicks.
  */
 function closeMenuAfterChoice(event: MouseEvent) {
-  if ((event.target as Element).closest('a')) isMenuOpen.value = false
+  // An information button inside a link opens its text and does not follow the link.
+  const control = (event.target as Element).closest('a, button, [role="button"]')
+  if (control?.matches('a')) isMenuOpen.value = false
 }
 
 function closeMenuOnEscape(event: KeyboardEvent) {

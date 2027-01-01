@@ -236,11 +236,6 @@ section.i-layout-section {
       }
     }
 
-    // The button above the body replaces the round one at the edge.
-    &.stacked-sidebar > .toggle {
-      display: none;
-    }
-
     &.stacked-scroll {
       display: block;
       overflow-y: auto;
@@ -266,12 +261,29 @@ section.i-layout-section {
       }
     }
 
+    // A tall header, for example with many filters, leaves no room for the body.
+    // The whole sidebar scrolls then, and its button stays in view.
     &.stacked-open {
+      flex-shrink: 1 !important;
       max-height: 70%;
+      overflow-y: auto;
+
+      > .header,
+      > .footer {
+        flex: none;
+      }
 
       > .body {
         display: block;
-        min-height: 0;
+        min-height: 8rem;
+      }
+
+      > .stacked-toggle {
+        position: sticky;
+        z-index: 3;
+        top: 0;
+        bottom: 0;
+        background-color: var(--section-background, #f8f9fa);
       }
 
       .stacked-toggle-icon {
@@ -336,6 +348,25 @@ section.i-layout-section {
       flex: 0 0 32px !important;
       max-width: 32px !important;
       overflow: hidden;
+    }
+  }
+
+  // The button above the body replaces the round one at the edge, also in a sidebar
+  // that was collapsed on a wider screen.
+  @media (max-width: 767.98px) {
+    &.stacked-sidebar > .toggle {
+      display: none;
+    }
+
+    &.stacked-sidebar.collapsed {
+      flex: 0 0 auto !important;
+      max-width: none !important;
+      overflow: visible;
+    }
+
+    &.stacked-sidebar.collapsed.stacked-open {
+      flex-shrink: 1 !important;
+      overflow-y: auto;
     }
   }
 }

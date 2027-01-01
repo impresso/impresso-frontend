@@ -2,7 +2,7 @@
   <i-layout class="ContentItemPage">
     <i-layout-section
       width="380px"
-      stacked-label="Items from the same day"
+      :stacked-label="$t('itemsInIssue')"
       @update:stackedOpen="handleSidebarToggle"
     >
       <template #header>
@@ -315,6 +315,7 @@ watch(
 {
   "en": {
     "contentItem": "Content Item",
+    "itemsInIssue": "Items in this issue",
     "inPrintSameDay": "Articles, same issue",
     "noEmbeddings": "No semantic embeddings available for this content item.",
     "images": "Images, same issue",

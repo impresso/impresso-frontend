@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { getCurrentInstance } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { http, HttpResponse } from 'msw'
 import TheHeader from './TheHeader.vue'
 import User from '@/models/User'
 import { ViewFeedback } from '@/constants'
+import pinia from '@/plugins/pinia'
+import { useFeaturesStore } from '@/stores/features'
 import { useNotificationsStore, type ErrorMessage } from '@/stores/notifications'
 import { useUserStore } from '@/stores/user'
 import { useViewsStore } from '@/stores/views'
@@ -203,5 +205,26 @@ export const NarrowScreenError: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('alert')).toBeVisible()
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+  }
+}
+
+export const NarrowScreenInfoButton: Story = {
+  name: 'Narrow Screen: an information button keeps the menu open',
+  globals: { viewport: { value: 'mobile1' } },
+  render: renderFor(johnDoe),
+  beforeEach: () => {
+    const store = useFeaturesStore(pinia)
+    const before = store.features
+    store.setFeatureEnabled('enableUserCollection', false)
+    return () => store.setFeatures(before)
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const toggle = canvas.getByRole('button', { name: 'Menu' })
+    await userEvent.click(toggle)
+    await userEvent.click(canvasElement.querySelector('.info-button-trigger')!)
+    await expect(
+      await within(document.body).findByText(/Collections are temporarily unavailable/)
+    ).toBeVisible()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   }
 }

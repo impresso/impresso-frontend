@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import Layout from './Layout.vue'
 import Section from './Section.vue'
 
@@ -84,5 +84,56 @@ export const NarrowScreenScrollingHeader: Story = {
     const top = heading.getBoundingClientRect().top
     canvas.getByText('Article 40').scrollIntoView()
     await expect(heading.getBoundingClientRect().top).toBeLessThan(top - 100)
+  }
+}
+
+export const NarrowScreenManyFilters: Story = {
+  name: 'Narrow Screen: many filters on a phone in landscape',
+  render: args => ({
+    components: { Layout, Section },
+    setup: () => ({ args }),
+    template: `
+      <div style="width: 100%; height: 320px">
+        <Layout>
+          <Section v-bind="args">
+            <template #header>
+              <div class="p-3" style="height: 190px">Search by keyword, with several filters</div>
+            </template>
+            <p v-for="year in 40" :key="year" class="px-3">Newspaper {{ year }}</p>
+          </Section>
+          <Section main>
+            <template #header><h3 class="p-3 m-0">Results</h3></template>
+            <p v-for="item in 40" :key="item" class="px-3">Article {{ item }}</p>
+          </Section>
+        </Layout>
+      </div>`
+  }),
+  globals: { viewport: { value: 'mobile1' } },
+  play: async ({ canvas, userEvent }) => {
+    const toggle = canvas.getByRole('button', { name: 'Filters' })
+    await userEvent.click(toggle)
+    const sidebar = toggle.parentElement!
+    const isInView = (element: HTMLElement) => {
+      const { top, bottom } = element.getBoundingClientRect()
+      const bounds = sidebar.getBoundingClientRect()
+      return top >= bounds.top - 1 && bottom <= bounds.bottom + 1
+    }
+    await expect(isInView(toggle)).toBe(true)
+    sidebar.scrollTop = sidebar.scrollHeight
+    await expect(isInView(canvas.getByText('Newspaper 1'))).toBe(true)
+    await expect(isInView(toggle)).toBe(true)
+  }
+}
+
+export const NarrowScreenCollapsedBefore: Story = {
+  name: 'Narrow Screen: collapsed on a wider screen before',
+  globals: { viewport: { value: 'mobile1' } },
+  args: { collapsible: true, defaultCollapsed: true },
+  play: async ({ canvas, userEvent }) => {
+    const toggle = canvas.getByRole('button', { name: 'Filters' })
+    await waitFor(() => expect(toggle.getBoundingClientRect().width).toBeGreaterThan(300))
+    await expect(canvas.queryByRole('button', { name: 'Expand section' })).not.toBeInTheDocument()
+    await userEvent.click(toggle)
+    await expect(canvas.getByText('Newspaper 1')).toBeVisible()
   }
 }

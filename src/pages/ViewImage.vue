@@ -1,6 +1,6 @@
 <template>
   <i-layout class="ViewImage">
-    <i-layout-section width="380px" stacked-label="Other images, same page">
+    <i-layout-section width="380px" :stacked-label="$t('otherImagesSamePage')">
       <template #header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item active">
@@ -244,6 +244,7 @@ watch(imageId, loadImage, { immediate: true })
 <i18n lang="json">
 {
   "en": {
+    "otherImagesSamePage": "Other images, same page",
     "routes": {
       "viewImageFacsimile": "Facsimile",
       "viewImageCiteAs": "Cite As",

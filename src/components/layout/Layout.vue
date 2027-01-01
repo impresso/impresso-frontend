@@ -52,12 +52,18 @@ main {
 @media (max-width: 767.98px) {
   main.stacked {
     flex-direction: column;
+    overflow: hidden auto;
 
     // Let the main section shrink so that its body scrolls within the screen.
     > :deep(.i-layout-section) {
       min-height: 0;
       width: 100%;
       max-width: none !important;
+    }
+
+    // Keep some of the main section below a tall sidebar. The page scrolls if they do not fit.
+    > :deep(.i-layout-section.border-left) {
+      min-height: 30%;
     }
 
     // Older pages have a plain list instead of a sidebar section.

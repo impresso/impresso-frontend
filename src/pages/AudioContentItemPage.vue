@@ -2,7 +2,7 @@
   <i-layout class="AudioContentItemPage">
     <i-layout-section
       width="380px"
-      stacked-label="On air, same day"
+      :stacked-label="$t('onAirSameDay')"
       @update:stackedOpen="handleSidebarToggle"
     >
       <template #header>
@@ -259,6 +259,7 @@ onBeforeUnmount(() => {
 <i18n lang="json">
 {
   "en": {
+    "onAirSameDay": "On air, same day",
     "routes": {
       "audioContentItemTranscript": "Transcript",
       "audioContentItemCiteAs": "Cite As",

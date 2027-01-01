@@ -1,6 +1,6 @@
 <template>
   <i-layout>
-    <i-layout-section width="350px" stacked-label="List of collections">
+    <i-layout-section width="350px" :stacked-label="$t('listOfCollections')">
       <template v-slot:header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item active">
@@ -150,6 +150,7 @@ const onSearchQuery = ({ q: query }) => {
 <i18n lang="json">
 {
   "en": {
+    "listOfCollections": "List of collections",
     "collections": "collections",
     "searchPlaceholder": "search in {total} collections ...",
     "searchPlaceholderLoading": "searching ..."
