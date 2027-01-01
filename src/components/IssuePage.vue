@@ -4,7 +4,7 @@
       width="350px"
       stacked-label="Content items in this issue"
       :stacked-open="openPanel === 'items'"
-      @update:stackedOpen="openPanel = $event ? 'items' : null"
+      @update:stackedOpen="togglePanel('items', $event)"
     >
       <template v-slot:header>
         <div class="border-bottom border-tertiary">
@@ -71,6 +71,7 @@
       <!--  ToC -->
       <table-of-contents
         v-if="!isTabSearch && isTocReady"
+        ref="tableOfContents"
         :tableOfContents="issue"
         :page="page"
         :article="article"
@@ -221,9 +222,10 @@
       class="border-left"
       stacked-label="Pages of this issue"
       :stacked-open="openPanel === 'pages'"
-      @update:stackedOpen="openPanel = $event ? 'pages' : null"
+      @update:stackedOpen="togglePanel('pages', $event)"
     >
       <thumbnail-slider
+        ref="thumbnailSlider"
         :bounds="bounds"
         :issue="issue"
         @click="gotoPage"
@@ -405,6 +407,19 @@ export default {
     }
   },
   methods: {
+    /** The lists load while they are hidden on narrow screens, so show the current page on opening. */
+    async togglePanel(panel, isOpen) {
+      this.openPanel = isOpen ? panel : null
+      if (!isOpen) return
+      await this.$nextTick()
+      if (panel === 'items') {
+        this.$refs.tableOfContents?.scrollToActivePage()
+      } else {
+        this.$refs.thumbnailSlider?.$el
+          .querySelector('.tile.active')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      }
+    },
     async init() {
       this.issueFilters = [...this.currentSearchFilters]
 
