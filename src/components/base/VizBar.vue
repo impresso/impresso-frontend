@@ -7,15 +7,17 @@
         v-html="$t('numbers.resultsPercent', { n: $n(props.percent) })"
       ></div>
       <div class="flex-grow-1">
-        <ItemLabel :item="props.item" :type="props.type" class="mr-1 small" />
         <ItemSelector
+          hide-icon
           :id="props.id"
           :item="props.item"
           :type="props.type"
           :search-index="props.searchIndex"
           :default-click-action-disabled="props.defaultClickActionDisabled"
           @click="handleClick"
-        />
+        >
+          <ItemLabel :item="props.item" :type="props.type" class="small" />
+        </ItemSelector>
       </div>
       <div v-if="props.count">{{ $n(props.count) }}</div>
     </div>

@@ -65,6 +65,7 @@
               class="d-inline small"
             >
               <item-selector
+                hide-icon
                 :id="entity.id"
                 :label="entity.name"
                 :item="entity"

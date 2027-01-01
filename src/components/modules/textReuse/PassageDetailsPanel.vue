@@ -21,13 +21,15 @@
           </h2>
           <!-- TODO: extract this and same code in ArticleItem into a separate component -->
           <div class="article-meta">
-            <router-link
-              :to="newspaperLink"
+            <item-selector
+              hide-icon
               class="article-newspaper"
-            >
-              {{ newspaper.label }}
-            </router-link>
-            <item-selector :id="newspaper.id" :item="newspaper" type="newspaper" /> &nbsp;
+              :id="newspaper.id"
+              :label="newspaper.label"
+              :item="newspaper"
+              type="newspaper"
+            />
+            &nbsp;
             <span class="date">{{ $d(new Date(passage.date), 'long') }}</span>
             <span>{{ pages }}</span>
           </div>
@@ -83,16 +85,14 @@ export default {
         }
       }
     },
-    newspaperLink() {
-      return {
-        name: Routes.mediaSource.children.metadata.name,
-        params: { media_source_id: this.newspaper.id }
-      }
-    },
     pages() {
-      return this.$t('pp', {
-        pages: this.passage.pageNumbers.join(',')
-      }, this.passage.pageNumbers.length)
+      return this.$t(
+        'pp',
+        {
+          pages: this.passage.pageNumbers.join(',')
+        },
+        this.passage.pageNumbers.length
+      )
     },
     pageViewerOptions() {
       return {
