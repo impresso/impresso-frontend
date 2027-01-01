@@ -280,3 +280,32 @@ export const TimelinePercentageMode: Story = {
     }
   }
 }
+
+const yearBucket = (year: number, count: number) =>
+  new Bucket({ value: `${year}`, count, type: 'year', item: { id: `${year}`, name: `${year}` } })
+
+/** In "%", the tooltip and the peak show the share of all content items of the year. */
+export const TimelinePercentages: Story = {
+  args: {
+    type: 'timeline',
+    facet: 'year',
+    values: [yearBucket(1938, 10), yearBucket(1939, 25), yearBucket(1940, 5)],
+    maxValues: [yearBucket(1938, 2000), yearBucket(1939, 2000), yearBucket(1940, 2000)],
+    timelineDomain: [1938, 1940]
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByText('%'))
+    const peak = canvasElement.querySelector('.peak text')!
+    await waitFor(() => expect(peak).toHaveTextContent('1.25%'))
+
+    const { left, top, width } = canvasElement.querySelector('path.curve')!.getBoundingClientRect()
+    await fireEvent.mouseMove(canvasElement.querySelector('path.curve')!, {
+      clientX: left + width / 2,
+      clientY: top
+    })
+    await expect(canvasElement.querySelector('.Tooltip')).toHaveTextContent('1.25%')
+
+    await userEvent.click(canvas.getByText('sum'))
+    await waitFor(() => expect(peak).toHaveTextContent(/^25$/))
+  }
+}
