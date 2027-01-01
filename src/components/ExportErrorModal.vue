@@ -1,5 +1,6 @@
 <template>
   <InfoModal
+    :key="modalKey"
     :modalTitle="$t(`export_error_${shownKind}_title`)"
     :isVisible="errorKind != null"
     @dismiss="emit('dismiss')"
@@ -28,10 +29,14 @@ const emit = defineEmits<{ dismiss: [] }>()
 
 // Keeps the text in place while the dialog fades out.
 const shownKind = ref<ExportErrorKind>('generic')
+// The modal ignores a new error while it still fades out: each error gets a new modal.
+const modalKey = ref(0)
 watch(
   () => props.errorKind,
   kind => {
-    if (kind) shownKind.value = kind
+    if (!kind) return
+    shownKind.value = kind
+    modalKey.value++
   },
   { immediate: true }
 )
