@@ -252,7 +252,7 @@ const signIn = () => {
 
 /** Like the API, rejects an empty term and finds collections by title. */
 const findByTermHandler = http.get('/api/collections', ({ request }) => {
-  const term = new URL(request.url).searchParams.get('term')
+  const term = new URL(request.url).searchParams.get('term')?.toLowerCase()
   if (term === '') return HttpResponse.json({ message: 'Error' }, { status: 400 })
   const data = foundCollections.filter(c => c.title.toLowerCase().includes(term ?? ''))
   return HttpResponse.json({
@@ -297,7 +297,7 @@ export const RecoversFromError: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Add to Collection' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent('Unavailable')
-    await userEvent.type(canvas.getByPlaceholderText(namePlaceholder), 'swiss')
+    await userEvent.type(canvas.getByPlaceholderText(namePlaceholder), 'Swiss')
     await canvas.findByText('Swiss Politics')
     await expect(canvas.queryByRole('alert')).toBeNull()
   }
