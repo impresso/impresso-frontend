@@ -1,12 +1,54 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
-import { expect, screen, waitFor } from 'storybook/test'
+import { expect, fireEvent, screen, waitFor } from 'storybook/test'
 import { vueRouter } from 'storybook-vue3-router'
 import CollectionDetailPage from './CollectionDetailPage.vue'
 import { deserializeFilters } from '@/logic/filters'
 import { useUserStore } from '@/stores/user'
 
 const collectionId = 'user-collection-123'
+
+const showTab = (tab: string) =>
+  vueRouter(
+    ['collections', 'collection', 'compare', 'search'].map(name => ({
+      path: name === 'collection' ? '/collections/:collection_id' : `/${name}`,
+      name,
+      component: { template: '<div />' }
+    })),
+    { initialRoute: `/collections/${collectionId}?tab=${tab}` }
+  )
+
+const collectionHandler = http.get('/api/collections/:id', ({ params }) =>
+  HttpResponse.json({
+    id: params.id,
+    title: 'My collection',
+    description: 'A collection of historical articles',
+    accessLevel: 'private',
+    createdAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-15T00:00:00Z',
+    totalItems: 1247
+  })
+)
+
+const overviewHandlers = (years: Record<number, number>) => [
+  collectionHandler,
+  http.get('/api/content-items', () =>
+    HttpResponse.json({ data: [], pagination: { total: 1247, offset: 0, limit: 10 } })
+  ),
+  http.get('/api/search-facets/search/year', () =>
+    HttpResponse.json({
+      type: 'year',
+      numBuckets: Object.keys(years).length,
+      buckets: Object.entries(years).map(([value, count]) => ({ value, count }))
+    })
+  ),
+  http.get('/api/search-facets/search', () =>
+    HttpResponse.json({ data: [], pagination: { total: 0, offset: 0, limit: 10 } })
+  ),
+  http.get('/api/datalab-support/impresso-py-function', () =>
+    HttpResponse.json({ functionCall: '' })
+  )
+]
 
 const meta = {
   component: CollectionDetailPage,
@@ -18,7 +60,11 @@ const meta = {
     vueRouter(
       [
         { path: '/collections', name: 'collections', component: { template: '<div />' } },
-        { path: '/collections/:collection_id', name: 'collection', component: { template: '<div />' } },
+        {
+          path: '/collections/:collection_id',
+          name: 'collection',
+          component: { template: '<div />' }
+        },
         { path: '/compare', name: 'compare', component: { template: '<div />' } },
         { path: '/search', name: 'search', component: { template: '<div />' } }
       ],
@@ -92,5 +138,72 @@ export const EditCollection: Story = {
     const question = "Are you sure you want to delete collection 'My collection'?"
     // the dialog fades in
     await waitFor(() => expect(screen.getByText(question)).toBeVisible())
+  }
+}
+
+/** The axis covers the whole corpus; the text gives the years of the collection. */
+export const Overview: Story = {
+  decorators: [showTab('overview')],
+  parameters: { msw: { handlers: overviewHandlers({ 1894: 200, 1906: 900, 1918: 147 }) } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(
+      await canvas.findByText('1,247 content items published between 1894 and 1918')
+    ).toBeVisible()
+
+    // Outside the years of the collection, the tooltip shows the year under the pointer.
+    const chart = canvasElement.querySelector('.d3-timeline .context > rect')!
+    await waitFor(() => expect(chart.getBoundingClientRect().width).toBeGreaterThan(0))
+    const { left, right, top } = chart.getBoundingClientRect()
+    for (const [clientX, label] of [
+      [left, /1732\s*·\s*0$/],
+      [right, /2022\s*·\s*0$/]
+    ] as const) {
+      await fireEvent.mouseMove(chart, { clientX, clientY: top + 5 })
+      await waitFor(() =>
+        expect(canvasElement.querySelector('.tooltip-inner')?.textContent?.trim()).toMatch(label)
+      )
+    }
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Year of publication' }))
+    await expect(await screen.findByText(/All collections use the same time scale/)).toBeVisible()
+  }
+}
+
+export const OverviewOfOneYear: Story = {
+  decorators: [showTab('overview')],
+  parameters: { msw: { handlers: overviewHandlers({ 1906: 12 }) } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('12 content items published in 1906')).toBeVisible()
+  }
+}
+
+/** The collection does not exist, or it is a private collection of another user. */
+export const NotAvailable: Story = {
+  decorators: [showTab('overview')],
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/collections/:id', () =>
+          HttpResponse.json(
+            {
+              name: 'NotFound',
+              message: 'Collection not found',
+              code: 404,
+              className: 'not-found'
+            },
+            { status: 404 }
+          )
+        ),
+        // the router of the story opens the page once before it knows the collection
+        ...overviewHandlers({})
+      ]
+    }
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText('This collection does not exist or is private.')
+    ).toBeVisible()
+    await expect(canvas.queryByText(/Created on/)).not.toBeInTheDocument()
+    await expect(canvas.queryByText('Year of publication')).not.toBeInTheDocument()
   }
 }
