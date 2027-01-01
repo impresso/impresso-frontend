@@ -117,8 +117,10 @@ const style = computed<CSSProperties>(() => {
 /** A tall header can fill the sidebar, so show the body that the button just opened. */
 async function toggleStacked(event: MouseEvent) {
   const button = event.currentTarget as HTMLElement
-  stackedOpen.value = !stackedOpen.value
-  if (!stackedOpen.value) return
+  const opening = !stackedOpen.value
+  // With `v-model:stacked-open`, the model keeps its old value until the parent has rendered.
+  stackedOpen.value = opening
+  if (!opening) return
   await nextTick()
   const section = sectionRef.value
   const body = bodyRef.value
