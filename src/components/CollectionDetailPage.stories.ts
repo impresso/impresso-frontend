@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { expect, screen, waitFor } from 'storybook/test'
 import { vueRouter } from 'storybook-vue3-router'
 import CollectionDetailPage from './CollectionDetailPage.vue'
+import { resetExportClaims } from '@/logic/exportGuard'
 import { deserializeFilters } from '@/logic/filters'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useUserStore } from '@/stores/user'
@@ -14,12 +15,19 @@ const meta = {
   // The app sets the years of the corpus when it starts.
   beforeEach: () => {
     Object.assign(window, { impressoDocumentsYearSpan: { firstYear: 1732, lastYear: 2022 } })
+    // Otherwise an export of another story blocks the same one for some seconds.
+    resetExportClaims()
+    return resetExportClaims
   },
   decorators: [
     vueRouter(
       [
         { path: '/collections', name: 'collections', component: { template: '<div />' } },
-        { path: '/collections/:collection_id', name: 'collection', component: { template: '<div />' } },
+        {
+          path: '/collections/:collection_id',
+          name: 'collection',
+          component: { template: '<div />' }
+        },
         { path: '/compare', name: 'compare', component: { template: '<div />' } },
         { path: '/search', name: 'search', component: { template: '<div />' } }
       ],
