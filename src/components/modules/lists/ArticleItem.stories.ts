@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { vueRouter } from 'storybook-vue3-router'
 import ArticleItem from './ArticleItem.vue'
 import { ArticleInterface } from '@/models/Article'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import Newspaper from '@/models/Newspaper'
 import Issue from '@/models/Issue'
 import Page from '@/models/Page'
@@ -10,6 +10,7 @@ import Entity from '@/models/Entity'
 import ArticleTopic from '@/models/ArticleTopic'
 import Topic from '@/models/Topic'
 import Match from '@/models/Match'
+import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 
 const meta: Meta<typeof ArticleItem> = {
   component: ArticleItem,
@@ -151,6 +152,23 @@ export const WithEntities: Story = {
   args: {
     ...Default.args,
     showEntities: true
+  }
+}
+
+/** Entities without a name show their label or ID, so that their details can still be opened. */
+export const WithUnnamedEntities: Story = {
+  args: {
+    item: {
+      ...mockArticle,
+      locations: [new Entity({ id: 'loc6', label: 'Neuchâtel' })],
+      persons: [new Entity({ id: 'per3' })]
+    } as ArticleInterface,
+    showEntities: true
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('button', { name: 'per3' })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Neuchâtel' }))
+    await expect(useSelectionMonitorStore().item).toMatchObject({ id: 'loc6' })
   }
 }
 
