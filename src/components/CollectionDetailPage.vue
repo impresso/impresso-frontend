@@ -55,7 +55,7 @@
             "
             class="m-1"
           >
-            <button type="button" class="btn btn-outline-info btn-sm">
+            <button type="button" class="btn btn-outline-primary btn-sm">
               {{ $t('compare_collection') }}
             </button>
           </router-link>
