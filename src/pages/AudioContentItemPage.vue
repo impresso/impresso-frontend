@@ -1,6 +1,10 @@
 <template>
   <i-layout class="AudioContentItemPage">
-    <i-layout-section width="380px" stacked-label="On air, same day">
+    <i-layout-section
+      width="380px"
+      stacked-label="On air, same day"
+      @update:stackedOpen="handleSidebarToggle"
+    >
       <template #header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item active">
@@ -129,7 +133,7 @@
 import AudioContentItem from '@/components/audio/AudioContentItem.vue'
 import AddContentItemToSearchButton from '@/components/contentItem/AddContentItemToSearchButton.vue'
 import { useAudioStore } from '@/stores/audio'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
 import { useRoute } from 'vue-router'
 import { getUntitledMessageKey } from '@/logic/contentItemTitle'
@@ -215,6 +219,13 @@ const scrollSidebarSelectedItemIntoView = () => {
   const selector = `[data-content-item-id="${targetId}"]`
   const el = sidebarItemsContainerRef.value.querySelector(selector)
   el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+/** Narrow screens load the list while it is hidden, so scroll again once it is open. */
+const handleSidebarToggle = async (isOpen: boolean) => {
+  if (!isOpen) return
+  await nextTick()
+  scrollSidebarSelectedItemIntoView()
 }
 
 watch(

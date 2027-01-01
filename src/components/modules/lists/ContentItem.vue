@@ -117,6 +117,7 @@ const regions = computed(() => {
 
   .ContentItem .thumbnail {
     flex-basis: auto;
+    min-width: 0;
     max-width: 100%;
     max-height: 200px;
   }

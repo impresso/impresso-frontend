@@ -353,7 +353,8 @@ const menuToggle = ref<HTMLButtonElement>()
 
 /** The label opens Search in the bar, but in the menu it only unfolds the entries below it. */
 function openSearch() {
-  if (isMenuOpen.value) return
+  // The menu can still be marked as open after the window became wider, so check the button.
+  if (menuToggle.value && getComputedStyle(menuToggle.value).display !== 'none') return
   void router.push(getRouteWithSearchQuery({ name: 'search' }))
 }
 

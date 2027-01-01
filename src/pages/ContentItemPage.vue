@@ -1,6 +1,10 @@
 <template>
   <i-layout class="ContentItemPage">
-    <i-layout-section width="380px" stacked-label="Items from the same day">
+    <i-layout-section
+      width="380px"
+      stacked-label="Items from the same day"
+      @update:stackedOpen="handleSidebarToggle"
+    >
       <template #header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item">
@@ -174,7 +178,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
 import { useRoute } from 'vue-router'
 import { getUntitledMessageKey } from '@/logic/contentItemTitle'
@@ -259,6 +263,13 @@ const scrollSidebarSelectedItemIntoView = () => {
   const selector = `[data-content-item-id="${targetId}"]`
   const el = sidebarItemsContainerRef.value.querySelector(selector)
   el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+/** Narrow screens load the list while it is hidden, so scroll again once it is open. */
+const handleSidebarToggle = async (isOpen: boolean) => {
+  if (!isOpen) return
+  await nextTick()
+  scrollSidebarSelectedItemIntoView()
 }
 
 const issueLink = computed(() => {

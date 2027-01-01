@@ -1,6 +1,11 @@
 <template>
   <i-layout id="IssuePage" class="bg-light" ref="issuePage">
-    <i-layout-section width="350px" stacked-label="Content items in this issue">
+    <i-layout-section
+      width="350px"
+      stacked-label="Content items in this issue"
+      :stacked-open="openPanel === 'items'"
+      @update:stackedOpen="openPanel = $event ? 'items' : null"
+    >
       <template v-slot:header>
         <div class="border-bottom border-tertiary">
           <b-tabs pills class="mx-2 pt-2">
@@ -215,6 +220,8 @@
       width="120px"
       class="border-left"
       stacked-label="Pages of this issue"
+      :stacked-open="openPanel === 'pages'"
+      @update:stackedOpen="openPanel = $event ? 'pages' : null"
     >
       <thumbnail-slider
         :bounds="bounds"
@@ -251,6 +258,8 @@ import { renderMetaTags } from '@/plugins/MetaTags'
 export default {
   data: () => ({
     tab: 'toc',
+    // Narrow screens: only one of the side sections is open, to leave room for the page.
+    openPanel: null,
     handler: mitt(),
     bounds: {},
     // issue: null,
