@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect } from 'storybook/test'
+import { expect, fireEvent, waitFor } from 'storybook/test'
 import FacetOverviewPanel from '../FacetOverviewPanel.vue'
 import Bucket from '@/models/Bucket'
 import { FacetType } from '@/models'
@@ -224,6 +224,26 @@ export const EmptyTimeline: Story = {
     facet: 'year',
     values: [],
     timelineDomain: []
+  }
+}
+
+/** A query without results, next to one with results: the tooltip says that the year has none. */
+export const TimelineWithoutResults: Story = {
+  args: {
+    type: 'timeline',
+    facet: 'year',
+    values: [],
+    timelineDomain: [1900, 1950]
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const curve = await waitFor(() => {
+      const path = canvasElement.querySelector('path.curve')!
+      expect(path.getBoundingClientRect().width).toBeGreaterThan(0)
+      return path
+    })
+    const { left, top, width } = curve.getBoundingClientRect()
+    await fireEvent.mouseMove(curve, { clientX: left + width / 2, clientY: top })
+    await expect(await canvas.findByText('no results')).toBeVisible()
   }
 }
 

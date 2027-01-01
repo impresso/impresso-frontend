@@ -163,9 +163,9 @@ function forceTimelineUpdate(): void {
   }
   timeline.value.dimensions.y.domain[0] = 0
   const yProperty = timeline.value.dimensions.y.property
-  timeline.value.dimensions.y.domain[1] = d3.max(props.values, d =>
-    Number((d as Record<string, unknown>)[yProperty] ?? 0)
-  ) as number
+  // With only zeros the domain would be [0, 0], which d3 maps to half the height.
+  timeline.value.dimensions.y.domain[1] =
+    d3.max(props.values, d => Number((d as Record<string, unknown>)[yProperty] ?? 0)) || 1
   timeline.value.update({ data: props.values as TimelineDatum[] })
   timeline.value.draw()
 }

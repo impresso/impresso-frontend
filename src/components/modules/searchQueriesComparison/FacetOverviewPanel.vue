@@ -39,7 +39,7 @@
             <div v-if="tooltipScope.tooltip.item">
               {{ $d(tooltipScope.tooltip.item.t ?? 0, 'year', 'en') }} &middot;
               <div
-                v-if="tooltipScope.tooltip.item.w"
+                v-if="tooltipScope.tooltip.item.w != null"
                 v-html="
                   $t(
                     displayStyle == 'percent' ? 'numbers.resultsPercent' : 'numbers.results',
