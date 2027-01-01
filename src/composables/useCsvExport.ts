@@ -33,7 +33,9 @@ export function useCsvExport() {
 
     exportErrorKind.value = null
     try {
-      await exporterService.create(payload, params)
+      const result = await exporterService.create(payload, params)
+      // An identical export claimed in the meantime: that one reports its own outcome.
+      if ((result as { skipped?: boolean } | undefined)?.skipped) return
       notificationsStore.addNotification({
         type: 'success',
         title: 'Export is being prepared',

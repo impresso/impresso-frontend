@@ -61,4 +61,14 @@ describe('useCsvExport', () => {
     expect(create).not.toHaveBeenCalled()
     expect(useNotificationsStore().addNotification).not.toHaveBeenCalled()
   })
+
+  it('does not announce an export that the service has skipped as a duplicate', async () => {
+    create.mockResolvedValueOnce({ skipped: true, reason: 'duplicate-export' })
+    const { requestCsvExport, exportErrorKind } = useCsvExport()
+    await requestCsvExport('Started at the same time', filters)
+
+    expect(create).toHaveBeenCalledOnce()
+    expect(useNotificationsStore().addNotification).not.toHaveBeenCalled()
+    expect(exportErrorKind.value).toBeNull()
+  })
 })
