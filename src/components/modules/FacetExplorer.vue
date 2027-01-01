@@ -17,11 +17,18 @@
             @update:modelValue="isSet => handleChecked(isSet as boolean, bucket.value)"
             data-testid="facet-explorer-list-item-checkbox"
           >
-            <ItemLabel v-if="bucket.item" :item="bucket.item" :type="itemType" />
+            <ItemSelector
+              v-if="bucket.item"
+              hide-icon
+              :id="String(bucket.value)"
+              :item="bucket.item"
+              :type="filterType"
+            >
+              <ItemLabel :item="bucket.item" :type="itemType" />
+            </ItemSelector>
             <span v-if="bucket.count > -1">
               (<span v-html="$t('numbers.results', { n: $n(bucket.count) }, bucket.count)" />)
             </span>
-            <ItemSelector :id="String(bucket.value)" :item="bucket.item" :type="filterType" />
           </b-form-checkbox>
         </div>
         <div class="fixed-pagination-footer p-1 mb-2 small">
