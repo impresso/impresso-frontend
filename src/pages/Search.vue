@@ -348,6 +348,7 @@ import { buildExportSignature, isDuplicateExport } from '@/logic/exportGuard'
 import { appendFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
 import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
+import { scrollToListStart } from '@/logic/scroll'
 import {
   contentItems as contentItemsService,
   searchFacets as searchFacetsService,
@@ -763,8 +764,10 @@ async function fetchSearchResults({
 
     nextTick(() => {
       if (!isStale()) {
-        // `nearest`: keep the title in view when the results already start on the screen.
-        searchResultsFirstElementRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+        // Keeps the title in view when the results already start on the screen.
+        if (searchResultsFirstElementRef.value) {
+          scrollToListStart(searchResultsFirstElementRef.value)
+        }
       }
     })
 

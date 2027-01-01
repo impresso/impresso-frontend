@@ -3,6 +3,7 @@
     <i-layout-section
       v-model:stacked-open="tocOpen"
       :stacked-label="$t(results ? 'searchResults' : 'tableOfContents')"
+      @keydown.esc="closeTocOnEscape"
     >
       <template v-slot:header>
         <b-tabs pills class="toc-tabs mx-2 pt-2">
@@ -194,6 +195,16 @@ const results = computed(() =>
 
 function clearOnEscape(event: KeyboardEvent) {
   if (event.key === 'Escape') query.value = ''
+}
+
+/** Narrow screens: close the table of contents, and keep the focus on a visible element. */
+function closeTocOnEscape(event: KeyboardEvent) {
+  if (!tocOpen.value) return
+  tocOpen.value = false
+  if (navigation.value?.$el.contains(event.target)) {
+    const sidebar = event.currentTarget as HTMLElement
+    sidebar.querySelector<HTMLElement>('.stacked-toggle')?.focus()
+  }
 }
 
 const items = ref<HTMLElement>()

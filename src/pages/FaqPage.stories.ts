@@ -239,6 +239,25 @@ export const SearchCleared: Story = {
   }
 }
 
+export const NarrowEscape: Story = {
+  name: 'Narrow Screen: Escape closes the table of contents',
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: withNavigation,
+  play: async ({ canvas, userEvent }) => {
+    const toggle = await canvas.findByRole('button', { name: 'Table of Contents' })
+    await userEvent.click(toggle)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'))
+    // The focused link disappears, so the focus returns to the button.
+    await userEvent.click(toggle)
+    const link = await inSidebar(canvas, 'Detecting text reuse')
+    link.focus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(link).not.toBeVisible())
+    await expect(toggle).toHaveFocus()
+  }
+}
+
 export const NarrowSearch: Story = {
   name: 'Narrow Screen: Search',
   globals: { viewport: { value: 'mobile1' } },

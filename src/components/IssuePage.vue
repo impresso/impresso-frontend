@@ -1,6 +1,6 @@
 <template>
   <i-layout id="IssuePage" class="bg-light" ref="issuePage">
-    <i-layout-section width="350px">
+    <i-layout-section width="350px" stacked-label="Content items in this issue">
       <template v-slot:header>
         <div class="border-bottom border-tertiary">
           <b-tabs pills class="mx-2 pt-2">
@@ -210,7 +210,12 @@
         v-bind:article_id="article.id"
       />
     </i-layout-section>
-    <i-layout-section width="120px" class="border-left" v-if="issue">
+    <i-layout-section
+      v-if="issue"
+      width="120px"
+      class="border-left"
+      stacked-label="Pages of this issue"
+    >
       <thumbnail-slider
         :bounds="bounds"
         :issue="issue"
@@ -902,6 +907,13 @@ div.marginalia {
   ul {
     list-style: none;
     padding: 0.5em 0;
+  }
+}
+
+// The open list of pages leaves room for the title and the page above it.
+@media (max-width: 767.98px) {
+  #IssuePage > .i-layout-section.stacked-open:last-child {
+    max-height: 40%;
   }
 }
 

@@ -96,22 +96,73 @@ export const NarrowScreenMenuOpen: Story = {
   }
 }
 
+const johnDoe = new User({
+  uid: '1',
+  username: 'johndoe',
+  firstname: 'John',
+  lastname: 'Doe',
+  pattern: ['#664562', '#FF3212', '#123456']
+})
+
 export const NarrowScreenSignedIn: Story = {
   globals: { viewport: { value: 'mobile1' } },
-  render: renderFor(
-    new User({
-      uid: '1',
-      username: 'johndoe',
-      firstname: 'John',
-      lastname: 'Doe',
-      pattern: ['#664562', '#FF3212', '#123456']
-    })
-  ),
+  render: renderFor(johnDoe),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Menu' }))
     await expect(canvas.getByText('Collections')).toBeVisible()
     await userEvent.click(canvas.getByText('John Doe'))
     await expect(canvas.getByText('Profile')).toBeVisible()
+  }
+}
+
+export const NarrowScreenOutsideLink: Story = {
+  name: 'Narrow Screen: a link to another site closes the menu',
+  globals: { viewport: { value: 'mobile1' } },
+  render: renderFor(johnDoe),
+  play: async ({ canvas, userEvent }) => {
+    const toggle = canvas.getByRole('button', { name: 'Menu' })
+    await userEvent.click(toggle)
+    await userEvent.click(canvas.getByText('John Doe'))
+    const link = canvas.getByRole('menuitem', { name: /Discord/ })
+    // Stay in the story instead of opening the site.
+    link.addEventListener('click', event => event.preventDefault())
+    await userEvent.click(link)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'))
+  }
+}
+
+export const NarrowScreenTasks: Story = {
+  name: 'Narrow Screen: Tasks',
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/jobs', () =>
+          HttpResponse.json({
+            data: [
+              {
+                id: 200,
+                type: 'EXP',
+                status: 'DON',
+                description: 'Export of 8 selected articles about the Gotthard railway',
+                creationDate: '2026-12-01T10:00:00Z',
+                lastModifiedDate: '2026-12-01T10:05:00Z',
+                extra: { progress: 1, total: 8 }
+              }
+            ],
+            pagination: { total: 1, limit: 4, offset: 0 }
+          })
+        )
+      ]
+    }
+  },
+  render: renderFor(johnDoe),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Menu' }))
+    await userEvent.click(canvas.getByRole('button', { name: /Tasks/ }))
+    await expect(await canvas.findByText(/Gotthard railway/)).toBeVisible()
+    const menu = canvasElement.querySelector('.TheHeader__menu')!
+    await expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth)
   }
 }
 

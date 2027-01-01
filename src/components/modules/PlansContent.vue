@@ -322,11 +322,21 @@ watch(
 @media (max-width: 991.98px) {
   .PlansContent__table {
     max-width: 100%;
-    overflow-x: auto;
+    /* The names of the plans stick to the top of this box, so it also scrolls vertically. */
+    max-height: 80vh;
+    max-height: 80dvh;
+    overflow: auto;
   }
 
   .PlansContent__table > * {
     min-width: 860px;
+  }
+
+  /* The negative margins would make the nested rows wider than the others. */
+  .PlansContent__table > .row,
+  .PlansContent__table > * > .row {
+    margin-right: 0;
+    margin-left: 0;
   }
 
   .PlansContent__table .col-lg-2 {

@@ -35,7 +35,7 @@
         id="app-header-menu"
         class="TheHeader__menu"
         :class="{ open: isMenuOpen }"
-        @click="closeMenuAfterChoice"
+        @click.capture="closeMenuAfterChoice"
       >
         <b-navbar-nav class="align-items-center text-center">
           <BDropdown class="px-2 text-white">
@@ -357,7 +357,10 @@ function openSearch() {
   void router.push(getRouteWithSearchQuery({ name: 'search' }))
 }
 
-/** Links, also those to dialogs, close the menu. Buttons unfold their entries and keep it open. */
+/**
+ * Links, also those to dialogs, close the menu. Buttons unfold their entries and keep it open.
+ * Listens in the capture phase, because `BDropdownItem` stops its clicks.
+ */
 function closeMenuAfterChoice(event: MouseEvent) {
   if ((event.target as Element).closest('a')) isMenuOpen.value = false
 }
@@ -803,6 +806,15 @@ watch(
     padding: 0 0 var(--spacing-2) var(--spacing-3);
     border: 0;
     box-shadow: none;
+  }
+
+  /* The tasks have a fixed width in the bar, which is too wide for small phones. */
+  #app-header .TheHeader__menu .TasksDropdownPreview .dropdown-menu {
+    min-width: 0;
+  }
+
+  #app-header .TheHeader__menu .TasksDropdownPreview__panel {
+    width: auto;
   }
 
   #app-header .TheHeader__menu .navbar-text {
