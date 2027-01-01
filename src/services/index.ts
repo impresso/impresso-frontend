@@ -5,7 +5,7 @@ import { feathers } from '@feathersjs/feathers'
 import { useBaristaStore } from '@/stores/barista'
 import { useJobsStore } from '@/stores/jobs'
 import { useNotificationsStore } from '@/stores/notifications'
-import { buildExportSignature, claimExport } from '@/logic/exportGuard'
+import { buildExportSignature, claimExport, releaseExport } from '@/logic/exportGuard'
 import articlesSuggestionsHooks from './hooks/articlesSuggestions'
 import imagesHooks from './hooks/images'
 import uploadedImagesHooks from './hooks/uploadedImages'
@@ -167,6 +167,14 @@ export const exporter = app.service('search-exporter').hooks({
         } else {
           console.info('[search-exporter.create]', signature.slice(0, 160))
         }
+        return context
+      }
+    ]
+  },
+  error: {
+    create: [
+      context => {
+        releaseExport(buildExportSignature(context.data, context.params))
         return context
       }
     ]

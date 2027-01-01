@@ -54,3 +54,8 @@ export function claimExport(signature: string, now: number = Date.now()): boolea
   recentExports.set(signature, now)
   return true
 }
+
+/** Forget a claimed export that failed, so that the user can try again at once. */
+export function releaseExport(signature: string): void {
+  recentExports.delete(signature)
+}

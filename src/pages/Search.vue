@@ -211,18 +211,7 @@
         />
       </InfoModal>
 
-      <InfoModal
-        :modalTitle="$t(`export_error_${exportErrorKind}_title`)"
-        :show="isModalVisible('exportError')"
-        @close="hideModal()"
-        dialog-class="modal-dialog-centered"
-        hide-footer
-      >
-        <div class="pb-3" data-testid="export-error-message">
-          <p class="mb-0">{{ $t(`export_error_${exportErrorKind}_message`) }}</p>
-          <!-- FAQ link goes here -->
-        </div>
-      </InfoModal>
+      <ExportErrorModal :errorKind="exportErrorKind" @dismiss="dismissExportError" />
 
       <div class="p-1">
         <div class="container-fluid">
@@ -329,6 +318,7 @@ import Ellipsis from '@/components/modules/Ellipsis.vue'
 import EmbeddingsSearch from '@/components/modules/EmbeddingsSearch.vue'
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
+import ExportErrorModal from '@/components/ExportErrorModal.vue'
 import InfoModal from '@/components/InfoModal.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
@@ -344,19 +334,18 @@ import FacetModel from '@/models/Facet'
 import FilterFactory from '@/models/FilterFactory'
 import { buildEmptyFacets, SearchDynamicFacetTypes, SearchDecimalFacetTypes } from '@/logic/facets'
 import { buildExportDescription } from '@/logic/exportDescription'
-import { buildExportSignature, isDuplicateExport } from '@/logic/exportGuard'
 import { appendFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
 import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
 import {
   contentItems as contentItemsService,
-  searchFacets as searchFacetsService,
-  exporter as exporterService
+  searchFacets as searchFacetsService
 } from '@/services'
 import { useCollectionsStore } from '@/stores/collections'
 import { useAudioStore } from '@/stores/audio'
 import { useFeaturesStore } from '@/stores/features'
 import { useNotificationsStore } from '@/stores/notifications'
+import { useCsvExport } from '@/composables/useCsvExport'
 import { useSearchQueriesStore } from '@/stores/searchQueries'
 import { useUserStore } from '@/stores/user'
 import { DatalabPublicApiUrl, ViewUserCollectionDisabled } from '@/constants'
@@ -398,6 +387,7 @@ const collectionsStore = useCollectionsStore()
 const audioStore = useAudioStore()
 const featuresStore = useFeaturesStore()
 const notificationsStore = useNotificationsStore()
+const { exportErrorKind, requestCsvExport, dismissExportError } = useCsvExport()
 const searchQueriesStore = useSearchQueriesStore()
 const userStore = useUserStore()
 
@@ -414,8 +404,6 @@ const updateQueryParametersWithHistory = (params: Record<string, string | number
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-type ExportErrorKind = 'inProgress' | 'busy' | 'generic'
-
 const selectedItems = ref<ContentItem[]>([])
 const inputName = ref('')
 const inputDescription = 'All of Impresso'
@@ -425,7 +413,6 @@ const searchResults = ref<ContentItem[]>([])
 const hasSimilarityScores = ref(false)
 const paginationTotalRows = ref(0)
 const visibleModal = ref<string | undefined>(undefined)
-const exportErrorKind = ref<ExportErrorKind>('generic')
 const isLoading = ref(false)
 
 const timelineFacets = ref<Facet[]>(buildEmptyFacets(TimelineFacetTypes))
@@ -650,41 +637,6 @@ const onAudioItemPlayingChanged = (id: string, isPlaying: boolean) => {
 // ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
-function notifyExportPreparing() {
-  notificationsStore.addNotification({
-    type: 'success',
-    title: 'Export is being prepared',
-    message: 'You can track its progress in Tasks.'
-  })
-}
-
-/** 409: an export is already running. 429 / 503: rate limited or busy. */
-function getExportErrorKind(error: unknown): ExportErrorKind {
-  const code = (error as { code?: number } | null)?.code
-  if (code === 409) return 'inProgress'
-  if (code === 429 || code === 503) return 'busy'
-  return 'generic'
-}
-
-async function requestCsvExport(description: string, queryFilters: unknown[]) {
-  const payload = { description: description.slice(0, 1000) }
-  const params = {
-    query: { group_by: 'articles', filters: queryFilters, format: 'csv' }
-  }
-  // The service hook is the authority that blocks the real create; this
-  // only skips a second toast if we already claimed the same export.
-  if (isDuplicateExport(buildExportSignature(payload, params))) return
-
-  try {
-    await exporterService.create(payload, params)
-    notifyExportPreparing()
-  } catch (error) {
-    console.error('[Search] CSV export failed:', error)
-    exportErrorKind.value = getExportErrorKind(error)
-    showModal('exportError')
-  }
-}
-
 function exportQueryCsv() {
   requestCsvExport(
     buildExportDescription({
@@ -886,12 +838,6 @@ onBeforeUnmount(() => {
     "query_export": "Export result list as ...",
     "query_export_csv": "Export result list as CSV",
     "selected_export_csv": "Export selected items as CSV",
-    "export_error_inProgress_title": "An export is already running",
-    "export_error_inProgress_message": "You already have an export in progress, so this new one was not started. You can follow the current one in Tasks. Once it has finished, please request your export again.",
-    "export_error_busy_title": "The export service is busy",
-    "export_error_busy_message": "Your export was not started because there are too many requests right now. Please wait a few minutes and try again.",
-    "export_error_generic_title": "The export could not be started",
-    "export_error_generic_message": "Something went wrong while requesting your export. Please try again later.",
     "Based on search query with": "Based on search query with",
     "collectionDescription": "Based on search query: {inputDescription}"
   }
