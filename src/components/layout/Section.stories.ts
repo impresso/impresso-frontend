@@ -137,3 +137,29 @@ export const NarrowScreenCollapsedBefore: Story = {
     await expect(canvas.getByText('Newspaper 1')).toBeVisible()
   }
 }
+
+export const NarrowScreenSidebarBelow: Story = {
+  name: 'Narrow Screen: a closed sidebar below the main section',
+  globals: { viewport: { value: 'mobile1' } },
+  args: { stackedLabel: 'Pages' },
+  render: args => ({
+    components: { Layout, Section },
+    setup: () => ({ args }),
+    template: `
+      <div style="height: 100vh">
+        <Layout>
+          <Section main>
+            <template #header><h3 class="p-3 m-0">Issue</h3></template>
+            <p v-for="item in 40" :key="item" class="px-3">Article {{ item }}</p>
+          </Section>
+          <Section v-bind="args" class="border-left">
+            <p v-for="page in 8" :key="page" class="px-3">Page {{ page }}</p>
+          </Section>
+        </Layout>
+      </div>`
+  }),
+  play: async ({ canvas }) => {
+    const sidebar = canvas.getByRole('button', { name: 'Pages' }).parentElement!
+    await expect(sidebar.offsetHeight).toBeLessThan(60)
+  }
+}

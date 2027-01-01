@@ -62,7 +62,7 @@ main {
     }
 
     // Keep some of the main section below a tall sidebar. The page scrolls if they do not fit.
-    > :deep(.i-layout-section.border-left) {
+    > :deep(.i-layout-section.border-left:not(.stacked-sidebar)) {
       min-height: 30%;
     }
 
