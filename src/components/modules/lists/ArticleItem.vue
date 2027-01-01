@@ -67,7 +67,7 @@
               <item-selector
                 hide-icon
                 :id="entity.id"
-                :label="entity.name"
+                :label="entity.name || entity.label || entity.id"
                 :item="entity"
                 :type="entityType"
               />
