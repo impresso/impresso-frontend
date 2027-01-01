@@ -7,7 +7,6 @@ import {
 } from '@/services'
 import Entity from '@/models/Entity'
 import Facet from '@/models/Facet'
-import Helpers from '@/plugins/Helpers'
 import { FindQuery as FindContentItemsQuery } from '@/services/types/contentItems'
 import { FindQuery as FindMentionsQuery } from '@/services/types/mentions'
 import { Filter } from '@/models'
@@ -42,22 +41,6 @@ export const useEntitiesStore = defineStore('entities', {
       return entitiesService.get(entityId, {}).then(res => {
         return new Entity(res)
       })
-    },
-    loadTimeline(entityId: string) {
-      const query = {
-        filters: [
-          {
-            type: 'entity',
-            q: entityId
-          }
-        ] satisfies Filter[]
-        // group_by: 'articles',
-      }
-      return searchFacetsService
-        .get('year', {
-          query
-        })
-        .then(res => Helpers.timeline.fromBuckets(res.buckets))
     },
     loadPageTopics(pageId: string) {
       const query = {

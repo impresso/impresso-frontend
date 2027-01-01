@@ -57,7 +57,6 @@ const sortingMethods = SortingMethodNames
 <i18n lang="json">
 {
   "en": {
-    "sortBy": "Sort by",
     "sortingMethods": {
       "HighestTotalIntersectionInPercents": "Total intersection span in %",
       "HighestAbsoluteIntersection": "Absolute intersection"

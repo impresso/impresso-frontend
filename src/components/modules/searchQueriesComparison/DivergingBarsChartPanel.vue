@@ -3,11 +3,9 @@
     <div class="w-100">
       <div v-for="facet in facets" v-bind:key="`dbc-${facet.id}`" class="text-center">
         <span class="small-caps font-weight-bold">
-          {{ facet.id === 'mediaSource' ? $t('label.mediaSource.title', facet.items.length) : facet.id }}
+          {{ $t(`label.${facet.id}.title`, 1) }}
           <span v-if="facet?.items?.length > 0">
-            {{
-              $t('numbers.options', { n: facet?.items?.length ?? 0 }, facet?.items?.length ?? 0)
-            }}
+            {{ $t('numbers.options', { n: facet?.items?.length ?? 0 }, facet?.items?.length ?? 0) }}
           </span>
         </span>
         <diverging-bars-chart :items="facet.items" :round-value-fn="roundValueFn" :scale="scale">
@@ -50,9 +48,13 @@
             {{ $t('actions.more') }}
             <span
               v-html="
-                $t('numbers.moreOptions', {
-                  n: $n(getNumberOfAvailableBucketsToLoad(facet))
-                }, getNumberOfAvailableBucketsToLoad(facet))
+                $t(
+                  'numbers.moreOptions',
+                  {
+                    n: $n(getNumberOfAvailableBucketsToLoad(facet))
+                  },
+                  getNumberOfAvailableBucketsToLoad(facet)
+                )
               "
             />
           </span>

@@ -6,8 +6,8 @@ import { dataProviders, mediaSources } from '@/services'
 import ListOfFindResponseItemsSidebar from './ListOfFindResponseItemsSidebar.vue'
 
 const OrderByOptions = [
-  { value: 'name', label: 'order by name, A-Z' },
-  { value: '-name', label: 'order by name, Z-A' }
+  { value: 'name', text: 'Name (A–Z)' },
+  { value: '-name', text: 'Name (Z–A)' }
 ]
 
 const meta: Meta<typeof ListOfFindResponseItemsSidebar> = {
@@ -52,7 +52,7 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText('National Library of Luxembourg')).toBeVisible()
     await expect(canvas.getByRole('heading', { level: 5 })).toHaveTextContent('38 items')
-    await expect(canvas.queryByRole('button', { name: /order by/ })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /^Name/ })).toBeNull()
   }
 }
 
@@ -67,12 +67,10 @@ export const WithSortOptions: Story = {
   parameters: { msw: { handlers: [findMediaSourcesHandler] } },
   play: async ({ canvas, userEvent }) => {
     await expect(await canvas.findByText("D'Wäschfra")).toBeVisible()
-    const dropdown = canvas.getByRole('button', { name: 'order by name, A-Z' })
+    const dropdown = canvas.getByRole('button', { name: 'Name (A–Z)' })
     await userEvent.click(dropdown)
-    await userEvent.click(await canvas.findByText('order by name, Z-A'))
-    await waitFor(() =>
-      expect(canvas.getByRole('button', { name: 'order by name, Z-A' })).toBeVisible()
-    )
+    await userEvent.click(await canvas.findByText('Name (Z–A)'))
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Name (Z–A)' })).toBeVisible())
   }
 }
 

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
 import FacetOverviewPanel from '../FacetOverviewPanel.vue'
 import Bucket from '@/models/Bucket'
 import { FacetType } from '@/models'
@@ -145,6 +146,18 @@ export const BarsLanguages: Story = {
     facet: 'language',
     values: generateBuckets('language', 4),
     numBuckets: 6
+  }
+}
+
+export const BarsItemTypes: Story = {
+  args: {
+    type: 'bars',
+    facet: 'type',
+    values: generateBuckets('type', 6),
+    numBuckets: 6
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Item type')).toBeVisible()
   }
 }
 

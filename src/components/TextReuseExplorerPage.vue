@@ -130,12 +130,7 @@
           </b-nav-item>
           <i-dropdown
             v-model="orderBy"
-            :options="
-              orderByOptions.map(value => ({
-                value,
-                text: $t(`sort_${value}`)
-              }))
-            "
+            :options="toOrderByOptions($t, orderByOptions)"
             class="mr-auto"
             size="sm"
             variant="outline-tertiary"
@@ -171,12 +166,7 @@
 
           <i-dropdown
             v-model="orderBy"
-            :options="
-              orderByOptions.map(value => ({
-                value,
-                text: $t(`sort_${value}`)
-              }))
-            "
+            :options="toOrderByOptions($t, orderByOptions)"
             class="mr-auto"
             size="sm"
             variant="outline-tertiary"
@@ -235,6 +225,7 @@
 
 <script>
 import { mapActions } from 'pinia'
+import { useJobsStore } from '@/stores/jobs'
 import { useNotificationsStore } from '@/stores/notifications'
 import InfoButton from '@/components/base/InfoButton.vue'
 import Ellipsis from '@/components/modules/Ellipsis.vue'
@@ -245,6 +236,7 @@ import TextReusePassageItem from '@/components/modules/lists/TextReusePassageIte
 import TextReuseStatistics from '@/components/modules/textReuse/TextReuseStatistics.vue'
 import TextReuseOverview from '@/components/modules/textReuse/TextReuseOverview.vue'
 import { mapPagination, mapOrderBy } from '@/logic/queryParams'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import {
   textReusePassages,
   collectionsItems as collectionsItemsService,
@@ -270,16 +262,16 @@ const supportedSearchIndexFilters = filter =>
   SupportedFiltersByContext.textReusePassages.includes(filter.type)
 
 const OrderByOptions = [
-  'date',
   '-date',
-  'clusterSize',
+  'date',
   '-clusterSize',
-  'timeDifferenceDay',
+  'clusterSize',
   '-timeDifferenceDay',
-  'lexicalOverlap',
+  'timeDifferenceDay',
   '-lexicalOverlap',
-  'size',
-  '-size'
+  'lexicalOverlap',
+  '-size',
+  'size'
 ]
 
 export default {
@@ -333,6 +325,7 @@ export default {
     isConfirmAddToCollectionDialogVisible: false
   }),
   methods: {
+    toOrderByOptions,
     showCreateCollectionModal() {
       this.isCreateCollectionModalVisible = true
     },
@@ -340,6 +333,7 @@ export default {
       this.isCreateCollectionModalVisible = false
     },
     ...mapActions(useNotificationsStore, ['addNotification']),
+    ...mapActions(useJobsStore, ['trackAddition']),
     summaryUpdatedHandler(summary) {
       this.summary = summary
     },
@@ -451,16 +445,17 @@ export default {
             route: { collection_id: this.selectedCollection.id }
           }
         )
-        .then(() => {
-          console.debug('[TextReuseExplorer]  success')
+        .then(result => {
+          this.trackAddition(result?.job)
         })
         .catch(err => {
           console.error('[TextReuseExplorer] handleCreateCollection', err)
           if (err.code === 400) {
             console.warn('[TextReuseExplorer] handleAddToCollectionClick', err.data)
             this.addNotification({
-              title: 'Error',
-              message: 'You cannot add to this collection',
+              title: this.$t('collectionNotChanged'),
+              // the API explains why it rejects the addition, for example the collection limit
+              message: err.message,
               type: 'error'
             })
             return
@@ -586,16 +581,6 @@ export default {
     "query_add_to_collection": "Create new collection",
     "no_collections_found": "No collections found",
     "addTrQueryResultsToCollection": "Save articles to collection",
-    "sort_-date": "Date (newest first)",
-    "sort_date": "Date (oldest first)",
-    "sort_-clusterSize": "Cluster size (largest first)",
-    "sort_clusterSize": "Cluster size (smallest first)",
-    "sort_-timeDifferenceDay": "Time difference (largest first)",
-    "sort_timeDifferenceDay": "Time difference (smallest first)",
-    "sort_-size": "Passage size, number of tokens (largest first)",
-    "sort_size": "Passage size, number of tokens (smallest first)",
-    "sort_-lexicalOverlap": "Lexical overlap (largest first)",
-    "sort_lexicalOverlap": "Lexical overlap (smallest first)",
     "routes": {
       "textReuse": "Text Reuse",
       "textReuseStatistics": "Statistics",
@@ -604,7 +589,8 @@ export default {
       "textReuseClusters": "List of Text Reuse Clusters"
     },
     "confirmAddToCollectionFromFilters": "Add all filtered articles to a collection",
-    "saveToTheCollection": "Save to my collection"
+    "saveToTheCollection": "Save to my collection",
+    "collectionNotChanged": "The collection was not changed"
   }
 }
 </i18n>

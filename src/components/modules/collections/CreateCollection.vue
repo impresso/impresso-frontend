@@ -131,7 +131,7 @@ export default {
       }
       collections
         .create(
-          { name: this.inputName, description: this.inputDescription },
+          { title: this.inputName, description: this.inputDescription },
           { ignoreErrors: true }
         )
         .then(res => {

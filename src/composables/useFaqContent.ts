@@ -13,8 +13,32 @@ export interface FAQGroup {
   faq: FAQItem[]
 }
 
+export interface FAQNavigationItem {
+  /** Id of the question in `groups`. */
+  id: string
+  /** Short title for the sidebar. */
+  label: string
+  /** Ids of related questions. */
+  related?: string[]
+  /** Other wordings under which the search should find the question. */
+  aliases?: string[]
+  /** An additional link to a question that has its place elsewhere. */
+  shortcut?: boolean
+  /** Id of an element inside the answer, for shortcuts to a part of it. */
+  anchor?: string
+}
+
+export interface FAQNavigationSection {
+  id: string
+  title: string
+  intro?: string
+  groups: { title?: string; items: FAQNavigationItem[] }[]
+}
+
 export interface FAQContent {
   groups: FAQGroup[]
+  /** Arranges the questions by task. Feeds without it are shown by `groups`. */
+  navigation?: { sections: FAQNavigationSection[] }
 }
 
 // Shared across all callers so the FAQ is requested only once.

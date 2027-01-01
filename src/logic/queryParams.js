@@ -27,50 +27,11 @@ import { getLatestSerializedSearchQuery, setLatestSerializedSearchQuery } from '
  */
 
 /**
- * Before the adoption of `sq` URL query parameter, we used to get filters
- * from query param `f`. Filters were stored as a serialised JSON.
- *
- * To ensure old links still work we need to detect the presence of the query
- * parameter and migrate it to the new format.
- *
- * @param {import('vue/types/vue').ComponentCustomProperties} vue
- */
-function tryMigrateLegacySearchQueryParameter(vue) {
-  const { [CommonQueryParameters.LegacySearchFilters]: f } = vue.$route?.query ?? {}
-
-  const serialisedLegacyFilters = Array.isArray(f) ? f[0] : f
-
-  let filters = undefined
-  try {
-    filters = serialisedLegacyFilters != null ? JSON.parse(serialisedLegacyFilters) : undefined
-  } catch (e) {
-    console.warn(
-      `Could not parse content of the legacy fiters query parameter "${CommonQueryParameters.LegacySearchFilters}"`,
-      e
-    )
-  }
-
-  if (filters != null) {
-    vue.$nextTick(function () {
-      if (this.$route?.query[CommonQueryParameters.LegacySearchFilters] != null) {
-        const serialisedFilters = serializeFilters(filters)
-        if (this.$navigation == null) return
-        this.$navigation.updateQueryParameters({
-          [CommonQueryParameters.SearchFilters]: serialisedFilters,
-          [CommonQueryParameters.LegacySearchFilters]: undefined
-        })
-      }
-    })
-  }
-}
-
-/**
  * Get serialised `SearchQuery` from a query parameter.
  * @param {import('vue/types/vue').ComponentCustomProperties} vue
  * @return {string}
  */
 const getSearchQueryFromQueryParameterOrLocalStorage = vue => {
-  tryMigrateLegacySearchQueryParameter(vue)
   const { [CommonQueryParameters.SearchFilters]: sq } = vue.$route?.query ?? {}
 
   if (Array.isArray(sq) && sq[0] != null) return sq[0]

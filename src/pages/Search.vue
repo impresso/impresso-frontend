@@ -150,10 +150,10 @@
           </template>
           <template #summaryActions>
             <div class="d-flex align-items-center">
-              <label class="mr-2 text-nowrap">{{ $t('label_order') }}</label>
+              <label class="mr-2 text-nowrap">{{ $t('sortBy') }}</label>
               <i-dropdown
                 v-model="orderBy"
-                :options="orderByOptions.map(o => ({ value: o.value, text: $t(o.labelKey) }))"
+                :options="toOrderByOptions($t, orderByOptions)"
                 size="sm"
                 variant="outline-primary"
                 right
@@ -346,6 +346,7 @@ import { buildEmptyFacets, SearchDynamicFacetTypes, SearchDecimalFacetTypes } fr
 import { buildExportDescription } from '@/logic/exportDescription'
 import { buildExportSignature, isDuplicateExport } from '@/logic/exportGuard'
 import { appendFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
 import {
   contentItems as contentItemsService,
@@ -495,13 +496,7 @@ const selectedCollectableItems = computed<ItemWithCollections[]>(() =>
   }))
 )
 
-const orderByOptions = computed(() =>
-  ['-ocrQuality', '-relevance', 'date', '-date'].map(value => {
-    const label = value.replace(/^-/, '')
-    const direction = value.startsWith('-') ? 'desc' : 'asc'
-    return { value, labelKey: `sort.${label}.${direction}` }
-  })
-)
+const orderByOptions = ['-ocrQuality', '-relevance', '-date', 'date'] as const
 
 const orderBy = computed<FindQuery['order_by']>({
   get: () => {
@@ -868,7 +863,6 @@ onBeforeUnmount(() => {
     "pageTitle": "Search Text",
     "pageLabel": "Search ",
     "label_display": "Display As",
-    "label_order": "Order By",
     "label_group": "Group By",
     "label_isFront": "Frontpage",
     "label_embeddings": "add similar words",
@@ -887,7 +881,7 @@ onBeforeUnmount(() => {
     "query_actions": "Save / Export",
     "query_add_to_collection": "Create Collection from Search Results",
     "query_add_to_collection_success_title": "Collection Created",
-    "query_add_to_collection_success_message": "The collection has been created and the items are being added.",
+    "query_add_to_collection_success_message": "The collection has been created.",
     "Collection_Name": "Collection Name",
     "Collection_Description": "Collection Description",
     "query_export": "Export result list as ...",

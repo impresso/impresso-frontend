@@ -35,23 +35,42 @@ describe('ModalDraggable', () => {
     vi.unstubAllGlobals()
   })
 
-  it('stays in the bottom right corner when its size changes', async () => {
-    const wrapper = mountWindow({ bottomRightOnMount: true })
+  it('stays in the bottom left corner when its size changes', async () => {
+    const wrapper = mountWindow({ bottomLeftOnMount: true })
     await wrapper.vm.$nextTick()
-    expect(wrapper.attributes('style')).toContain('translate(584px, 484px)')
+    expect(wrapper.attributes('style')).toContain('translate(16px, 484px)')
 
     mockSize('offsetHeight', 300)
     window.dispatchEvent(new Event('resize'))
     await wrapper.vm.$nextTick()
-    expect(wrapper.attributes('style')).toContain('translate(584px, 284px)')
+    expect(wrapper.attributes('style')).toContain('translate(16px, 284px)')
   })
 
   it('stays where the user dragged it', async () => {
-    const wrapper = mountWindow({ bottomRightOnMount: true })
-    drag(wrapper, -84, -84)
+    const wrapper = mountWindow({ bottomLeftOnMount: true })
+    drag(wrapper, 484, -84)
     window.dispatchEvent(new Event('resize'))
     await wrapper.vm.$nextTick()
     expect(wrapper.attributes('style')).toContain('translate(500px, 400px)')
+  })
+
+  it('is reduced to the bottom left corner of its container', async () => {
+    const wrapper = mountWindow({ bottomLeftOnMount: true, reduced: true })
+    await wrapper.vm.$nextTick()
+    const { position, left, bottom, right } = (wrapper.element as HTMLElement).style
+    expect({ position, left, bottom, right }).toEqual({
+      position: '',
+      left: '16px',
+      bottom: '16px',
+      right: ''
+    })
+  })
+
+  it('is reduced to the bottom right corner of the page by default', async () => {
+    const wrapper = mountWindow({ reduced: true })
+    await wrapper.vm.$nextTick()
+    const { position, right } = (wrapper.element as HTMLElement).style
+    expect({ position, right }).toEqual({ position: 'fixed', right: '12px' })
   })
 
   it('still opens in the middle with centerOnMount', async () => {

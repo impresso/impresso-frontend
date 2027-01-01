@@ -21,7 +21,8 @@
           <template v-slot:default>
             <div class="p-2 px-3">
               <b-input placeholder="filter entities" v-model.trim="suggestionQuery" />
-              <div class="mt-2">
+              <div class="mt-2 d-flex align-items-center gap-2">
+                <span class="small-caps text-nowrap">{{ $t('sortBy') }}</span>
                 <i-dropdown
                   v-model="orderBy"
                   v-bind:options="orderByOptions"
@@ -75,6 +76,7 @@ import Entity from '@/models/Entity'
 import List from '@/components/modules/lists/List.vue'
 import EntityItem from '@/components/modules/lists/EntityItem.vue'
 import { entities as entitiesService } from '@/services'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { Navigation } from '@/plugins/Navigation'
 
 const QueryParameters = Object.freeze({
@@ -83,7 +85,7 @@ const QueryParameters = Object.freeze({
 
 const TabObservingList = 'obs'
 const TabBrowseList = 'list'
-const OrderByOptions = ['name', '-name', 'count', '-count', 'count-mentions', '-count-mentions']
+const OrderByOptions = ['name', '-name', '-count', 'count', '-count-mentions', 'count-mentions']
 const OrderByDefault = '-count'
 
 export default {
@@ -158,10 +160,7 @@ export default {
       return this.$route.params.entity_id
     },
     orderByOptions() {
-      return OrderByOptions.map(value => ({
-        value,
-        text: this.$t(`sort_${value}`)
-      }))
+      return toOrderByOptions(this.$t, OrderByOptions)
     },
     orderBy: {
       get() {
@@ -294,14 +293,6 @@ a.d-block.active {
 <i18n lang="json">
 {
   "en": {
-    "label_order": "Order By",
-    "sort_name": "by name, A-Z",
-    "sort_-name": "by name, Z-A",
-    "sort_count": "least articles",
-    "sort_-count": "most mentioned in different articles",
-    "sort_count": "least mentioned in different articles",
-    "sort_-count-mentions": "most mentioned",
-    "sort_count-mentions": "least mentioned",
     "label_observing_list_empty": "This panel will contain the list of visualized entities."
   }
 }

@@ -11,7 +11,11 @@
     <template v-else-if="isBucketType">
       {{ $t(`buckets.${itemType}.${item.id}`) }}
     </template>
-    <ImageTypeLabel v-else-if="itemType === 'imageVisualContent'" :label="computedLabel" />
+    <ImageTypeLabel
+      v-else-if="itemType === 'imageVisualContent'"
+      :label="computedLabel"
+      :value="item.id"
+    />
     <TextReuseClusterLabel v-else-if="isCluster" :item="item" />
     <TextReusePassageLabel v-else-if="isPassage" :item="item" />
     <template v-else>{{ computedLabel }}</template>
