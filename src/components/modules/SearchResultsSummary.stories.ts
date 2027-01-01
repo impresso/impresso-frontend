@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, screen } from 'storybook/test'
 import SearchResultsSummary from './SearchResultsSummary.vue'
 import type { SearchResultsSummaryProps } from './SearchResultsSummary.vue'
 
@@ -161,4 +162,51 @@ export const Default: Story = {
     totalRows: 234657,
     isLoading: false
   } as SearchResultsSummaryProps
+}
+
+const similaritySearch: SearchResultsSummaryProps = {
+  groupBy: 'articles',
+  searchQuery: {
+    filters: [
+      {
+        type: 'daterange',
+        q: ['1840-01-01T00:00:00Z TO 1880-12-31T23:59:59Z'],
+        context: 'include'
+      },
+      {
+        type: 'embedding',
+        q: 'gte-768:AAAA',
+        label: 'construction of a railway through the mountains',
+        context: 'include'
+      }
+    ] as SearchResultsSummaryProps['searchQuery']['filters']
+  },
+  totalRows: 80,
+  isLoading: false
+}
+
+/** A similarity search shows only the most similar items and explains how they are chosen. */
+export const MostSimilar: Story = {
+  args: similaritySearch,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvasElement).toHaveTextContent('The 80 most similar content items')
+    await userEvent.click(canvas.getByRole('button', { name: 'How are similar results chosen?' }))
+    await expect(screen.getByRole('tooltip')).toBeVisible()
+  }
+}
+
+/** Only one item matches the keywords and filters. */
+export const MostSimilarSingle: Story = {
+  args: { ...similaritySearch, totalRows: 1 }
+}
+
+/** Nothing matches the keywords and filters, so there is nothing to explain. */
+export const MostSimilarNone: Story = {
+  args: { ...similaritySearch, totalRows: 0 },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement).toHaveTextContent('Sorry, no content items found')
+    await expect(
+      canvas.queryByRole('button', { name: 'How are similar results chosen?' })
+    ).toBeNull()
+  }
 }

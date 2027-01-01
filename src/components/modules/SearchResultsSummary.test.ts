@@ -6,14 +6,30 @@ import SearchResultsSummary from './SearchResultsSummary.vue'
 
 describe('SearchResultsSummary', () => {
   it.each([
-    { total: 80, embedding: true, expected: 'Top 80 content items retrieved' },
-    { total: 1, embedding: true, expected: 'Top 1 content item retrieved' },
-    { total: 0, embedding: true, expected: 'Sorry, no content items retrieved' },
-    { total: 80, embedding: false, expected: '80 content items found' }
-  ])('summarizes results for $total items (embedding: $embedding)', ({ total, embedding, expected }) => {
+    { total: 80, embedding: true, expected: 'The 80 most similar content items', info: true },
+    { total: 1, embedding: true, expected: 'The most similar content item', info: true },
+    { total: 0, embedding: true, expected: 'Sorry, no content items found', info: false },
+    { total: 80, embedding: false, expected: '80 content items found', info: false },
+    {
+      total: 24,
+      embedding: true,
+      groupBy: 'images',
+      expected: 'The 24 most similar images',
+      info: true
+    },
+    {
+      total: 24,
+      embedding: true,
+      groupBy: 'issues',
+      expected: 'The 24 most similar results',
+      info: true
+    },
+    { total: 80, embedding: true, isLoading: true, expected: '... loading', info: false }
+  ])('says "$expected"', ({ total, embedding, expected, info, groupBy, isLoading }) => {
     const wrapper = mount(SearchResultsSummary, {
       props: {
-        groupBy: 'articles',
+        groupBy: groupBy ?? 'articles',
+        isLoading,
         totalRows: total,
         searchQuery: { filters: embedding ? [{ type: 'embedding', q: 'vector' }] : [] }
       },
@@ -26,10 +42,11 @@ describe('SearchResultsSummary', () => {
             warnHtmlInMessage: 'off'
           })
         ],
-        stubs: { SearchQuerySummary: true }
+        stubs: { SearchQuerySummary: true, SimilarityInfoButton: true }
       }
     })
 
     expect(wrapper.text()).toContain(expected)
+    expect(wrapper.find('similarity-info-button-stub').exists()).toBe(info)
   })
 })

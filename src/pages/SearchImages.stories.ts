@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import SearchImages from '@/pages/SearchImages.vue'
 import { useUserStore } from '@/stores/user'
-import { expect, waitFor } from 'storybook/test'
+import { expect, screen, waitFor } from 'storybook/test'
 import { MockImages } from '.storybook/mockData/images'
 
 const findImagesHandler = http.get('/api/images', async ({ request }) => {
@@ -191,7 +191,14 @@ export const NoResults: Story = {
  * "sort by similarity" state.
  */
 export const SimilarTo: Story = {
-  decorators: [withRoute(similarToRoute)]
+  decorators: [withRoute(similarToRoute)],
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      await canvas.findByText(`The ${MockImages.length} images most similar to the selected image`)
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'How are similar results chosen?' }))
+    await expect(screen.getByRole('tooltip')).toBeVisible()
+  }
 }
 
 /**
