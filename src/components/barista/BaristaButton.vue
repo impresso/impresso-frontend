@@ -13,72 +13,82 @@
   </button>
   <Teleport to="body">
     <BaristaModal
-      :isVisible="isChatOpen"
-      :filters="baristaSearchFilters"
-      :initial-prompt="initialPrompt"
+      :isVisible="isChatOpen && mode === 'full'"
+      :filters="props.filters"
+      v-model:suggestedFilters="suggestedFilters"
       @dismiss="closeChat"
-      @applyFilters="handleApplyFilters"
+      @compact="mode = 'compact'"
+      @applyFilters="applyAndClose"
+    />
+    <BaristaMiniPanel
+      v-if="isChatOpen && mode === 'compact'"
+      :filters="props.filters"
+      v-model:suggestedFilters="suggestedFilters"
+      @dismiss="closeChat"
+      @expand="mode = 'full'"
+      @applyFilters="apply"
     />
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import BaristaModal from './BaristaModal.vue'
-import Icon from '../base/Icon.vue'
+import BaristaMiniPanel from './BaristaMiniPanel.vue'
+import Icon from '@/components/base/Icon.vue'
 import type { Filter } from '@/models'
+import { useBaristaStore } from '@/stores/barista'
 
 defineOptions({
   inheritAttrs: false
 })
 
-const isChatOpen = ref(false)
-const initialPrompt = ref('')
+export type BaristaMode = 'full' | 'compact'
+
+export interface BaristaButtonProps {
+  filters?: Filter[]
+  initialMode?: BaristaMode
+}
+
+const props = withDefaults(defineProps<BaristaButtonProps>(), {
+  filters: () => [],
+  initialMode: 'full'
+})
+
 const emit = defineEmits<{
   (e: 'filtersChanged', filters: Filter[]): void
 }>()
 
-const handleApplyFilters = (filters: Filter[]) => {
-  emit('filtersChanged', filters)
-  closeChat()
-}
-/**
- * Props
- */
-export interface BaristaButtonProps {
-  filters?: Filter[]
-}
+const isChatOpen = ref(false)
+const mode = ref<BaristaMode>(props.initialMode)
+/** shared by the full and the compact view, so switching between them keeps the suggestion */
+const suggestedFilters = ref<Filter[] | undefined>(undefined)
 
-const props = withDefaults(defineProps<BaristaButtonProps>(), {
-  filters: () => []
-})
-
-const baristaSearchFilters = ref<Filter[]>([])
+const baristaStore = useBaristaStore()
 
 const toggleChat = () => {
-  if (!isChatOpen.value) {
-    initialPrompt.value = ''
-  }
   isChatOpen.value = !isChatOpen.value
 }
-
-const openChat = (prompt = '') => {
-  initialPrompt.value = prompt
-  isChatOpen.value = true
-}
-
 const closeChat = () => {
   isChatOpen.value = false
 }
 
-watch(
-  () => props.filters,
-  (newFilters: Filter[]) => {
-    console.debug('[BaristaButton] Detected filters change from props:', newFilters)
-    baristaSearchFilters.value = newFilters
-  },
-  { immediate: true }
-)
+/**
+ * Opened from the search bar: start in the compact window so the results stay visible.
+ * The chat sends the prompt at once; without a prompt it only opens.
+ */
+const openChat = (prompt = '') => {
+  baristaStore.pendingPrompt = prompt.trim() || undefined
+  mode.value = 'compact'
+  isChatOpen.value = true
+}
+
+/** the compact window floats over the results, so it stays open to keep refining the search */
+const apply = (filters: Filter[]) => emit('filtersChanged', filters)
+const applyAndClose = (filters: Filter[]) => {
+  apply(filters)
+  closeChat()
+}
 
 defineExpose({ openChat })
 </script>

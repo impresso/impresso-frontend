@@ -14,12 +14,17 @@
       </button>
     </div>
 
-    <div v-for="{ filter, filterIndex } in pills" :key="filterIndex">
+    <div
+      v-for="{ filter, filterIndex } in pills"
+      :key="filterIndex"
+      :class="{ 'search-pill-removable d-flex mr-1 mb-1': removable }"
+    >
       <b-dropdown
         :right="rightAligned"
         size="sm"
         variant="outline-primary"
-        class="mr-1 mb-1 search-pill"
+        class="search-pill"
+        :class="{ 'mr-1 mb-1': !removable }"
         :data-testid="`search-pill-${filter.type}`"
       >
         <template #button-content>
@@ -146,6 +151,16 @@
           </b-button>
         </div>
       </b-dropdown>
+      <button
+        v-if="removable"
+        type="button"
+        class="btn btn-sm btn-outline-primary search-pill-remove"
+        :title="$t('actions.remove')"
+        :aria-label="$t('removeFilter', { type: $t(`label.${filter.type}.title`, 1) })"
+        @click="handleFilterRemoved(filterIndex)"
+      >
+        <Icon name="cross" :scale="0.6" />
+      </button>
     </div>
 
     <b-button
@@ -252,6 +267,8 @@ export interface SearchPillsProps {
   index?: string
   disableReset?: boolean
   rightAligned?: boolean
+  /** Show a button next to every filter that removes it, without opening its menu */
+  removable?: boolean
 }
 
 const props = withDefaults(defineProps<SearchPillsProps>(), {
@@ -261,7 +278,8 @@ const props = withDefaults(defineProps<SearchPillsProps>(), {
   filters: (): FilterWithItems<PillItem>[] => [],
   index: 'search',
   disableReset: false,
-  rightAligned: false
+  rightAligned: false,
+  removable: false
 })
 
 const emit = defineEmits<{
@@ -594,6 +612,20 @@ const handleExplorerHide = (): void => {
   }
 }
 
+.search-pill-removable .dropdown-toggle {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.search-pill-remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.25rem;
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
 .search-pills {
   display: flex;
   flex-flow: wrap;
@@ -687,6 +719,7 @@ const handleExplorerHide = (): void => {
     "items": {
       "hidden": "({count} more)"
     },
+    "removeFilter": "Remove filter: {type}",
     "type": {
       "string": "str",
       "newspaper": "new",

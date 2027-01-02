@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, fn } from 'storybook/test'
 import BaristaChatPanel from './BaristaChatPanel.vue'
 import { ref } from 'vue'
 import { BaristaRequest } from '@/services/types/barista'
@@ -67,6 +68,25 @@ export const Default: Story = {
   }
 }
 
+// New chat: says what Barista can do. A starter only fills the input.
+export const Welcome: Story = {
+  render: args => ({
+    components: { BaristaChatPanel },
+    setup() {
+      return { args }
+    },
+    template:
+      '<div style="height: 640px; width: 400px;"><BaristaChatPanel v-bind="args" @submit="args.onSubmit" /></div>'
+  }),
+  args: { messages: [], isLoading: false, onSubmit: fn() } as Story['args'],
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByText(/doesn’t answer historical questions or summarise/)).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: /How does text reuse work/ }))
+    await expect(canvas.getByRole('textbox')).toHaveValue('How does text reuse work in Impresso?')
+    await expect((args as { onSubmit: unknown }).onSubmit).not.toHaveBeenCalled()
+  }
+}
+
 // Story showing messages with actions
 export const WithActions: Story = {
   render: args => ({
@@ -93,17 +113,7 @@ export const WithActions: Story = {
         content:
           'Ethiopian coffee beans are known for their distinctive fruity and wine-like flavor profile. They often exhibit notes of blueberry, strawberry, and other berries, with a bright acidity and medium body.',
         timestamp: createTimestamp(7),
-        type: 'system',
-        actions: [
-          {
-            type: 'search',
-            context: 'Ethiopian coffee production statistics'
-          },
-          {
-            type: 'search',
-            context: 'Ethiopian coffee varieties'
-          }
-        ]
+        type: 'system'
       },
       {
         content: 'Do you have more information about Ethiopian Yirgacheffe?',
@@ -114,13 +124,7 @@ export const WithActions: Story = {
         content:
           'Yirgacheffe is a coffee region in Ethiopia known for producing some of the most distinct and sought-after coffees in the world. These beans typically feature floral and citrus notes with a clean, bright acidity and light to medium body.',
         timestamp: createTimestamp(4),
-        type: 'system',
-        actions: [
-          {
-            type: 'search',
-            context: 'Yirgacheffe coffee brewing methods'
-          }
-        ]
+        type: 'system'
       }
     ],
     isLoading: false
@@ -194,16 +198,7 @@ export const Interactive: Story = {
           messages.value.push({
             content: `You asked about: "${request.message}". This is a simulated response in the story.`,
             timestamp: new Date(),
-            type: 'system',
-            actions:
-              request.message.length > 10
-                ? [
-                    {
-                      type: 'search',
-                      context: `More information about ${request.message.substring(0, 20)}...`
-                    }
-                  ]
-                : undefined
+            type: 'system'
           })
           isLoading.value = false
         }, 1500)
