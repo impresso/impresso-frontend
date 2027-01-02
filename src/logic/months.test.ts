@@ -43,6 +43,6 @@ describe('toMonths', () => {
 
 it('names the months in export descriptions', () => {
   expect(buildExportDescription({ filters: [{ type: 'month', q: ['3', '12'] }] })).toBe(
-    'Search export - month: March, December'
+    'Search export - month: March or December'
   )
 })

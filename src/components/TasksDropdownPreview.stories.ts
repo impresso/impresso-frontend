@@ -18,7 +18,7 @@ const meta: Meta<typeof TasksDropdownPreview> = {
             type: 'EXP',
             status: 'RUN',
             progress: 0.35,
-            description: 'Search export - newspaper: GDL',
+            description: 'Search export - newspaper: Gazette de Lausanne (500 content items)',
             creationDate: new Date(Date.now() - 30_000),
             lastModifiedDate: new Date(),
             extra: { progress: 0.35, total: 500, message: 'Preparing…' }
@@ -28,7 +28,7 @@ const meta: Meta<typeof TasksDropdownPreview> = {
             type: 'EXP',
             status: 'DON',
             progress: 1,
-            description: 'Export of 8 selected articles',
+            description: 'Export of 8 selected content items',
             creationDate: new Date(Date.now() - 7200_000),
             lastModifiedDate: new Date(Date.now() - 7000_000),
             extra: { progress: 1, total: 8 }

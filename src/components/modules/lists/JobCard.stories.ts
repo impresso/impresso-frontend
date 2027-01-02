@@ -28,7 +28,8 @@ const runningJob = new Job({
   type: 'EXP',
   status: 'RUN',
   progress: 0.42,
-  description: 'Search export - newspaper: GDL; date range: 1920-01-01 - 1921-12-31',
+  description:
+    'Search export - newspaper: Gazette de Lausanne; date range: Jan 1, 1920 to Dec 31, 1921 (1,280 content items)',
   creationDate: new Date(Date.now() - 90_000),
   lastModifiedDate: new Date(),
   extra: {
@@ -44,7 +45,7 @@ const doneJob = new Job({
   type: 'EXP',
   status: 'DON',
   progress: 1,
-  description: 'Export of 12 selected articles',
+  description: 'Export of 12 selected content items',
   creationDate: new Date(Date.now() - 3600_000),
   lastModifiedDate: new Date(),
   extra: {
@@ -120,5 +121,42 @@ export const AdditionRejected: Story = {
   }),
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/exceed the limit of 50,000 distinct items/)).toBeVisible()
+  }
+}
+
+/** The description contains what users typed, so it is shown as text and never as HTML. */
+export const DescriptionWithMarkup: Story = {
+  args: {
+    item: new Job({
+      ...doneJob,
+      id: 105,
+      description: 'Search export - query: <b>Somme</b> (25 content items)'
+    })
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('Search export - query: <b>Somme</b> (25 content items)')
+    ).toBeVisible()
+  }
+}
+
+export const CollectionDescriptionWithMarkup: Story = {
+  args: {
+    item: new Job({
+      ...cancelledJob,
+      id: 106,
+      extra: {
+        total: 400,
+        collection: {
+          id: 'c1',
+          name: 'My Collection',
+          status: 'PRI',
+          description: 'containing <b>Somme</b>'
+        }
+      }
+    })
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('containing <b>Somme</b>')).toBeVisible()
   }
 }
