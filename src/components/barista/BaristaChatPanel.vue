@@ -20,6 +20,10 @@
             </button>
           </li>
         </ul>
+        <p class="BaristaChatPanel__scope">
+          <strong>{{ $t('empty.scope') }}</strong> {{ $t('empty.experimental') }}
+        </p>
+
         <details class="BaristaChatPanel__about">
           <summary>{{ $t('empty.aboutTitle') }}</summary>
           <p>{{ $t('empty.about') }}</p>
@@ -41,7 +45,7 @@
       ref="chatInputRef"
       :isLoading="isLoading"
       :filters="filters"
-      :initial-prompt="initialPrompt"
+      :show-scope="messages.length > 0"
       @submit="emit('submit', $event)"
     />
   </div>
@@ -59,11 +63,10 @@ export interface BaristaChatPanelProps {
   messages: ChatMessage[]
   isLoading?: boolean
   filters?: Filter[]
-  initialPrompt?: string
 }
 
-/** one starter per Barista task: build filters, explain Impresso, sum up the current search */
-const Starters = ['findArticles', 'explainFeature', 'summariseSearch'] as const
+/** What Barista can do: build searches and explain Impresso */
+const Starters = ['findArticles', 'findAdvertisements', 'explainFeature'] as const
 
 const props = withDefaults(defineProps<BaristaChatPanelProps>(), {
   messages: () => [],
@@ -98,7 +101,9 @@ function useStarter(text: string) {
 
 async function scrollToLatest() {
   await nextTick()
-  chatHistoryRef.value?.scrollTo({ top: chatHistoryRef.value.scrollHeight, behavior: 'smooth' })
+  // the welcome text is read from the top
+  const top = props.messages.length ? chatHistoryRef.value?.scrollHeight : 0
+  chatHistoryRef.value?.scrollTo({ top, behavior: 'smooth' })
   chatInputRef.value?.focus()
 }
 
@@ -112,16 +117,18 @@ onMounted(scrollToLatest)
   "en": {
     "working": "Barista is working on it",
     "empty": {
-      "title": "What are you researching?",
-      "intro": "Barista works through your question step by step. It looks up the newspapers, people, places and topics involved, turns them into search filters and explains how Impresso can help.",
-      "try": "Try asking",
+      "title": "Describe what you want to find. Barista turns it into a search.",
+      "intro": "Barista suggests keywords and filters. You check them, apply them, and read the results in Search.",
+      "try": "Try",
+      "scope": "Barista doesn’t answer historical questions or summarise articles.",
+      "experimental": "It is experimental, so please check its suggestions.",
       "aboutTitle": "Why the name Barista?",
       "about": "Barista [ba’rista] is the person behind the counter in a coffee shop: they listen carefully to your order, your hesitations, and sometimes even your worries. Of course they don’t have the answer you need, but they help you figure it out, and then prepare a proper coffee in the meanwhile, to clear your mind. Don’t worry, they’re the ultimate local expert: they suggest the connections that matter for your problem, and help you understand the neighbourhood, without ever leaving the counter."
     },
     "starters": {
-      "findArticles": "Find articles about Robert Schumann in Luxembourg newspapers",
-      "explainFeature": "How does text reuse work in Impresso?",
-      "summariseSearch": "Sum up the results of my current search"
+      "findArticles": "Find articles about feminism in Asia in the early twentieth century",
+      "findAdvertisements": "Find advertisements about the Olympic Games, only in German",
+      "explainFeature": "How does text reuse work in Impresso?"
     }
   }
 }
@@ -235,6 +242,19 @@ onMounted(scrollToLatest)
   outline-offset: -2px;
   border-radius: var(--border-radius-sm);
 }
+.BaristaChatPanel__scope {
+  max-width: 62ch;
+  margin: 1rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--clr-grey-200);
+}
+
+.BaristaChatPanel__scope strong {
+  font-weight: 650;
+  font-variation-settings: 'wght' 650;
+}
+
 .BaristaChatPanel__about {
   margin-top: 1rem;
   font-size: 0.8125rem;

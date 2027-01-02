@@ -1,7 +1,7 @@
 import type { Filter } from '@/models'
 
 export const MockBaristaSearchFilters: Filter[] = [
-  { type: 'newspaper', q: 'luxwort', context: 'include', precision: 'exact', op: 'OR' }
+  { type: 'mediaSource', q: 'luxwort', context: 'include', precision: 'exact', op: 'OR' }
 ]
 
 export const MockBaristaSuggestedFilters: Filter[] = [

@@ -16,7 +16,6 @@
       :isVisible="isChatOpen && mode === 'full'"
       :filters="props.filters"
       v-model:suggestedFilters="suggestedFilters"
-      :initial-prompt="initialPrompt"
       @dismiss="closeChat"
       @compact="mode = 'compact'"
       @applyFilters="applyAndClose"
@@ -25,7 +24,6 @@
       v-if="isChatOpen && mode === 'compact'"
       :filters="props.filters"
       v-model:suggestedFilters="suggestedFilters"
-      :initial-prompt="initialPrompt"
       @dismiss="closeChat"
       @expand="mode = 'full'"
       @applyFilters="apply"
@@ -39,6 +37,7 @@ import BaristaModal from './BaristaModal.vue'
 import BaristaMiniPanel from './BaristaMiniPanel.vue'
 import Icon from '@/components/base/Icon.vue'
 import type { Filter } from '@/models'
+import { useBaristaStore } from '@/stores/barista'
 
 defineOptions({
   inheritAttrs: false
@@ -65,21 +64,21 @@ const mode = ref<BaristaMode>(props.initialMode)
 /** shared by the full and the compact view, so switching between them keeps the suggestion */
 const suggestedFilters = ref<Filter[] | undefined>(undefined)
 
-/** cleared on close, so sending the same prompt again still fills the input */
-const initialPrompt = ref('')
+const baristaStore = useBaristaStore()
 
 const toggleChat = () => {
-  if (!isChatOpen.value) initialPrompt.value = ''
   isChatOpen.value = !isChatOpen.value
 }
 const closeChat = () => {
   isChatOpen.value = false
-  initialPrompt.value = ''
 }
 
-/** opened from the search bar: start in the compact window so the results stay visible */
+/**
+ * Opened from the search bar: start in the compact window so the results stay visible.
+ * The chat sends the prompt at once; without a prompt it only opens.
+ */
 const openChat = (prompt = '') => {
-  initialPrompt.value = prompt
+  baristaStore.pendingPrompt = prompt.trim() || undefined
   mode.value = 'compact'
   isChatOpen.value = true
 }

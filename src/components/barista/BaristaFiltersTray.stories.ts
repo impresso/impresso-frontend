@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import BaristaFiltersTray from './BaristaFiltersTray.vue'
 import type { BaristaFiltersTrayProps } from './BaristaFiltersTray.vue'
 import {
@@ -46,8 +46,13 @@ export const Panel: Story = {
 export const PanelMatchingSearch: Story = {
   args: {
     variant: 'panel',
-    currentFilters: MockBaristaSuggestedFilters
-  } as BaristaFiltersTrayProps
+    // the filters of the search leave out the default precision
+    currentFilters: MockBaristaSuggestedFilters.map(filter => ({ ...filter, precision: undefined }))
+  } as BaristaFiltersTrayProps,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('These filters match your current search.')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Apply to search' })).toBeDisabled()
+  }
 }
 
 export const PanelEmpty: Story = {
@@ -64,4 +69,13 @@ export const Bar: Story = {
 
 export const BarOpen: Story = {
   args: { variant: 'bar', defaultOpen: true } as BaristaFiltersTrayProps
+}
+
+/** Every filter has a button that removes it, without opening its menu. */
+export const RemoveFilter: Story = {
+  args: { variant: 'panel' } as BaristaFiltersTrayProps,
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getAllByRole('button', { name: /^Remove filter/ })[0])
+    await expect(args.onChanged).toHaveBeenCalledWith(MockBaristaSuggestedFiltersWithItems.slice(1))
+  }
 }

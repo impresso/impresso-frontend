@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { http, HttpResponse } from 'msw'
+import { expect, fn, waitFor } from 'storybook/test'
+import { ref } from 'vue'
 import BaristaButton from './BaristaButton.vue'
 import { getBaristaFiltersItemsHandler } from '.storybook/mswHandlers'
 import {
@@ -105,5 +108,65 @@ export const WithBaristaSuggestion: Story = {
 export const CompactWindow: Story = {
   args: {
     initialMode: 'compact'
+  }
+}
+
+const PromptFromSearch = 'Articles about Robert Schumann'
+const onRequest = fn()
+const sendPrompt = http.post('/api/barista-proxy', async ({ request }) => {
+  onRequest(await request.json())
+  return HttpResponse.json({})
+})
+
+/**
+ * A prompt from the search field is sent as soon as Barista opens, once,
+ * with the filters of the search. Opening the full view does not send it again.
+ */
+export const PromptFromSearchField: Story = {
+  args: { filters: MockBaristaSearchFilters },
+  parameters: {
+    msw: {
+      handlers: {
+        getFiltersItems: [getBaristaFiltersItemsHandler],
+        sendBaristaMessage: [sendPrompt]
+      }
+    }
+  },
+  render: args => ({
+    components: { BaristaButton },
+    setup() {
+      onRequest.mockClear()
+      const baristaStore = useBaristaStore()
+      baristaStore.createNewSession()
+      baristaStore.isWorking = false
+      const button = ref<InstanceType<typeof BaristaButton> | null>(null)
+      const askBarista = () => button.value?.openChat(PromptFromSearch)
+      return { args, button, askBarista }
+    },
+    template: `
+      <button type="button" @click="askBarista">Ask Barista from the search field</button>
+      <BaristaButton ref="button" v-bind="args" />
+    `
+  }),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const page = canvasElement.ownerDocument.body
+    await userEvent.click(canvas.getByRole('button', { name: /from the search field/ }))
+    await waitFor(() => expect(onRequest).toHaveBeenCalledTimes(1))
+    await expect(onRequest.mock.lastCall![0]).toMatchObject({
+      message: PromptFromSearch,
+      searchQuery: { filters: [{ type: 'newspaper', q: 'luxwort' }] },
+      prohibitedFilterTypes: ['topic']
+    })
+    await waitFor(() =>
+      expect(page.querySelector('.BaristaChatMessage__content.user')).toHaveTextContent(
+        PromptFromSearch
+      )
+    )
+    await expect(page.querySelector('textarea')).toHaveValue('')
+
+    await userEvent.click(page.querySelector('[aria-label="Open full view"]')!)
+    await waitFor(() => expect(page.querySelector('.BaristaModal')).toBeVisible())
+    await expect(page.querySelectorAll('.BaristaChatMessage__content.user')).toHaveLength(1)
+    await expect(onRequest).toHaveBeenCalledTimes(1)
   }
 }

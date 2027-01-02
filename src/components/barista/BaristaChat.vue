@@ -2,7 +2,6 @@
   <div class="barista-chat">
     <BaristaChatPanel
       :filters="simplifiedFilters"
-      :initial-prompt="initialPrompt"
       :messages="messages"
       :isLoading="baristaStore.isWorking"
       @submit="handleMessageSubmit"
@@ -24,7 +23,7 @@
 </style>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import BaristaChatPanel from './BaristaChatPanel.vue'
 import {
   type BaristaFormattedResponse,
@@ -39,15 +38,14 @@ import {
 import { useBaristaStore } from '@/stores/barista'
 import type { Filter } from '@/models'
 import { SupportedFiltersByContext } from '@/logic/filters'
-import { ExtraContentSeparator } from '@/logic/barista'
+import { ExtraContentSeparator, fromBaristaFilters } from '@/logic/barista'
 import { includes } from '@/util/fn.js'
 
 /** Formatting tool call that always comes last; not relevant to show to users */
 const HiddenToolCallName = 'BaristaFormattedResponse'
 
-const props = withDefaults(defineProps<{ filters?: Filter[]; initialPrompt?: string }>(), {
-  filters: () => [],
-  initialPrompt: ''
+const props = withDefaults(defineProps<{ filters?: Filter[] }>(), {
+  filters: () => []
 })
 
 const emit = defineEmits<{
@@ -56,7 +54,6 @@ const emit = defineEmits<{
 }>()
 
 const baristaStore = useBaristaStore()
-const messages = ref<ChatMessage[]>([])
 
 const simplifiedFilters = computed(() =>
   props.filters
@@ -116,12 +113,20 @@ const toChatMessage = (message: BaristaMessageItem, timestamp: Date): ChatMessag
   return undefined
 }
 
+const messages = computed(() =>
+  baristaStore.messages
+    .map(({ message, timestamp }) => toChatMessage(message, timestamp))
+    .filter((msg): msg is ChatMessage => msg != null)
+)
+
 /** Filters of the most recent Barista answer that suggested some */
-const getLatestSuggestedFilters = (): Filter[] | undefined =>
-  [...messages.value]
-    .reverse()
-    .find(msg => Array.isArray(msg.structuredResponse?.searchQuery?.filters))?.structuredResponse
-    ?.searchQuery?.filters as Filter[] | undefined
+const getLatestSuggestedFilters = (): Filter[] =>
+  fromBaristaFilters(
+    [...messages.value]
+      .reverse()
+      .map(msg => msg.structuredResponse?.searchQuery?.filters)
+      .find(filters => Array.isArray(filters)) ?? []
+  )
 
 const handleMessageSubmit = async (request: BaristaRequest) => {
   if (!request.message.trim()) return
@@ -136,28 +141,12 @@ const handleMessageSubmit = async (request: BaristaRequest) => {
   }
 }
 
-function rebuildMessages() {
-  messages.value = baristaStore.messages
-    .map(({ message, timestamp }) => toChatMessage(message, timestamp))
-    .filter((msg): msg is ChatMessage => msg != null)
-}
-
-watch(() => baristaStore.sessionId, rebuildMessages)
-
 watch(
   () => baristaStore.latestMessage,
   latest => {
-    if (!latest) {
-      messages.value = []
-      return
-    }
-    const chatMessage = toChatMessage(latest.message, latest.timestamp)
-    if (chatMessage) messages.value.push(chatMessage)
-
+    if (!latest) return
     const suggestedFilters = getLatestSuggestedFilters()
-    if (suggestedFilters?.length) emit('suggestFilters', suggestedFilters)
+    if (suggestedFilters.length) emit('suggestFilters', suggestedFilters)
   }
 )
-
-onMounted(rebuildMessages)
 </script>

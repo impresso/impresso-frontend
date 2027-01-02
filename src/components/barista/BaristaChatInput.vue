@@ -1,48 +1,31 @@
 <template>
   <div class="BaristaChatInput">
     <div class="BaristaChatInput__composer">
-      <details class="BaristaChatInput__settings">
+      <details v-if="showDeveloperSettings" class="BaristaChatInput__settings">
         <summary class="small text-muted d-flex align-items-center gap-2">
           <Icon name="chevron" :scale="0.7" :strokeWidth="2" class="details-chevron" />
           <span class="mr-auto">{{ $t('settings') }}</span>
           <BFormSelect
-            v-if="showDeveloperSettings"
             v-model="selectedAgentType"
             :options="AgentTypeOptions"
             size="sm"
             class="w-auto"
             @click.stop
           />
-          <WithTooltip
-            placement="top-end"
-            strategy="fixed"
-            :content="getSessionIdTooltip($t('sessionId'))"
-            :is-html="true"
-            class="session-id-tooltip-hint very-small text-muted"
-            @click.stop="copySessionId"
-          >
-            <Icon name="info" :scale="0.6" :strokeWidth="2" />
-          </WithTooltip>
         </summary>
         <div class="mt-2 px-1">
-          <template v-if="showDeveloperSettings">
-            <label class="small d-block mb-1">{{ $t('model') }}</label>
-            <BFormSelect v-model="selectedModelId" :options="ModelOptions" size="sm" class="mb-2" />
-            <label class="small d-block mb-1">{{ $t('additionalInstructions') }}</label>
-            <BTextarea
-              v-model="additionalInstructions"
-              :debounce="0"
-              :placeholder="$t('additionalInstructionsPlaceholder')"
-              class="border rounded-sm form-control form-control-sm"
-              :rows="2"
-              autosize
-              :maxRows="6"
-            />
-          </template>
-          <div class="d-flex align-items-center gap-2 mt-1">
-            <BFormCheckbox v-model="allowTopicsFilters" switch size="sm" />
-            <label class="small mb-0">{{ $t('allowTopicsFilters') }}</label>
-          </div>
+          <label class="small d-block mb-1">{{ $t('model') }}</label>
+          <BFormSelect v-model="selectedModelId" :options="ModelOptions" size="sm" class="mb-2" />
+          <label class="small d-block mb-1">{{ $t('additionalInstructions') }}</label>
+          <BTextarea
+            v-model="additionalInstructions"
+            :debounce="0"
+            :placeholder="$t('additionalInstructionsPlaceholder')"
+            class="border rounded-sm form-control form-control-sm"
+            :rows="2"
+            autosize
+            :maxRows="6"
+          />
         </div>
       </details>
 
@@ -69,6 +52,20 @@
         </button>
       </div>
 
+      <div class="d-flex align-items-center mt-1 very-small text-muted">
+        <span v-if="showScope">{{ $t('scope') }}</span>
+        <WithTooltip
+          placement="top-end"
+          strategy="fixed"
+          :content="getSessionIdTooltip($t('sessionId'))"
+          :is-html="true"
+          class="session-id-tooltip-hint ml-auto"
+          @click.stop="copySessionId"
+        >
+          <Icon name="info" :scale="0.6" :strokeWidth="2" />
+        </WithTooltip>
+      </div>
+
       <div v-if="showRemainingConversations" class="mt-2 px-1">
         <p v-if="baristaStore.remainingConversations === 0" class="small text-danger mb-0">
           {{ $t('noConversationsLeft') }}
@@ -88,15 +85,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import BFormSelect, { type Option } from '@/components/legacy/bootstrap/BFormSelect.vue'
-import BFormCheckbox from '@/components/legacy/bootstrap/BFormCheckbox.vue'
 import Icon from '@/components/base/Icon.vue'
 import WithTooltip from '@/components/base/WithTooltip.vue'
 import type { Filter } from '@/models'
 import type { BaristaRequest } from '@/services/types/barista'
 import { useBaristaStore } from '@/stores/barista'
+import { toBaristaFilters } from '@/logic/barista'
 import { toSerializedFilters } from '@/logic/filters'
+
+/** Barista must not suggest topics: users could not make sense of these filters (#1998) */
+const ProhibitedFilterTypes = ['topic']
 
 type AgentType = BaristaRequest['agentType']
 type ModelId = NonNullable<BaristaRequest['modelId']>
@@ -127,8 +127,8 @@ export interface BaristaChatInputProps {
   isLoading?: boolean
   filters?: Filter[]
   showDeveloperSettings?: boolean
-  /** Prompt to pre-fill the input with, e.g. from the search bar prompt mode */
-  initialPrompt?: string
+  /** Remind users what Barista can do, e.g. once the welcome screen is gone */
+  showScope?: boolean
 }
 
 const baristaStore = useBaristaStore()
@@ -136,7 +136,7 @@ const props = withDefaults(defineProps<BaristaChatInputProps>(), {
   isLoading: false,
   filters: () => [],
   showDeveloperSettings: false,
-  initialPrompt: ''
+  showScope: false
 })
 const emit = defineEmits<{
   (e: 'submit', request: BaristaRequest): void
@@ -149,21 +149,11 @@ const inputMessage = ref('')
 const selectedModelId = ref<ModelId | ''>('')
 const selectedAgentType = ref<AgentType>('router')
 const additionalInstructions = ref('')
-const allowTopicsFilters = ref(false)
 const humanPrompt = ref<HTMLTextAreaElement | null>(null)
 const showRemainingConversations = ref(false)
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 
 const canSubmit = computed(() => inputMessage.value.trim().length > 0 && !props.isLoading)
-
-watch(
-  () => props.initialPrompt,
-  prompt => {
-    inputMessage.value = prompt
-    if (prompt) nextTick(() => humanPrompt.value?.focus())
-  },
-  { immediate: true }
-)
 
 watch(
   () => baristaStore.remainingConversations,
@@ -189,17 +179,29 @@ function handleSubmit() {
 
   emit('submit', {
     message: inputMessage.value.trim(),
-    searchQuery: shouldSendFilters()
-      ? { filters: props.filters as NonNullable<BaristaRequest['searchQuery']>['filters'] }
-      : undefined,
+    searchQuery: shouldSendFilters() ? { filters: toBaristaFilters(props.filters) } : undefined,
     sessionId: baristaStore.sessionId,
     additionalInstructions: additionalInstructions.value.trim() || undefined,
     modelId: selectedModelId.value || null,
     agentType: selectedAgentType.value,
-    prohibitedFilterTypes: allowTopicsFilters.value ? undefined : ['topic']
+    prohibitedFilterTypes: ProhibitedFilterTypes
   })
   inputMessage.value = ''
 }
+
+/**
+ * Send a prompt from the search field at once. While Barista is still answering,
+ * the prompt waits in the input, and the user decides whether to send it.
+ */
+function sendPendingPrompt() {
+  const prompt = baristaStore.takePendingPrompt()
+  if (!prompt) return
+  inputMessage.value = prompt
+  handleSubmit()
+}
+
+watch(() => baristaStore.pendingPrompt, sendPendingPrompt)
+onMounted(sendPendingPrompt)
 
 function copySessionId() {
   navigator.clipboard.writeText(baristaStore.sessionId)
@@ -225,8 +227,8 @@ defineExpose({ focus, setMessage })
     "model": "Model",
     "additionalInstructions": "Additional instructions",
     "additionalInstructionsPlaceholder": "Extra instructions for Barista...",
-    "allowTopicsFilters": "Allow topics filters",
-    "placeholder": "Type your message...",
+    "scope": "Builds searches, doesn’t answer historical questions.",
+    "placeholder": "Describe what you want to find ...",
     "send": "Send",
     "sending": "Sending...",
     "noConversationsLeft": "You have used all your available requests. Please try again in a minute.",

@@ -17,7 +17,8 @@
       </button>
       <button
         type="button"
-        class="btn btn-sm btn-outline-secondary border border-dark BaristaFiltersTray__apply"
+        class="btn btn-sm BaristaFiltersTray__apply"
+        :class="canApply ? 'btn-primary' : 'btn-outline-secondary border border-dark'"
         :disabled="!canApply"
         @click="emit('apply')"
       >
@@ -42,6 +43,7 @@
       <SearchPills
         v-if="count"
         disable-reset
+        removable
         :filters="props.filtersWithItems"
         @changed="emit('changed', $event)"
       />
@@ -57,7 +59,8 @@
     <div v-if="props.variant === 'panel'" class="BaristaFiltersTray__footer">
       <button
         type="button"
-        class="btn btn-sm btn-outline-secondary border border-dark BaristaFiltersTray__apply"
+        class="btn btn-sm BaristaFiltersTray__apply"
+        :class="canApply ? 'btn-primary' : 'btn-outline-secondary border border-dark'"
         :disabled="!canApply"
         @click="emit('apply')"
       >
@@ -120,7 +123,7 @@ const filterKey = (filter: Filter) =>
     filter.type,
     filter.context ?? 'include',
     filter.op ?? 'OR',
-    filter.precision ?? null,
+    filter.precision ?? 'exact',
     ([] as unknown[])
       .concat(filter.q ?? [])
       .map(String)
@@ -217,11 +220,7 @@ const canApply = computed(() => count.value > 0 && (diff.value.added > 0 || diff
   flex: 0 0 auto;
   white-space: nowrap;
 }
-.btn.BaristaFiltersTray__apply:hover:not(:disabled),
-.btn.BaristaFiltersTray__apply:active:not(:disabled) {
-  background-color: var(--impresso-color-black);
-  color: var(--impresso-color-white);
-}
+
 .BaristaFiltersTray__body {
   padding: 0.25rem 0.75rem 0.75rem;
 }

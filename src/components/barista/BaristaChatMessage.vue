@@ -28,8 +28,8 @@
       </div>
 
       <div
-        v-if="message.structuredResponse?.searchQuerySummary"
-        v-html="renderMarkdown(message.structuredResponse.searchQuerySummary)"
+        v-if="extraSummary"
+        v-html="renderMarkdown(extraSummary)"
         class="message-search-query-summary small mt-2 mb-0 text-muted"
       ></div>
 
@@ -127,10 +127,16 @@ const showReasoning = ref(false)
 const isUserOrSystemWithContent = computed(() => {
   const hasContent = Boolean(
     message.structuredResponse?.searchQuerySummary ||
-      message.content ||
-      message.searchQuerySteps?.length
+    message.content ||
+    message.searchQuerySteps?.length
   )
   return hasContent && ['user', 'system', 'error'].includes(message.type)
+})
+
+/** The summary is often already the content of the message. */
+const extraSummary = computed(() => {
+  const summary = message.structuredResponse?.searchQuerySummary
+  return summary === message.content ? undefined : summary
 })
 
 const showToolCalls = computed(() => !hideToolCalls && Boolean(message.toolCalls?.length))

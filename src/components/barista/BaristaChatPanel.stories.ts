@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, fn } from 'storybook/test'
 import BaristaChatPanel from './BaristaChatPanel.vue'
 import { ref } from 'vue'
 import { BaristaRequest } from '@/services/types/barista'
@@ -64,6 +65,25 @@ export const Default: Story = {
       }
     ],
     isLoading: false
+  }
+}
+
+// New chat: says what Barista can do. A starter only fills the input.
+export const Welcome: Story = {
+  render: args => ({
+    components: { BaristaChatPanel },
+    setup() {
+      return { args }
+    },
+    template:
+      '<div style="height: 640px; width: 400px;"><BaristaChatPanel v-bind="args" @submit="args.onSubmit" /></div>'
+  }),
+  args: { messages: [], isLoading: false, onSubmit: fn() } as Story['args'],
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByText(/doesn’t answer historical questions or summarise/)).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: /How does text reuse work/ }))
+    await expect(canvas.getByRole('textbox')).toHaveValue('How does text reuse work in Impresso?')
+    await expect((args as { onSubmit: unknown }).onSubmit).not.toHaveBeenCalled()
   }
 }
 

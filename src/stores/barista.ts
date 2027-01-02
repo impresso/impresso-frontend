@@ -1,5 +1,5 @@
+import { fromBaristaFilters } from '@/logic/barista'
 import { toSerializedFilters } from '@/logic/filters'
-import type { Filter } from '@/models'
 import {
   barista as baristaService,
   baristaConversations as baristaConversationsService
@@ -49,6 +49,9 @@ export const useBaristaStore = defineStore('barista', () => {
   /** Number of remaining Barista conversations for the current user, as reported by the last 'done' event. */
   const remainingConversations = ref<number | undefined>(undefined)
 
+  /** Prompt from the search field that still has to be sent, see `BaristaChatInput`. */
+  const pendingPrompt = ref<string | undefined>(undefined)
+
   /** The most recently appended message, used to drive reactive UI updates. */
   const latestMessage = computed<BaristaStoreMessage | undefined>(() => messages.value.at(-1))
 
@@ -75,6 +78,13 @@ export const useBaristaStore = defineStore('barista', () => {
       isWorking.value = false
       throw error
     }
+  }
+
+  /** Hand over the pending prompt once, so that no second view sends it again. */
+  function takePendingPrompt(): string | undefined {
+    const prompt = pendingPrompt.value
+    pendingPrompt.value = undefined
+    return prompt
   }
 
   /**
@@ -134,10 +144,10 @@ export const useBaristaStore = defineStore('barista', () => {
     incoming.forEach(msg => {
       addMessage(msg)
       const filters = supportsStructuredResponse(msg)
-        ? (msg.structuredResponse?.searchQuery?.filters as Filter[] | undefined)
+        ? msg.structuredResponse?.searchQuery?.filters
         : undefined
       if (filters) {
-        lastFiltersReceived.value = toSerializedFilters(filters)
+        lastFiltersReceived.value = toSerializedFilters(fromBaristaFilters(filters))
       }
     })
 
@@ -155,8 +165,10 @@ export const useBaristaStore = defineStore('barista', () => {
     sendCurrentFilters,
     lastFiltersReceived,
     remainingConversations,
+    pendingPrompt,
     latestMessage,
     sendMessage,
+    takePendingPrompt,
     createNewSession,
     parseBaristaStream,
     loadConversation,
