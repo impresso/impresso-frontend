@@ -87,24 +87,22 @@ helpers.timeline.addEmptyIntervals = (values, unit = 'number') => {
   return vs
 }
 
+/**
+ * Add a zero for every year of the range (both ends included) that has no value.
+ * @param {{ t: number, w: number }[]} timelineValues values with the year as `t`
+ * @param {[number, number]} timelineRange first and last year
+ */
 helpers.timeline.addEmptyYearsWithRange = (timelineValues, timelineRange) => {
   if (!timelineRange) return timelineValues
-  const [rangeMin, rangeMax] = timelineRange
-  const presentYears = timelineValues.map(({ t }) => t)
+  const [rangeMin, rangeMax] = timelineRange.map(Number)
+  if (!(rangeMax >= rangeMin)) return timelineValues
 
-  const rangeSize = rangeMax - rangeMin
-  if (isNaN(rangeSize)) return timelineValues
+  const presentYears = new Set(timelineValues.map(({ t }) => t))
+  const emptyValues = Array.from({ length: rangeMax - rangeMin + 1 }, (_, i) => rangeMin + i)
+    .filter(year => !presentYears.has(year))
+    .map(year => ({ t: year, w: 0 }))
 
-  const range = [...Array(rangeSize).keys()].map(i => rangeMin + i)
-
-  return range
-    .reduce((values, year) => {
-      if (presentYears.indexOf(year) === -1) {
-        values.push({ t: year, w: 0 })
-      }
-      return values
-    }, timelineValues)
-    .sort(timelineValuesSorter)
+  return [...timelineValues, ...emptyValues].sort(timelineValuesSorter)
 }
 
 function parseDate(date, resolution) {

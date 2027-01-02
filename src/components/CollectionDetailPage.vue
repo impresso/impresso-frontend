@@ -17,7 +17,8 @@
             >
           </span>
 
-          <h3>
+          <h3 v-if="isCollectionNotFound">{{ $t('collection_not_found') }}</h3>
+          <h3 v-else>
             {{ collection.name }}
             <span
               v-if="collection.id"
@@ -28,16 +29,16 @@
             </span>
           </h3>
           <ContentItemIdLabel v-if="collection.id" :id="collection.id" class="mt-1" />
-          <blockquote class="m-2 pl-2 border-left border-dark">
+          <blockquote v-if="!isCollectionNotFound" class="m-2 pl-2 border-left border-dark">
             {{ collection.description }}
           </blockquote>
-          <p class="m-0 small">
+          <p v-if="collection.id" class="m-0 small">
             Last modified on {{ $d(collection.lastModifiedDate, 'long') }}. Created on
             {{ $d(collection.creationDate, 'long') }}.
           </p>
         </section>
 
-        <section class="ml-auto py-3 text-right">
+        <section v-if="!isCollectionNotFound" class="ml-auto py-3 text-right">
           <CopyToDatalabButton
             v-if="collection.id"
             class="m-1 d-inline-block text-left"
@@ -152,7 +153,7 @@
         </section>
       </b-navbar>
 
-      <b-tabs pills class="mx-3">
+      <b-tabs v-if="!isCollectionNotFound" pills class="mx-3">
         <template v-slot:tabs-end>
           <b-nav-item
             v-for="(tabItem, i) in tabs"
@@ -170,6 +171,7 @@
       <b-navbar
         class="px-0 py-2 border-bottom"
         v-if="
+          !isCollectionNotFound &&
           tab.name !== TAB_RECOMMENDATIONS &&
           (tab.name !== TAB_OVERVIEW || $route.params.collection_id)
         "
@@ -199,7 +201,14 @@
       </b-navbar>
     </template>
 
-    <div v-if="tab.name === TAB_ARTICLES" class="collection-group">
+    <div v-if="isCollectionNotFound" class="p-4 text-center" role="alert">
+      <p class="pt-4">
+        <b>{{ $t('collection_not_found_reason') }}</b>
+      </p>
+      <p>{{ $t('collection_not_found_hint') }}</p>
+    </div>
+
+    <div v-else-if="tab.name === TAB_ARTICLES" class="collection-group">
       <div v-if="fetching">
         <i-spinner class="text-center m-5 p-5" />
       </div>
@@ -238,7 +247,6 @@
             </div>
           </b-col>
         </b-row>
-
       </b-container>
 
       <div v-else class="p-4">
@@ -268,14 +276,25 @@
       <div class="mx-3">
         <div class="tb-title label small-caps font-weight-bold">
           {{ $t('label.year.optionsTitle') }}
+          <InfoButton
+            class="ml-1"
+            :name="$t('label.year.optionsTitle')"
+            :default-content="$t('timeline_help')"
+            related-faq-id="what-does-the-timeline-of-a-collection-show"
+            placement="bottom"
+            teleport
+          />
         </div>
         <div class="small">{{ $t('label.year.optionsDescription') }}</div>
+        <div v-if="dateRangeLabel" class="small" data-testid="collection-date-range">
+          {{ dateRangeLabel }}
+        </div>
       </div>
 
       <timeline
         :class="{ loading: isTimelineLoading }"
         :domain="[startYear, endYear]"
-        :values="timevalues"
+        :values="timelineValues"
       >
         <template v-slot="tooltipScope">
           <div v-if="tooltipScope.tooltip.item">
@@ -357,6 +376,7 @@ import { Navigation } from '@/plugins/Navigation'
 import { defineComponent } from 'vue'
 import { ContentItem } from '@/models/generated/canonical/contentItem'
 import Bucket from '@/models/Bucket'
+import Helpers from '@/plugins/Helpers'
 
 const QueryParameters = Object.freeze({
   RecommendersSettings: 'rs',
@@ -377,6 +397,7 @@ export interface IData {
   collection: Collection
   fetching: boolean
   isTimelineLoading: boolean
+  isCollectionNotFound: boolean
   paginationPerPage: number
   paginationTotalRows: number
   timevalues: any[]
@@ -399,6 +420,7 @@ export default defineComponent({
       collection: new Collection(),
       fetching: false,
       isTimelineLoading: false,
+      isCollectionNotFound: false,
       paginationPerPage: 10,
       paginationTotalRows: 0,
       TAB_ARTICLES,
@@ -473,6 +495,27 @@ export default defineComponent({
     endYear() {
       return (window as any).impressoDocumentsYearSpan.lastYear
     },
+    /** Zeros up to both ends of the axis, so that the tooltip follows the pointer everywhere. */
+    timelineValues() {
+      if (!this.timevalues.length) return []
+      return Helpers.timeline.addEmptyYearsWithRange(this.timevalues, [
+        this.startYear,
+        this.endYear
+      ])
+    },
+    dateRangeLabel(): string {
+      if (this.isTimelineLoading) return ''
+      const values = this.timevalues.filter(({ w }) => w > 0)
+      if (!values.length) return ''
+      const first = values[0].t
+      const last = values[values.length - 1].t
+      const count = values.reduce((sum, { w }) => sum + w, 0)
+      return this.$t(
+        first === last ? 'published_in_year' : 'published_between_years',
+        { n: this.$n(count), first, last },
+        count
+      )
+    },
     filters: mapFilters(),
     searchPageLink() {
       return {
@@ -538,22 +581,34 @@ export default defineComponent({
         // set active tab
         const tabIdx = this.tabs.findIndex(d => d.name === query.tab)
         this.tab = tabIdx !== -1 ? this.tabs[tabIdx] : this.tabs[0]
+        this.isCollectionNotFound = false
         // load collection
         if (params.collection_id) {
           this.fetching = true
-          this.collection = await collectionsService.get(this.collectionId).then(collection => {
-            return new Collection({
-              name: collection.title,
-              description: collection.description,
-              id: collection.id,
-              lastModifiedDate: collection.updatedAt,
-              creationDate: collection.createdAt,
-              countItems: collection.totalItems,
-              status: collection.accessLevel,
-              creator: collection.creator
+          try {
+            this.collection = await collectionsService.get(this.collectionId).then(collection => {
+              return new Collection({
+                name: collection.title,
+                description: collection.description,
+                id: collection.id,
+                lastModifiedDate: collection.updatedAt,
+                creationDate: collection.createdAt,
+                countItems: collection.totalItems,
+                status: collection.accessLevel,
+                creator: collection.creator
+              })
             })
-          })
-          this.fetching = false
+          } catch (err) {
+            // The API gives the same answer for private collections of other users.
+            if ((err as { code?: number })?.code !== 404) throw err
+            if (params.collection_id === this.collectionId) {
+              this.collection = new Collection()
+              this.isCollectionNotFound = true
+            }
+            return
+          } finally {
+            this.fetching = false
+          }
         }
         this.loadCollectionItems()
         if (this.tab.name === TAB_OVERVIEW) {
@@ -816,7 +871,13 @@ export default defineComponent({
     "share_link_title": "Copy a link to this public collection",
     "confirm_delete": "Are you sure you want to delete collection '{0}'?",
     "no_articles_in_collection": "No items in collection yet.",
-    "no_articles_in_collection_long": "Articles you add to collection will be listed here."
+    "no_articles_in_collection_long": "Articles you add to collection will be listed here.",
+    "collection_not_found": "Collection not available",
+    "collection_not_found_reason": "This collection does not exist or is private.",
+    "collection_not_found_hint": "Check the link, or ask the owner to make the collection public.",
+    "timeline_help": "The timeline shows the publication years of the items in this collection. All collections use the same time scale so you can compare their coverage.",
+    "published_in_year": "no content items | {n} content item published in {first} | {n} content items published in {first}",
+    "published_between_years": "no content items | {n} content item published between {first} and {last} | {n} content items published between {first} and {last}"
   },
   "nl": {
     "collections": "Sammelingen",
