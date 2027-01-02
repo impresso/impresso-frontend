@@ -1,4 +1,4 @@
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Monitor from '@/components/Monitor.vue'
@@ -7,7 +7,7 @@ import { useMonitorStore } from '@/stores/monitor'
 vi.mock('@/services', () => ({
   contentItems: { find: vi.fn().mockResolvedValue({ pagination: { total: 4 } }) },
   searchFacets: { get: vi.fn().mockResolvedValue({ buckets: [] }) },
-  entities: { get: vi.fn() }
+  entities: { get: vi.fn().mockResolvedValue({ id: 'person-1', type: 'person' }) }
 }))
 
 const global = {
@@ -55,6 +55,7 @@ describe('Monitor', () => {
       filtersUpdatedCallback: callback
     })
     const wrapper = mount(Monitor, { global })
+    await flushPromises()
 
     const addButton = wrapper.findAll('button').find(button =>
       button.text().includes('actions.addToCurrentFilters')

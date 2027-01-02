@@ -5,6 +5,7 @@ import { vueRouter } from 'storybook-vue3-router'
 import { getMediaSourceHandler } from '.storybook/mswHandlers'
 import TextReusePassage from '@/models/TextReusePassage'
 import { Routes } from '@/router/routes'
+import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import TextReusePassageItemLabel from './TextReusePassageItemLabel.vue'
 
 const passage = new TextReusePassage({
@@ -27,11 +28,6 @@ const meta: Meta<typeof TextReusePassageItemLabel> = {
         name: Routes.issuePage.children.viewer.name,
         path: `${Routes.issuePage.path}/${Routes.issuePage.children.viewer.path}`,
         component: { template: '<div />' }
-      },
-      {
-        name: Routes.mediaSource.children.metadata.name,
-        path: Routes.mediaSource.path,
-        component: { template: '<div />' }
       }
     ])
   ]
@@ -42,9 +38,9 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: { item: passage },
-  play: async ({ canvas }) => {
-    const link = canvas.getByRole('link', { name: 'Neue Zürcher Zeitung' })
-    await expect(link.getAttribute('href')).toContain('/media-source/NZZ')
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Neue Zürcher Zeitung' }))
+    await expect(useSelectionMonitorStore().item).toMatchObject({ id: 'NZZ' })
     const title = canvas.getByRole('link', { name: /Bundesbeschluss/ })
     await expect(title.getAttribute('href')).toContain(
       '/issue/NZZ-1953-02-12-a/viewer?contentItemId=i0012&p=2'
@@ -58,7 +54,7 @@ export const NameFromMediaSource: Story = {
   parameters: { msw: { handlers: [getMediaSourceHandler] } },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole('link', { name: "D'Wäschfra" }, { timeout: 3000 })
+      await canvas.findByRole('button', { name: "D'Wäschfra" }, { timeout: 3000 })
     ).toBeVisible()
   }
 }
@@ -72,7 +68,7 @@ export const UnknownMediaSource: Story = {
     }
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'NZZ' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'NZZ' })).toBeVisible()
   }
 }
 

@@ -252,6 +252,28 @@ export const IncompleteOperators: Story = {
   }
 }
 
+/** Used where keywords can only become one filter, such as captions in Search Images. */
+export const SingleKeywordType: Story = {
+  args: {
+    ...defaultArgs,
+    keywordTypes: ['title'],
+    keywordLabel: 'Search in captions',
+    allowedSuggestionTypes: ['newspaper'],
+    withoutExplorer: true
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const input = canvas.getByTestId('autocomplete-input')
+    await userEvent.type(input, 'Lausanne')
+    await expect(await canvas.findByText('Search in captions')).toBeVisible()
+    await expect(canvas.queryByText('Search in article contents')).not.toBeInTheDocument()
+    await expect(canvas.queryByText(/^More /)).not.toBeInTheDocument()
+    await userEvent.keyboard('{Enter}')
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'title', q: ['Lausanne'] })
+    )
+  }
+}
+
 export const CollectionSuggestions: Story = {
   args: defaultArgs,
   parameters: {

@@ -29,6 +29,8 @@
         <timeline
           :contrast="false"
           :values="timelineValues"
+          :percentage="displayStyle === 'percent'"
+          :percentage-translation-fn="formatPercent"
           @highlight="onHighlight"
           @highlight-off="onHighlightOff"
           :highlight="timelineHighlightValue"
@@ -39,15 +41,17 @@
             <div v-if="tooltipScope.tooltip.item">
               {{ $d(tooltipScope.tooltip.item.t ?? 0, 'year', 'en') }} &middot;
               <div
-                v-if="tooltipScope.tooltip.item.w"
+                v-if="tooltipScope.tooltip.item.w != null"
                 v-html="
                   $t(
                     displayStyle == 'percent' ? 'numbers.resultsPercent' : 'numbers.results',
                     {
-                      n: $n(tooltipScope.tooltip.item.w, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 7
-                      })
+                      n:
+                        displayStyle == 'percent'
+                          ? $n((tooltipScope.tooltip.item.p ?? 0) * 100, {
+                              maximumSignificantDigits: 3
+                            })
+                          : $n(tooltipScope.tooltip.item.w)
                     },
                     tooltipScope.tooltip.item.w
                   )
@@ -114,17 +118,16 @@ type DisplayStyle = 'percent' | 'sum'
 const DisplayStyles: DisplayStyle[] = ['percent', 'sum']
 
 export interface TimelineValue {
+  /** Number of results in the year. */
   w: number
+  /** Their share of all content items of the year, from 0 to 1. */
+  p: number
   t: number
 }
 
 const timelineValuesSorter = (a: TimelineValue, b: TimelineValue) => a.t - b.t
 
-function bucketsToTimelineValues(
-  buckets: Bucket[],
-  displayStyle: DisplayStyle,
-  maxBuckets?: Bucket[]
-): TimelineValue[] {
+function bucketsToTimelineValues(buckets: Bucket[], maxBuckets?: Bucket[]): TimelineValue[] {
   if (!buckets.length) return []
 
   const maxBucketsLookup = maxBuckets
@@ -139,13 +142,11 @@ function bucketsToTimelineValues(
 
   const timelineValues = buckets
     .map(({ value, count }) => {
-      const maxValue =
-        displayStyle === 'percent' && maxBucketsLookup ? maxBucketsLookup[value] : undefined
-
-      const w = displayStyle === 'percent' ? (maxValue != undefined ? count / maxValue : 1) : count
+      const maxValue = maxBucketsLookup?.[value]
       return {
         t: typeof value === 'string' ? parseInt(value, 10) : value,
-        w
+        w: count,
+        p: maxValue != undefined ? count / maxValue : 1
       }
     })
     .sort(timelineValuesSorter)
@@ -169,7 +170,7 @@ function fillEmptyYearsWithZeros(
   return range
     .reduce((values, year) => {
       if (presentYears.indexOf(year) === -1) {
-        values.push({ t: year, w: 0 })
+        values.push({ t: year, w: 0, p: 0 })
       }
       return values
     }, timelineValues)
@@ -233,7 +234,7 @@ export default {
       return this.$t(`label.${this.facet}.title`, this.values.length || 1)
     },
     timelineValues(): TimelineValue[] {
-      const values = bucketsToTimelineValues(this.values, this.displayStyle, this.maxValues)
+      const values = bucketsToTimelineValues(this.values, this.maxValues)
       return fillEmptyYearsWithZeros(values, this.timelineDomainRange)
     },
     timelineDomainRange(): [number, number] | undefined {
@@ -256,6 +257,9 @@ export default {
     }
   },
   methods: {
+    formatPercent(share: number): string {
+      return this.$n(share, { style: 'percent', maximumSignificantDigits: 3 })
+    },
     onHighlight(data: any) {
       this.$emit('timeline-highlight', { facetId: this.facet, data })
     },

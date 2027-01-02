@@ -4,6 +4,7 @@ import { expect } from 'storybook/test'
 import { vueRouter } from 'storybook-vue3-router'
 import Newspaper from '@/models/Newspaper'
 import { Routes } from '@/router/routes'
+import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import PassageDetailsPanel from './PassageDetailsPanel.vue'
 
 const meta: Meta<typeof PassageDetailsPanel> = {
@@ -35,11 +36,6 @@ const meta: Meta<typeof PassageDetailsPanel> = {
         name: Routes.issuePage.children.viewer.name,
         path: `${Routes.issuePage.path}/${Routes.issuePage.children.viewer.path}`,
         component: { template: '<div />' }
-      },
-      {
-        name: Routes.mediaSource.children.metadata.name,
-        path: Routes.mediaSource.path,
-        component: { template: '<div />' }
       }
     ])
   ]
@@ -50,9 +46,9 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: { newspaper: new Newspaper({ id: 'NZZ', name: 'Neue Zürcher Zeitung' }) },
-  play: async ({ canvas }) => {
-    const link = canvas.getByRole('link', { name: 'Neue Zürcher Zeitung' })
-    await expect(link.getAttribute('href')).toContain('/media-source/NZZ')
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Neue Zürcher Zeitung' }))
+    await expect(useSelectionMonitorStore().item).toMatchObject({ id: 'NZZ' })
     const title = canvas.getByRole('link', { name: /Bundesbeschluss/ })
     await expect(title.getAttribute('href')).toContain(
       '/issue/NZZ-1953-02-12-a/viewer?contentItemId=i0012&p=2'
@@ -64,6 +60,6 @@ export const Default: Story = {
 export const WithoutNewspaperName: Story = {
   args: { newspaper: new Newspaper({ id: 'NZZ' }) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'NZZ' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'NZZ' })).toBeVisible()
   }
 }

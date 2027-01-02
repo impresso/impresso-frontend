@@ -147,19 +147,15 @@
       <!-- bucket items -->
       <div class="items-to-add text-small m-2" v-if="itemsToAdd.length">
         <div v-for="(item, idx) in itemsToAdd" :key="idx">
-          <span v-if="type === 'topic'" v-html="item.htmlExcerpt"></span>
-          <span v-if="['person', 'location', 'newspaper'].indexOf(type) !== -1">{{
-            item.name
-          }}</span>
-          <span v-if="['language', 'country'].indexOf(type) !== -1">{{
-            $t(`buckets.${type}.${item.id}`)
-          }}</span>
-
-          <collection-item v-if="type === 'collection'" :item="item" />
+          <item-selector hide-icon :id="String(item.id)" :item="item" :type="type">
+            <span v-if="type === 'topic' && item.htmlExcerpt" v-html="item.htmlExcerpt"></span>
+            <collection-item v-else-if="type === 'collection'" :item="item" />
+            <item-label v-else :item="item" :type="type" />
+          </item-selector>
+          {{ ' ' }}
           <span v-if="item.count"
             >(<span v-html="$t('numbers.results', { n: $n(item.count) }, item.count)" />)</span
           >
-          <item-selector :id="String(item.id)" :item="item" :type="type" />
           <b-button
             class="dripicons-cross ml-auto"
             variant="transparent"
