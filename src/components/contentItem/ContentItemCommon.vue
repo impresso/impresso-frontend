@@ -346,9 +346,7 @@ const shouldShowTopics = computed(() => {
 })
 
 const shouldShowType = computed(() => {
-  const itemType = props.contentItem.text?.itemType
-  // "No type provided" would only add noise
-  return props.showType && !!itemType && itemType !== 'no-type'
+  return props.showType && !!props.contentItem.text?.itemType
 })
 
 const shouldShowProvider = computed(() => {

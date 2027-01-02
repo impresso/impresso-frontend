@@ -39,7 +39,7 @@
         <InfoButton v-if="infoButtonRef" :name="infoButtonRef" />
         <div class="d-flex align-items-center">
           <div class="d-flex align-items-center gap-2 flex-wrap">
-            <div v-if="article && article.type !== 'no-type'" class="small-caps">
+            <div v-if="article" class="small-caps">
               {{ $t('buckets.type.' + article.type) }}
             </div>
             <div
