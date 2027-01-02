@@ -272,7 +272,7 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const { facets, contentItemsCount, fetchNgramFacets } = useNgramFacets()
-const ngramResult = ref<NgramResult>({ ...EmptyNgramResult })
+const ngramResult = ref<NgramResult & { filters: Filter[] }>({ ...EmptyNgramResult, filters: [] })
 const isLoading = ref(false)
 const isEmbeddingSearchDisplayed = ref(false)
 
@@ -406,7 +406,7 @@ const plotItemsData = computed<string>(() => {
   }))
   const jsonStr = JSON.stringify({
     url: window.location.href,
-    filters: props.filters,
+    filters: ngramResult.value.filters,
     exportDate: new Date(),
     data
   })
@@ -453,11 +453,13 @@ watch(
   unigramsQueryParameters,
   async (query: { ngrams: string[]; filters: Filter[] }) => {
     if (query.ngrams.length === 0) {
-      ngramResult.value = { ...EmptyNgramResult }
+      ngramResult.value = { ...EmptyNgramResult, filters: [] }
     } else {
       try {
         isLoading.value = true
-        ngramResult.value = await typedNgramTrendsService.create(query)
+        const result = await typedNgramTrendsService.create(query)
+        // Keep the export tied to the displayed series while another request is pending.
+        ngramResult.value = { ...result, filters: query.filters }
       } finally {
         isLoading.value = false
       }

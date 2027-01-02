@@ -133,3 +133,17 @@ export const NoContentItems: Story = {
     await expect(await canvas.findByText(/no content items/, {}, { timeout: 5000 })).toBeVisible()
   }
 }
+
+/** A keyword inherited from Search Text is ignored in both the chart and its JSON export. */
+export const IgnoredKeyword: Story = {
+  decorators: [withRoute('/search/ngrams?unigrams=europa')],
+  args: { filters: [{ type: 'string', q: ['Titanic'] }] },
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole('link', { name: /download data as JSON/i })
+    await waitFor(() => {
+      const json = JSON.parse(decodeURIComponent(link.getAttribute('href')!.split(',')[1]))
+      expect(json.data[0]?.label).toBe('europa')
+      expect(json.filters).toEqual([{ type: 'hasTextContents' }])
+    })
+  }
+}
