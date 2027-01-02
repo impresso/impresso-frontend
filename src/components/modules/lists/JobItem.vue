@@ -27,10 +27,10 @@
           {{ item.extra.collection.name }}
         </router-link>
       </span>
-      <span v-html="item.extra.collection.description" class="small" />
+      <span class="small">{{ item.extra.collection.description }}</span>
     </blockquote>
     <blockquote v-else-if="hasSearchQuery" class="pl-2 mt-1 mb-2 border-left">
-      <span v-html="item.description" class="small" />
+      <span class="small">{{ item.description }}</span>
 
       &nbsp;
       <button

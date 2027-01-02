@@ -685,12 +685,18 @@ async function requestCsvExport(description: string, queryFilters: unknown[]) {
   }
 }
 
+/**
+ * The same filter with the names of its items, if they are already loaded. Starting from
+ * the filter of the current search, the description is correct even while they are loading.
+ */
+const withLoadedItems = (filter: Filter): Filter =>
+  props.filtersWithItems.find(other => FilterFactory.filtersAreEqual(other, filter)) ?? filter
+
 function exportQueryCsv() {
   requestCsvExport(
     buildExportDescription({
-      filters: filters.value,
-      totalRows: paginationTotalRows.value,
-      groupBy: 'articles'
+      filters: filters.value.map(withLoadedItems),
+      totalRows: paginationTotalRows.value
     }),
     filters.value.map(getFilterQuery)
   )
@@ -698,9 +704,7 @@ function exportQueryCsv() {
 
 function exportSelectedCsv() {
   const ids = selectedItems.value.map(a => a.id)
-  requestCsvExport(buildExportDescription({ selectedCount: ids.length, groupBy: 'articles' }), [
-    { type: 'uid', q: ids }
-  ])
+  requestCsvExport(buildExportDescription({ selectedCount: ids.length }), [{ type: 'uid', q: ids }])
 }
 
 // ---------------------------------------------------------------------------

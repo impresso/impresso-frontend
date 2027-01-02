@@ -40,10 +40,10 @@
           {{ item.extra.collection.name }}
         </router-link>
       </span>
-      <span v-html="item.extra.collection.description" class="small text-white" />
+      <span class="small text-white">{{ item.extra.collection.description }}</span>
     </blockquote>
     <blockquote v-else-if="hasDescription" class="JobCard__quote pl-2 mt-1 mb-2 border-left">
-      <span v-html="renderedDescription" class="small text-white" />
+      <span class="small text-white">{{ item.description }}</span>
     </blockquote>
 
     <p v-if="isFinishedAddition" class="JobCard__outcome small text-white my-1">
@@ -139,8 +139,7 @@ const downloadError = ref(false)
 const percentage = computed(() => Math.round((props.item.progress || 0) * 100))
 const isStoppingLocal = computed(() => jobsStore.isStopping(props.item.id))
 const hasSearchQuery = computed(() => !!(props.item.extra.query || props.item.extra.sq))
-const renderedDescription = computed(() => props.item.description)
-const hasDescription = computed(() => !!renderedDescription.value.trim())
+const hasDescription = computed(() => !!props.item.description.trim())
 
 const isBusy = computed(
   () => props.item.isRunning() || isStoppingLocal.value || isDownloading.value
