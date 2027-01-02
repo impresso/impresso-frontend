@@ -129,6 +129,11 @@
     />
     <RecentSearchesModal :isVisible="view === ViewRecentSearches" @dismiss="resetView" />
     <FeedbackButton />
+    <RefreshPageModal
+      :reason="pageLoadFailure"
+      @dismiss="dismissPageLoadFailure"
+      @refresh="refreshPage()"
+    />
   </div>
 </template>
 
@@ -177,6 +182,12 @@ import { Filter } from '@/models'
 import Alert from './Alert.vue'
 import MarkdownContent from './MarkdownContent.vue'
 import { announcement, dismissAnnouncement } from '@/composables/useAnnouncement'
+import RefreshPageModal from './RefreshPageModal.vue'
+import {
+  dismissPageLoadFailure,
+  pageLoadFailure,
+  refreshPage
+} from '@/composables/usePageLoadFailure'
 
 const store = useViewsStore()
 const userStore = useUserStore()

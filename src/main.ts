@@ -13,6 +13,7 @@ import { newI18n } from './plugins/i18n'
 import pinia from './plugins/pinia'
 import globalComponents from './plugins/globalComponents'
 import { reducedTimeoutPromise } from './services/utils'
+import { isPageLoadError, watchPageLoadFailures } from './composables/usePageLoadFailure'
 
 const app = createApp(App)
 
@@ -23,6 +24,9 @@ const app = createApp(App)
 //     origin: 'Vue.config.errorHandler'
 //   })
 // }
+
+// before the router is installed, which starts the first navigation
+watchPageLoadFailures(router)
 
 app.use(pinia)
 app.use(router)
@@ -79,6 +83,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 })
 
 window.addEventListener('unhandledrejection', event => {
+  // the user gets a dialog with a refresh button instead, see watchPageLoadFailures
+  if (isPageLoadError(event.reason)) return
   if (event.reason) {
     const notificationsStore = useNotificationsStore()
     notificationsStore.displayError({
