@@ -34,3 +34,21 @@ describe('section labels of the search sidebar', () => {
     expect(text(['string'])).not.toContain('Search')
   })
 })
+
+describe('ignored keyword notice', () => {
+  it.each(['search-ngrams', 'search-images', 'search'])('shows one notice in %s', contextTag => {
+    const wrapper = shallowMount(SearchSidebar, {
+      props: { contextTag, ignoredFilterTypes: ['string'] },
+      global: {
+        mocks: { $t: (key: string) => key, $n: String },
+        stubs: {
+          'i-layout-section': { template: '<div><slot name="header" /></div>' },
+          InfoIgnoredFilters: false
+        }
+      }
+    })
+    expect(wrapper.get('.InfoIgnoredFilters').text()).toBe(
+      contextTag === 'search-ngrams' ? 'ignoredNgramKeywords' : 'numbers.ignoredFilters'
+    )
+  })
+})

@@ -9,18 +9,6 @@
       contextTag="search-ngrams"
       @changed="handleFiltersChanged"
     >
-      <template v-slot:header>
-        <div
-          v-if="ignoredFilters.length > 0 && ignoredFilters.some(d => d.type === 'string')"
-          class="mx-1 small"
-        >
-          {{ $t('label_ignored_string_filters') }}
-        </div>
-        <!-- tehre is a hidden filter in allowed filter :) -->
-        <div v-if="allowedFilters.length < 2" class="mx-1 small">
-          Filter your search with the options below.
-        </div>
-      </template>
       <b-form-group class="mx-3">
         <b-form-checkbox v-model="isFront" switch>
           {{ $t('label.isFront') }}
@@ -66,7 +54,7 @@
               :value="unigrams"
               :colors="getUnigramColor"
               :disabled="isLoading"
-              :placeholder="unigrams.length === 0 ? 'search unigrams ...' : ''"
+              :placeholder="unigrams.length === 0 ? $t('wordPlaceholder') : ''"
               class="mb-2"
               @input="items => (unigrams = items)"
             />
@@ -541,9 +529,9 @@ function handleSuggestedTermSelected(term: string) {
     "tooltipValueUnit": "per 1 million",
     "downloadVisualisationData": "download data as JSON",
     "tooltipAbsoluteValue": "{count} tokens",
-    "label_ignored_string_filters": "It is currently not possible to use keyword or phrase filters to retrieve unigram counts.",
+    "wordPlaceholder": "Enter a word…",
     "actions": {
-      "enterUnigram": "Enter unigram(s)"
+      "enterUnigram": "Enter words to compare"
     }
   }
 }

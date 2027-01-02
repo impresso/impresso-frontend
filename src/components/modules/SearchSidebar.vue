@@ -27,7 +27,14 @@
           <InfoIgnoredFilters
             :ignored-filter-types="ignoredFilterTypes"
             :info-button-name="infoButtonName"
-          />
+          >
+            <template
+              v-if="contextTag === 'search-ngrams' && ignoredFilterTypes.includes('string')"
+              #default
+            >
+              {{ $t('ignoredNgramKeywords') }}
+            </template>
+          </InfoIgnoredFilters>
         </div>
       </div>
     </template>
@@ -158,7 +165,8 @@ const endYear = computed(() => {
 {
   "en": {
     "addToSearch": "Add to your search",
-    "currentSearch": "Your current search"
+    "currentSearch": "Your current search",
+    "ignoredNgramKeywords": "Ngrams ignores keyword and phrase filters from Search Text. Your other filters still apply. Enter the words you want to analyse in the Ngrams search field, one at a time."
   }
 }
 </i18n>
