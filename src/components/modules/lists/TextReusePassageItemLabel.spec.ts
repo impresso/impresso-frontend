@@ -5,6 +5,7 @@ import PassageDetailsPanel from '@/components/modules/textReuse/PassageDetailsPa
 import Newspaper from '@/models/Newspaper'
 import router from '@/router'
 import { mediaSources } from '@/services'
+import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import TextReusePassageItemLabel from './TextReusePassageItemLabel.vue'
 
 // The router loads the services, which would open a socket to the API.
@@ -28,8 +29,7 @@ const global = {
   mocks: { $t: (key: string) => key, $d: (value: Date) => value.toISOString() }
 }
 
-const mediaSourceLink = (wrapper: ReturnType<typeof mount>) =>
-  wrapper.findAll('a').find(a => a.attributes('href')?.includes('/media-source/'))
+const detailsLink = (wrapper: ReturnType<typeof mount>) => wrapper.find('button.ItemSelector')
 
 const viewerLink = /\/issue\/NZZ-1953-02-12-a\/viewer\?contentItemId=i0012&p=2$/
 
@@ -52,11 +52,16 @@ describe('TextReusePassageItemLabel', () => {
     expect(wrapper.text()).not.toContain('–')
   })
 
-  it('links the name sent with the passage without loading the media source', () => {
+  it('opens the details from the name sent with the passage without loading the media source', async () => {
     const get = vi.spyOn(mediaSources, 'get')
-    const link = mediaSourceLink(mountLabel(item.newspaper))
-    expect(link?.text()).toBe('Neue Zürcher Zeitung')
-    expect(link?.attributes('href')).toMatch(/\/media-source\/NZZ\/?$/)
+    const link = detailsLink(mountLabel(item.newspaper))
+    expect(link.text()).toBe('Neue Zürcher Zeitung')
+    await link.trigger('click')
+    expect(useSelectionMonitorStore()).toMatchObject({
+      isActive: true,
+      type: 'newspaper',
+      item: { id: 'NZZ', name: 'Neue Zürcher Zeitung' }
+    })
     expect(get).not.toHaveBeenCalled()
   })
 
@@ -65,12 +70,9 @@ describe('TextReusePassageItemLabel', () => {
       .spyOn(mediaSources, 'get')
       .mockResolvedValue({ id: 'IMP', name: "L'Impartial" } as never)
     const labels = [mountLabel({ id: 'IMP' }), mountLabel({ id: 'IMP' })]
-    expect(labels.map(label => mediaSourceLink(label)?.text())).toEqual(['IMP', 'IMP'])
+    expect(labels.map(label => detailsLink(label).text())).toEqual(['IMP', 'IMP'])
     await flushPromises()
-    expect(labels.map(label => mediaSourceLink(label)?.text())).toEqual([
-      "L'Impartial",
-      "L'Impartial"
-    ])
+    expect(labels.map(label => detailsLink(label).text())).toEqual(["L'Impartial", "L'Impartial"])
     expect(get).toHaveBeenCalledOnce()
     expect(get).toHaveBeenCalledWith('IMP')
   })
@@ -80,9 +82,7 @@ describe('TextReusePassageItemLabel', () => {
     vi.spyOn(mediaSources, 'get').mockRejectedValue(new Error('Not found'))
     const wrapper = mountLabel(undefined, { id: 'GDL-1953-02-12-a-i0012' })
     await flushPromises()
-    const link = mediaSourceLink(wrapper)
-    expect(link?.text()).toBe('GDL')
-    expect(link?.attributes('href')).toMatch(/\/media-source\/GDL\/?$/)
+    expect(detailsLink(wrapper).text()).toBe('GDL')
   })
 })
 
@@ -90,7 +90,7 @@ describe('PassageDetailsPanel', () => {
   it.each([
     ['Neue Zürcher Zeitung', 'Neue Zürcher Zeitung'],
     ['', 'NZZ']
-  ])('links the newspaper named "%s" to its media source page', (name, expected) => {
+  ])('opens the details of the newspaper named "%s"', async (name, expected) => {
     const wrapper = mount(PassageDetailsPanel, {
       props: {
         passage: {
@@ -106,9 +106,10 @@ describe('PassageDetailsPanel', () => {
       },
       global
     })
-    const link = mediaSourceLink(wrapper)
-    expect(link?.text()).toBe(expected)
-    expect(link?.attributes('href')).toMatch(/\/media-source\/NZZ\/?$/)
+    const link = detailsLink(wrapper)
+    expect(link.text()).toBe(expected)
+    await link.trigger('click')
+    expect(useSelectionMonitorStore()).toMatchObject({ type: 'newspaper', item: { id: 'NZZ' } })
     expect(wrapper.find('h2 a').attributes('href')).toMatch(viewerLink)
   })
 })

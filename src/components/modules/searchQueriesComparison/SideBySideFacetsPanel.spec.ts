@@ -9,7 +9,7 @@ import type { Filter } from '@/models'
 vi.mock('@/services', () => ({
   contentItems: { find: vi.fn().mockResolvedValue({ pagination: { total: 4 } }) },
   searchFacets: { get: vi.fn().mockResolvedValue({ buckets: [] }) },
-  entities: { get: vi.fn() }
+  entities: { get: vi.fn().mockResolvedValue({ id: 'person-1', type: 'person' }) }
 }))
 
 vi.mock('@/components/modules/searchQueriesComparison/FacetOverviewPanel.vue', async () => {

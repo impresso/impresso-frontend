@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect } from 'storybook/test'
+import { expect, fireEvent, waitFor } from 'storybook/test'
 import FacetOverviewPanel from '../FacetOverviewPanel.vue'
 import Bucket from '@/models/Bucket'
 import { FacetType } from '@/models'
@@ -227,6 +227,26 @@ export const EmptyTimeline: Story = {
   }
 }
 
+/** A query without results, next to one with results: the tooltip says that the year has none. */
+export const TimelineWithoutResults: Story = {
+  args: {
+    type: 'timeline',
+    facet: 'year',
+    values: [],
+    timelineDomain: [1900, 1950]
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const curve = await waitFor(() => {
+      const path = canvasElement.querySelector('path.curve')!
+      expect(path.getBoundingClientRect().width).toBeGreaterThan(0)
+      return path
+    })
+    const { left, top, width } = curve.getBoundingClientRect()
+    await fireEvent.mouseMove(curve, { clientX: left + width / 2, clientY: top })
+    await expect(await canvas.findByText('no results')).toBeVisible()
+  }
+}
+
 export const TimelineWithMaxValues: Story = {
   args: {
     type: 'timeline',
@@ -258,5 +278,34 @@ export const TimelinePercentageMode: Story = {
         </div>
       `
     }
+  }
+}
+
+const yearBucket = (year: number, count: number) =>
+  new Bucket({ value: `${year}`, count, type: 'year', item: { id: `${year}`, name: `${year}` } })
+
+/** In "%", the tooltip and the peak show the share of all content items of the year. */
+export const TimelinePercentages: Story = {
+  args: {
+    type: 'timeline',
+    facet: 'year',
+    values: [yearBucket(1938, 10), yearBucket(1939, 25), yearBucket(1940, 5)],
+    maxValues: [yearBucket(1938, 2000), yearBucket(1939, 2000), yearBucket(1940, 2000)],
+    timelineDomain: [1938, 1940]
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByText('%'))
+    const peak = canvasElement.querySelector('.peak text')!
+    await waitFor(() => expect(peak).toHaveTextContent('1.25%'))
+
+    const { left, top, width } = canvasElement.querySelector('path.curve')!.getBoundingClientRect()
+    await fireEvent.mouseMove(canvasElement.querySelector('path.curve')!, {
+      clientX: left + width / 2,
+      clientY: top
+    })
+    await expect(canvasElement.querySelector('.Tooltip')).toHaveTextContent('1.25%')
+
+    await userEvent.click(canvas.getByText('sum'))
+    await waitFor(() => expect(peak).toHaveTextContent(/^25$/))
   }
 }

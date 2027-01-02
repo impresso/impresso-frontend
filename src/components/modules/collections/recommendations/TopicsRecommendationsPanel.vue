@@ -5,14 +5,16 @@
       <div>
         <h3 class="m-0 tb-title small-caps font-weight-bold pb-2">{{ $t('label.topics') }}</h3>
         <div v-for="topic in recommendedTopics" :key="topic.id">
-          <item-label type="topic" :item="topic.item" />
           <item-selector
+            hide-icon
             :id="topic.id"
             :item="topic.item"
             :default-click-action-disabled="true"
             type="topic"
             @click="handleItemClicked"
-          />
+          >
+            <item-label type="topic" :item="topic.item" />
+          </item-selector>
         </div>
       </div>
     </b-col>
@@ -53,7 +55,7 @@ export default {
           id,
           item: {
             language: languageCode,
-            htmlExcerpt: `${name} (${this.$n(score, { maximumFractionDigits: '2' })})`
+            label: `${name} (${this.$n(score, { maximumFractionDigits: '2' })})`
           }
         }
       })

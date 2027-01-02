@@ -222,6 +222,62 @@ describe('configuration for other searches', () => {
   })
 })
 
+describe('keyword types', () => {
+  const mountWith = (props: Record<string, unknown>, text: string) => {
+    suggestions.find.mockResolvedValue({
+      data: [{ type: 'newspaper', item: { id: 'luxwort', name: 'Luxwort' }, h: 'Luxwort' }]
+    })
+    collections.find.mockResolvedValue({ data: [] })
+    const wrapper = shallowMount(Autocomplete, {
+      props,
+      global: { plugins: [createPinia()], mocks: { $t: (key: string) => key } }
+    })
+    const input = wrapper.findComponent({ name: 'SearchInput' })
+    input.vm.$emit('update:modelValue', text)
+    return { wrapper, input }
+  }
+
+  it.each(['string', 'title'])('submits only %s, with its label', async type => {
+    const { wrapper, input } = mountWith(
+      { keywordTypes: [type], keywordLabel: 'My label' },
+      'vente'
+    )
+    await flushPromises()
+    const rows = wrapper.findAll('.suggestion').filter(row => row.text().includes('↵'))
+    expect(rows.map(row => row.text())).toEqual([expect.stringContaining('My label')])
+    input.vm.$emit('submit')
+    expect(wrapper.emitted('submit')).toMatchObject([[{ type, q: ['vente'] }]])
+    wrapper.unmount()
+  })
+
+  it('submits recent queries with the default type', async () => {
+    const { wrapper, input } = mountWith({ keywordTypes: ['title'] }, 'vente')
+    input.vm.$emit('submit')
+    input.vm.$emit('update:modelValue', 'ven')
+    await flushPromises()
+    await wrapper.findAll('.suggestion')[1].trigger('click')
+    expect(wrapper.emitted('submit')?.[1]).toMatchObject([{ type: 'title', q: ['vente'] }])
+    wrapper.unmount()
+  })
+
+  it('shows a hint for alternatives that title filters would merge', async () => {
+    const { wrapper, input } = mountWith({ keywordTypes: ['title'] }, '(a OR b) AND (c OR d)')
+    input.vm.$emit('submit')
+    await flushPromises()
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.find('[role=alert]').text()).toBe('queryHint.mixed')
+    wrapper.unmount()
+  })
+
+  it('leaves out the "More ..." rows without an explorer', async () => {
+    const { wrapper } = mountWith({ withoutExplorer: true }, 'lux')
+    await flushPromises()
+    expect(wrapper.text()).toContain('label.newspaper.title')
+    expect(wrapper.find('[title$="moreLikeThis"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
 describe('typed operators', () => {
   const submit = (type: string, text: string) => {
     suggestions.find.mockResolvedValue({ data: [] })
