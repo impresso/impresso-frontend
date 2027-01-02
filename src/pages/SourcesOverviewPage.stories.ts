@@ -109,6 +109,18 @@ export const GuideOpen: Story = {
   }
 }
 
+/** The buttons wrap, so that the title and the order menu fit on a phone. */
+export const NarrowScreen: Story = {
+  globals: { viewport: { value: 'mobile1' } },
+  play: async ({ canvas, canvasElement }) => {
+    const settings = await canvas.findByRole('button', { name: 'Visualisation Settings' })
+    const { right } = canvasElement.getBoundingClientRect()
+    for (const button of [settings, canvas.getByRole('button', { name: /^First date/ })]) {
+      await waitFor(() => expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(right))
+    }
+  }
+}
+
 export const SettingsOpen: Story = {
   play: async context => {
     await SettingsClosed.play!(context)

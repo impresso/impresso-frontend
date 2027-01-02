@@ -79,20 +79,20 @@ export const EmptyCollection: Story = {
   }
 }
 
+const asOwner = () => ({
+  setup() {
+    useUserStore().userData = {
+      username: 'ada',
+      uid: 'user-collection',
+      groups: []
+    } as unknown as ReturnType<typeof useUserStore>['userData']
+  },
+  template: '<story />'
+})
+
 /** The owner can change or delete the collection, and has to confirm the deletion. */
 export const EditCollection: Story = {
-  decorators: [
-    () => ({
-      setup() {
-        useUserStore().userData = {
-          username: 'ada',
-          uid: 'user-collection',
-          groups: []
-        } as unknown as ReturnType<typeof useUserStore>['userData']
-      },
-      template: '<story />'
-    })
-  ],
+  decorators: [asOwner],
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Edit collection' }))
     await expect(
@@ -102,6 +102,19 @@ export const EditCollection: Story = {
     const question = "Are you sure you want to delete collection 'My collection'?"
     // the dialog fades in
     await waitFor(() => expect(screen.getByText(question)).toBeVisible())
+  }
+}
+
+export const NarrowScreen: Story = {
+  globals: { viewport: { value: 'mobile1' } },
+  decorators: [asOwner],
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const section = canvasElement.querySelector('.i-layout-section')!
+    await userEvent.click(await canvas.findByRole('button', { name: 'Edit collection' }))
+    const update = await canvas.findByRole('button', { name: 'Update Collection Description' })
+    await expect(update).toBeVisible()
+    await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth)
+    await expect(update.getBoundingClientRect().left).toBeGreaterThanOrEqual(0)
   }
 }
 

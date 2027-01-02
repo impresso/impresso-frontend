@@ -1,6 +1,11 @@
 <template>
   <i-layout id="IssuePage" class="bg-light" ref="issuePage">
-    <i-layout-section width="350px">
+    <i-layout-section
+      width="350px"
+      :stacked-label="$t('contentItemsInIssue')"
+      :stacked-open="openPanel === 'items'"
+      @update:stackedOpen="togglePanel('items', $event)"
+    >
       <template v-slot:header>
         <div class="border-bottom border-tertiary">
           <b-tabs pills class="mx-2 pt-2">
@@ -66,6 +71,7 @@
       <!--  ToC -->
       <table-of-contents
         v-if="!isTabSearch && isTocReady"
+        ref="tableOfContents"
         :tableOfContents="issue"
         :page="page"
         :article="article"
@@ -210,8 +216,16 @@
         v-bind:article_id="article.id"
       />
     </i-layout-section>
-    <i-layout-section width="120px" class="border-left" v-if="issue">
+    <i-layout-section
+      v-if="issue"
+      width="120px"
+      class="border-left"
+      :stacked-label="$t('pagesOfIssue')"
+      :stacked-open="openPanel === 'pages'"
+      @update:stackedOpen="togglePanel('pages', $event)"
+    >
       <thumbnail-slider
+        ref="thumbnailSlider"
         :bounds="bounds"
         :issue="issue"
         @click="gotoPage"
@@ -246,6 +260,8 @@ import { renderMetaTags } from '@/plugins/MetaTags'
 export default {
   data: () => ({
     tab: 'toc',
+    // Narrow screens: only one of the side sections is open, to leave room for the page.
+    openPanel: null,
     handler: mitt(),
     bounds: {},
     // issue: null,
@@ -391,6 +407,19 @@ export default {
     }
   },
   methods: {
+    /** The lists load while they are hidden on narrow screens, so show the current page on opening. */
+    async togglePanel(panel, isOpen) {
+      this.openPanel = isOpen ? panel : null
+      if (!isOpen) return
+      await this.$nextTick()
+      if (panel === 'items') {
+        this.$refs.tableOfContents?.scrollToActivePage()
+      } else {
+        this.$refs.thumbnailSlider?.$el
+          .querySelector('.tile.active')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      }
+    },
     async init() {
       this.issueFilters = [...this.currentSearchFilters]
 
@@ -905,6 +934,13 @@ div.marginalia {
   }
 }
 
+// The open list of pages leaves room for the title and the page above it.
+@media (max-width: 767.98px) {
+  #IssuePage > .i-layout-section.stacked-open:last-child {
+    max-height: 40%;
+  }
+}
+
 @supports (mix-blend-mode: multiply) {
   div.overlay-region {
     mix-blend-mode: multiply;
@@ -915,6 +951,8 @@ div.marginalia {
 <i18n lang="json">
 {
   "en": {
+    "pagesOfIssue": "Pages of this issue",
+    "contentItemsInIssue": "Content items in this issue",
     "stats": "<b>{countArticles}</b> articles in <b>{countPages}</b> pages",
     "label_display": "Display as",
     "table_of_contents": "table of contents",

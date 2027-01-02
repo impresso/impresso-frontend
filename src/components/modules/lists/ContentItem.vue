@@ -108,4 +108,18 @@ const regions = computed(() => {
 .ContentItem .thumbnail .IIIFFragment__region {
   background-color: transparent;
 }
+
+/* Narrow screens: the facsimile above the text, not next to it. */
+@media (max-width: 991.98px) {
+  .ContentItem:has(> .thumbnail) {
+    flex-direction: column;
+  }
+
+  .ContentItem .thumbnail {
+    flex-basis: auto;
+    min-width: 0;
+    max-width: 100%;
+    max-height: 200px;
+  }
+}
 </style>

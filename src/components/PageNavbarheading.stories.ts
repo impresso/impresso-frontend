@@ -75,3 +75,8 @@ export const withAllSlots: Story = {
     }
   }
 }
+
+export const NarrowScreen: Story = {
+  ...WithActionSlot,
+  globals: { viewport: { value: 'mobile1' } }
+}

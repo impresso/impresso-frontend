@@ -30,7 +30,8 @@ export const useSettingsStore = defineStore('settings', {
     searchDisplayStyle: 'list',
     showExtendedDatalabCode: true,
     showGettingStartedInSourcesOverview: true,
-    sourcesOverviewNavigatorReduced: false,
+    // On phones, the open navigator would cover the timeline.
+    sourcesOverviewNavigatorReduced: window.innerWidth < 768,
     pinnedFacetTypes: []
   }),
   getters: {

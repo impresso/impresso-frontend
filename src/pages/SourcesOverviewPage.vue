@@ -473,7 +473,9 @@ onMounted(() => {
           </template>
           <template #summaryActions>
             <div class="d-flex flex-column gap-2">
-              <div class="d-flex align-items-center justify-content-end gap-2">
+              <div
+                class="d-flex flex-wrap flex-md-nowrap align-items-center justify-content-md-end gap-2"
+              >
                 <SourceOverviewLegend
                   :normalize-locally="normalize"
                   :with-power-scale="withPowerScale"
@@ -568,7 +570,7 @@ onMounted(() => {
                   </section>
                 </b-dropdown>
               </div>
-              <div class="d-flex justify-content-end">
+              <div class="d-flex justify-content-md-end">
                 <SourceOverviewOrder v-model="sourcesOrder" />
               </div>
             </div>

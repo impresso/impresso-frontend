@@ -581,3 +581,20 @@ export const KeywordSearchResult: Story = {
     await expect(canvas.queryByText('Similarity')).not.toBeInTheDocument()
   }
 }
+
+export const NarrowScreen: Story = {
+  ...KeywordSearchResult,
+  globals: { viewport: { value: 'mobile1' } }
+}
+
+/** The card of a search result leaves less than 250 px for its content on small phones. */
+export const NarrowCard: Story = {
+  args: { ...KeywordSearchResult.args, showIIIFThumbnail: true },
+  globals: { viewport: { value: 'mobile1' } },
+  decorators: [() => ({ template: '<div style="width: 220px"><story /></div>' })],
+  play: async ({ canvasElement }) => {
+    const thumbnail = canvasElement.querySelector<HTMLElement>('.ContentItem > .thumbnail')!
+    await expect(thumbnail).toBeInTheDocument()
+    await expect(thumbnail.offsetWidth).toBeLessThanOrEqual(220)
+  }
+}

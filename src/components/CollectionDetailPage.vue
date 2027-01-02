@@ -1,7 +1,12 @@
 <template>
-  <i-layout-section main>
+  <i-layout-section main stacked-scroll>
     <template v-slot:header>
-      <b-navbar v-if="$route.params.collection_id" type="light" variant="light">
+      <b-navbar
+        v-if="$route.params.collection_id"
+        type="light"
+        variant="light"
+        class="flex-wrap flex-md-nowrap"
+      >
         <section>
           <span class="label small-caps">
             <router-link
@@ -37,7 +42,7 @@
           </p>
         </section>
 
-        <section class="ml-auto py-3 text-right">
+        <section class="collection-actions ml-md-auto py-3 text-md-right">
           <CopyToDatalabButton
             v-if="collection.id"
             class="m-1 d-inline-block text-left"
@@ -168,7 +173,7 @@
       </b-tabs>
 
       <b-navbar
-        class="px-0 py-2 border-bottom"
+        class="collection-links flex-wrap flex-md-nowrap px-0 py-2 border-bottom"
         v-if="
           tab.name !== TAB_RECOMMENDATIONS &&
           (tab.name !== TAB_OVERVIEW || $route.params.collection_id)
@@ -238,7 +243,6 @@
             </div>
           </b-col>
         </b-row>
-
       </b-container>
 
       <div v-else class="p-4">
@@ -787,6 +791,28 @@ export default defineComponent({
 <style lang="scss">
 .modal-edit {
   min-width: 400px;
+}
+// The form to edit the collection spans the screen instead of starting at its button.
+@media (max-width: 767.98px) {
+  .collection-actions {
+    position: relative;
+    width: 100%;
+
+    > .dropdown {
+      position: static;
+    }
+
+    > .dropdown > .dropdown-menu {
+      right: 0;
+      left: 0;
+    }
+  }
+  .collection-links {
+    row-gap: 0.5rem;
+  }
+  .modal-edit {
+    min-width: 0;
+  }
 }
 .collection-recommendation {
   overflow: hidden;

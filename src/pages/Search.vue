@@ -74,7 +74,7 @@
       </template>
     </SearchSidebar>
 
-    <i-layout-section main>
+    <i-layout-section main stacked-scroll>
       <template v-slot:header>
         <PageNavbarHeading :label="$t('pageLabel')" :title="$t('pageTitle')">
           <template #actions>
@@ -219,7 +219,7 @@
           <LoadingBlock v-if="isLoading && !searchResults.length" />
           <div class="row">
             <div class="col-12" v-for="searchResult in searchResults" :key="searchResult.id">
-              <div class="p-3 border rounded my-2 shadow-sm mr-5">
+              <div class="p-3 border rounded my-2 shadow-sm mr-lg-5">
                 <AudioContentItem
                   v-if="searchResult.meta?.sourceMedium === 'audio'"
                   :contentItem="searchResult"
@@ -337,6 +337,7 @@ import { buildExportDescription } from '@/logic/exportDescription'
 import { appendFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
 import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
+import { scrollToListStart } from '@/logic/scroll'
 import {
   contentItems as contentItemsService,
   searchFacets as searchFacetsService
@@ -715,7 +716,10 @@ async function fetchSearchResults({
 
     nextTick(() => {
       if (!isStale()) {
-        searchResultsFirstElementRef.value?.scrollIntoView({ behavior: 'smooth' })
+        // Keeps the title in view when the results already start on the screen.
+        if (searchResultsFirstElementRef.value) {
+          scrollToListStart(searchResultsFirstElementRef.value)
+        }
       }
     })
 

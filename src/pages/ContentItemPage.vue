@@ -1,6 +1,10 @@
 <template>
   <i-layout class="ContentItemPage">
-    <i-layout-section width="380px">
+    <i-layout-section
+      width="380px"
+      :stacked-label="$t('itemsInIssue')"
+      @update:stackedOpen="handleSidebarToggle"
+    >
       <template #header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item">
@@ -97,7 +101,7 @@
       </ListOfFindResponseItems>
     </i-layout-section>
 
-    <i-layout-section main>
+    <i-layout-section main stacked-scroll>
       <template v-slot:header>
         <b-navbar class="py-3 d-block container ml-0">
           <section class="py-1">
@@ -174,7 +178,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
 import { useRoute } from 'vue-router'
 import { getUntitledMessageKey } from '@/logic/contentItemTitle'
@@ -261,6 +265,13 @@ const scrollSidebarSelectedItemIntoView = () => {
   el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
+/** Narrow screens load the list while it is hidden, so scroll again once it is open. */
+const handleSidebarToggle = async (isOpen: boolean) => {
+  if (!isOpen) return
+  await nextTick()
+  scrollSidebarSelectedItemIntoView()
+}
+
 const issueLink = computed(() => {
   const item = contentItem.value
   if (!item?.issueId) return null
@@ -304,6 +315,7 @@ watch(
 {
   "en": {
     "contentItem": "Content Item",
+    "itemsInIssue": "Items in this issue",
     "inPrintSameDay": "Articles, same issue",
     "noEmbeddings": "No semantic embeddings available for this content item.",
     "images": "Images, same issue",

@@ -1,8 +1,12 @@
 <template>
   <i-layout class="FaqPage">
-    <i-layout-section>
+    <i-layout-section
+      v-model:stacked-open="tocOpen"
+      :stacked-label="$t(results ? 'searchResults' : 'tableOfContents')"
+      @keydown.esc="closeTocOnEscape"
+    >
       <template v-slot:header>
-        <b-tabs pills class="mx-2 pt-2">
+        <b-tabs pills class="toc-tabs mx-2 pt-2">
           <template v-slot:tabs-end>
             <b-nav-item :to="{ name: 'faq' }" class="active" active-class="none">
               <span v-html="$t('tableOfContents')"></span>
@@ -193,9 +197,21 @@ function clearOnEscape(event: KeyboardEvent) {
   if (event.key === 'Escape') query.value = ''
 }
 
+/** Narrow screens: close the table of contents, and keep the focus on a visible element. */
+function closeTocOnEscape(event: KeyboardEvent) {
+  if (!tocOpen.value) return
+  tocOpen.value = false
+  if (navigation.value?.$el.contains(event.target)) {
+    const sidebar = event.currentTarget as HTMLElement
+    sidebar.querySelector<HTMLElement>('.stacked-toggle')?.focus()
+  }
+}
+
 const items = ref<HTMLElement>()
 const navigation = ref<InstanceType<typeof FaqNavigation>>()
 const activeId = ref('')
+// Only narrow screens hide the table of contents.
+const tocOpen = ref(false)
 const activeSectionId = computed(
   () =>
     sections.value.find(s => s.groups.some(g => g.entries.some(e => e.id === activeId.value)))?.id
@@ -219,8 +235,13 @@ function revealActiveLink() {
   }
 }
 
-// Leaving the search shows the current question in the table of contents again.
-watch([activeId, () => !results.value], revealActiveLink, { flush: 'post' })
+// Opening the table of contents or leaving the search shows the current question there.
+watch([activeId, tocOpen, () => !results.value], revealActiveLink, { flush: 'post' })
+
+// The results replace the table of contents, which narrow screens keep closed.
+watch(query, () => {
+  tocOpen.value = !!results.value
+})
 
 function trackReadingPosition() {
   const pane = items.value?.parentElement
@@ -286,6 +307,7 @@ function scrollToAnswer() {
 
 // Clicking the current fragment again does not trigger the route watcher.
 function repeatJump(event: MouseEvent, id: string) {
+  tocOpen.value = false
   if (route.hash === '#' + id) {
     event.preventDefault()
     scrollToAnswer()
@@ -317,6 +339,13 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
 .FaqPage .faq-question,
 #faq-items .faq-answers p[id] {
   scroll-margin-top: 50px;
+}
+
+// The button that opens the table of contents carries the same label.
+@media (max-width: 767.98px) {
+  .FaqPage .toc-tabs {
+    display: none;
+  }
 }
 
 #faq-items {
@@ -417,6 +446,7 @@ watch(() => route.hash, scrollToAnswer, { flush: 'post' })
   "en": {
     "help": "Documentation",
     "tableOfContents": "Table of Contents",
+    "searchResults": "Questions found",
     "search": "Search documentation",
     "results": "No questions found | {count} of {total} questions | {count} of {total} questions",
     "related": "Related",

@@ -102,6 +102,24 @@ export const VersionSection: Story = {
   }
 }
 
+export const NarrowTableOfContents: Story = {
+  name: 'Narrow Screen: Table of Contents',
+  globals: { viewport: { value: 'mobile1' } },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const toggle = await canvas.findByRole('button', { name: 'Table of Contents' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle)
+    await userEvent.click(await canvas.findByRole('link', { name: 'Text reuse question 9' }))
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'))
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[aria-current="location"]')).toHaveAttribute(
+        'href',
+        '#text-reuse-8'
+      )
+    )
+  }
+}
+
 const chart =
   'data:image/svg+xml,' +
   encodeURIComponent(
@@ -218,6 +236,52 @@ export const SearchCleared: Story = {
     const { canvas, userEvent } = context
     await userEvent.keyboard('{Escape}')
     await expect(await inSidebar(canvas, 'Detecting text reuse')).toBeVisible()
+  }
+}
+
+export const NarrowEscape: Story = {
+  name: 'Narrow Screen: Escape closes the table of contents',
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: withNavigation,
+  play: async ({ canvas, userEvent }) => {
+    const toggle = await canvas.findByRole('button', { name: 'Table of Contents' })
+    await userEvent.click(toggle)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'))
+    // The focused link disappears, so the focus returns to the button.
+    await userEvent.click(toggle)
+    const link = await inSidebar(canvas, 'Detecting text reuse')
+    link.focus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(link).not.toBeVisible())
+    await expect(toggle).toHaveFocus()
+  }
+}
+
+export const NarrowSearch: Story = {
+  name: 'Narrow Screen: Search',
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: withNavigation,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const toggle = await canvas.findByRole('button', { name: 'Table of Contents' })
+    const field = canvas.getByRole('textbox', { name: 'Search documentation' })
+    // Typing opens the results, and choosing one shows the answer.
+    await userEvent.type(field, 'why are two passages grouped together')
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'))
+    await expect(toggle).toHaveTextContent('Questions found')
+    const results = within(canvas.getByRole('navigation', { name: 'Questions' }))
+    const first = results.getAllByRole('link')[0]
+    await expect(first).toHaveTextContent('Detecting text reuse')
+    await userEvent.click(first)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'))
+    const heading = canvasElement.querySelector(first.getAttribute('href')!)
+    await waitFor(() => expect(heading).toBeVisible())
+    // Leaving the search closes the sidebar.
+    await userEvent.type(field, ' x')
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'))
+    await expect(toggle).toHaveTextContent('Table of Contents')
   }
 }
 

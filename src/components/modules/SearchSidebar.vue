@@ -1,5 +1,5 @@
 <template>
-  <i-layout-section :width="width">
+  <i-layout-section :width="width" :stacked-label="$t('filters')">
     <!--  header -->
     <template v-slot:header>
       <div class="border-bottom bg-light">
@@ -157,6 +157,7 @@ const endYear = computed(() => {
 <i18n lang="json">
 {
   "en": {
+    "filters": "Filters",
     "addToSearch": "Add to your search",
     "currentSearch": "Your current search"
   }

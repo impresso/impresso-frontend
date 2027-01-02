@@ -1,6 +1,10 @@
 <template>
   <i-layout class="AudioContentItemPage">
-    <i-layout-section width="380px">
+    <i-layout-section
+      width="380px"
+      :stacked-label="$t('onAirSameDay')"
+      @update:stackedOpen="handleSidebarToggle"
+    >
       <template #header>
         <ul class="nav nav-pills mx-2 mt-2">
           <li class="nav-item active">
@@ -62,7 +66,7 @@
       </ListOfFindResponseItems>
     </i-layout-section>
 
-    <i-layout-section main>
+    <i-layout-section main stacked-scroll>
       <template v-slot:header>
         <b-navbar class="py-3 d-block container ml-0">
           <section class="py-1">
@@ -129,7 +133,7 @@
 import AudioContentItem from '@/components/audio/AudioContentItem.vue'
 import AddContentItemToSearchButton from '@/components/contentItem/AddContentItemToSearchButton.vue'
 import { useAudioStore } from '@/stores/audio'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
 import { useRoute } from 'vue-router'
 import { getUntitledMessageKey } from '@/logic/contentItemTitle'
@@ -217,6 +221,13 @@ const scrollSidebarSelectedItemIntoView = () => {
   el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
+/** Narrow screens load the list while it is hidden, so scroll again once it is open. */
+const handleSidebarToggle = async (isOpen: boolean) => {
+  if (!isOpen) return
+  await nextTick()
+  scrollSidebarSelectedItemIntoView()
+}
+
 watch(
   () => route.params.content_item_id as string,
   async newId => {
@@ -248,6 +259,7 @@ onBeforeUnmount(() => {
 <i18n lang="json">
 {
   "en": {
+    "onAirSameDay": "On air, same day",
     "routes": {
       "audioContentItemTranscript": "Transcript",
       "audioContentItemCiteAs": "Cite As",
