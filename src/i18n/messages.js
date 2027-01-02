@@ -44,6 +44,14 @@ export default {
       not_image:
         'A page region detected as an image during layout recognition, but classified as non-image content, such as enlarged lettering.'
     },
+    articleSegmentation: {
+      label: 'Article segmentation',
+      available: 'Available',
+      notAvailable: 'Not available',
+      unknown: 'Unknown',
+      description:
+        'Article segmentation identifies individual articles, advertisements and other content items within a newspaper page. Without segmentation, search results generally correspond to entire pages.'
+    },
     buckets: {
       month: {
         1: 'January',

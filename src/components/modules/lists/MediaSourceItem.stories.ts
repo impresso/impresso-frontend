@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { vueRouter } from 'storybook-vue3-router'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import type { MediaSourceItemProps } from './MediaSourceItem.vue'
 import MediaSourceItem from './MediaSourceItem.vue'
-import { MockMediaSources } from '../../../../.storybook/mockData/mediaSources'
+import { GDL, MockMediaSources } from '../../../../.storybook/mockData/mediaSources'
 import { Routes } from '@/router/routes'
 
 const baseArgs = {
@@ -71,5 +71,50 @@ export const WithProvider: Story = {
   args: {
     ...baseArgs,
     showProvider: true
+  }
+}
+
+export const ArticleSegmentationAvailable: Story = {
+  args: { ...baseArgs, mediaSourceItem: GDL, showArticleSegmentation: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Article segmentation: Available')).toBeVisible()
+  }
+}
+
+export const ArticleSegmentationNotAvailable: Story = {
+  args: {
+    ...baseArgs,
+    mediaSourceItem: { ...GDL, properties: [{ id: 'olr', label: 'olr', value: 'n' }] },
+    showArticleSegmentation: true
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Article segmentation: Not available')).toBeVisible()
+  }
+}
+
+/** The metadata do not say whether the newspaper is segmented. */
+export const ArticleSegmentationUnknown: Story = {
+  args: { ...baseArgs, showArticleSegmentation: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Article segmentation: Unknown')).toBeVisible()
+  }
+}
+
+/** Article segmentation does not apply to radio. */
+export const Radio: Story = {
+  args: {
+    ...baseArgs,
+    mediaSourceItem: {
+      ...GDL,
+      name: 'Radio-Genève',
+      type: 'radio_broadcast',
+      medium: 'audio',
+      properties: [{ id: 'olr', label: 'olr', value: 'n' }]
+    },
+    showArticleSegmentation: true
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('radio broadcast')).toBeVisible()
+    await expect(canvas.queryByText(/Article segmentation/)).toBeNull()
   }
 }

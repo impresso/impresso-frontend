@@ -7,6 +7,7 @@
       :searchButtonLabel="$t('actions.search')"
       :listIsEmptyMessage="$t('no_media_sources')"
       :orderByOptions="toOrderByOptions($t, OrderByOptions)"
+      :query="ListQuery"
     >
       <template #count="{ total }">
         <span v-html="$t('numbers.mediaSources', { n: $n(total) }, total)"></span>
@@ -16,6 +17,7 @@
           v-for="item in items"
           show-type
           show-medium
+          show-article-segmentation
           :mediaSourceItem="item"
           :key="item.id"
           class="m-3 p-2 rounded-md border shadow-sm mb-4"
@@ -122,6 +124,9 @@ const mediaSource = ref<MediaSource>()
 const loading = ref(true)
 const error = ref(false)
 const OrderByOptions = ['name', '-name', '-firstIssue', 'firstIssue', '-lastIssue', 'lastIssue']
+
+/** The article segmentation is one of the properties, which the API leaves out by default. */
+const ListQuery = { include_properties: true }
 
 const props = withDefaults(defineProps<{ filtersWithItems: Filter[]; filters: Filter[] }>(), {
   filtersWithItems: () => [],
