@@ -126,8 +126,16 @@
                 :totalRows="paginationTotalRows"
               >
                 <template v-if="similarToImage || description" #beforeSummary>
-                  <span v-if="similarToImage">
-                    {{ $t('topResultsSimilarToImage', { imageId: similarToImage.id }) }}
+                  <span v-if="similarToImage" data-testid="similar-images-summary">
+                    {{
+                      isLoading
+                        ? $t('loading_similar_images')
+                        : $t(
+                            'results_similar_images',
+                            { n: $n(paginationTotalRows) },
+                            paginationTotalRows
+                          )
+                    }}
                   </span>
                   <span v-else data-testid="description-summary">
                     {{
@@ -140,6 +148,9 @@
                           )
                     }}
                   </span>
+                  <template v-if="!isLoading && paginationTotalRows > 0">
+                    {{ ' ' }}<SimilarityInfoButton />
+                  </template>
                 </template>
               </search-results-summary>
             </ellipsis>
@@ -249,6 +260,8 @@
     "description_hint": "Compares your description with the images themselves, not with their captions.",
     "description_hint_login": "Log in to find images by describing them.",
     "loading_description": "... looking for images that match “{description}”",
+    "loading_similar_images": "... looking for images similar to the selected image",
+    "results_similar_images": "No images similar to the selected image found | The image most similar to the selected image | The {n} images most similar to the selected image",
     "results_description": "No images found for “{description}” | The image that best matches “{description}” | The {n} images that best match “{description}”",
     "description_failed": "The description could not be processed. Please try again later.",
     "description_login": "Log in to see the images that match this description."
@@ -267,6 +280,7 @@ import SearchResultsImageItem from '@/components/modules/SearchResultsImageItem.
 import Pagination from '@/components/modules/Pagination.vue'
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import SearchResultsSummary from '@/components/modules/SearchResultsSummary.vue'
+import SimilarityInfoButton from '@/components/modules/SimilarityInfoButton.vue'
 import Ellipsis from '@/components/modules/Ellipsis.vue'
 import Autocomplete from '@/components/Autocomplete.vue'
 import type { SearchMode } from '@/components/SearchModeSwitch.vue'
@@ -717,8 +731,7 @@ button.ImageItemSimilar__remove {
 {
   "en": {
     "search": "search",
-    "searchImages": "Search Images",
-    "topResultsSimilarToImage": "Top results similar to selected image"
+    "searchImages": "Search Images"
   }
 }
 </i18n>
