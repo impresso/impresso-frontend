@@ -9,7 +9,7 @@ import SourcesOverviewPage from './SourcesOverviewPage.vue'
 const { findStats } = vi.hoisted(() => ({ findStats: vi.fn() }))
 vi.mock('@/services', () => ({
   searchFacets: { find: vi.fn().mockResolvedValue({ data: [] }) },
-  stats: { find: findStats },
+  stats: { get: vi.fn(), find: findStats },
   filtersItems: { find: vi.fn().mockResolvedValue({ filtersWithItems: [] }) }
 }))
 vi.mock('@/components/modules/SearchSidebar.vue', () => ({ default: { template: '<div />' } }))

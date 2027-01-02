@@ -58,6 +58,9 @@
                   />
                 </template>
               </Autocomplete>
+              <BFormCheckbox v-model="isFront" class="mt-2" switch data-testid="is-frontpage-toggle">
+                {{ $t('label.isFront') }}
+              </BFormCheckbox>
             </div>
           </div>
         </div>
@@ -140,6 +143,7 @@ import InfoIgnoredFilters from '@/components/base/InfoIgnoredFilters.vue'
 import { ComparableTypes, comparableToQuery, type Comparable } from '@/logic/queryComparison'
 import { appendFilters, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import type { FacetType, Filter } from '@/models'
+import FilterFactory from '@/models/FilterFactory'
 
 const props = withDefaults(
   defineProps<{
@@ -169,7 +173,10 @@ const route = useRoute()
 const refineFiltersButtonRef = ref<{
   openExplorer(options?: { initialQ?: string; initialType?: FacetType }): void
 } | null>(null)
-const supportedFilterTypes: string[] = [...SupportedFiltersByContext.search]
+// SearchPills shows the front page filter in a pill of its own.
+const supportedFilterTypes: string[] = SupportedFiltersByContext.search.filter(
+  type => type !== 'isFront'
+)
 const alignment = computed(() => (props.left ? 'start' : 'end'))
 const containsComparison = computed(() => props.comparisonOptions.includes(props.comparable.type))
 const hasTotal = computed(() => props.total != null && !Number.isNaN(props.total))
@@ -207,6 +214,16 @@ const handleFiltersChanged = (filters: Filter[]) => {
     id: undefined
   })
 }
+
+const isFront = computed({
+  get: () => queryFilters.value.some(({ type }) => type === 'isFront'),
+  set: (value: boolean) =>
+    handleFiltersChanged(
+      queryFilters.value
+        .filter(({ type }) => type !== 'isFront')
+        .concat(value ? [FilterFactory.create({ type: 'isFront' })] : [])
+    )
+})
 
 const onSuggestion = (filter: Filter | Filter[]) => {
   handleFiltersChanged(appendFilters(queryFilters.value, filter))

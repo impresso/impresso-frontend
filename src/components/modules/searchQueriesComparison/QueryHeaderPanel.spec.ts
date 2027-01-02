@@ -1,5 +1,5 @@
 import InfoButton from '@/components/base/InfoButton.vue'
-import { shallowMount, RouterLinkStub } from '@vue/test-utils'
+import { shallowMount, RouterLinkStub, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import QueryHeaderPanel from '@/components/modules/searchQueriesComparison/QueryHeaderPanel.vue'
 import SearchPills from '@/components/SearchPills.vue'
@@ -7,6 +7,7 @@ import Autocomplete from '@/components/Autocomplete.vue'
 import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import type { Filter } from '@/models'
 import { serializeFilters } from '@/logic/filters'
+import type { Comparable } from '@/logic/queryComparison'
 
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal<typeof import('vue-router')>()),
@@ -54,6 +55,7 @@ vi.mock('@/components/RefineFiltersButton.vue', async () => {
 })
 
 const global = {
+  components: { BFormCheckbox: { props: ['modelValue'], template: '<input />' } },
   stubs: { RouterLink: RouterLinkStub, Autocomplete: false, RefineFiltersButton: false },
   mocks: { $t: (key: string) => key, $n: (value: number) => String(value) }
 }
@@ -114,6 +116,26 @@ describe('QueryHeaderPanel', () => {
     const options = { initialQ: 'geneva', initialType: 'location' }
     wrapper.getComponent(Autocomplete).vm.$emit('openExplorer', options)
     expect(openExplorer).toHaveBeenCalledWith(options)
+  })
+
+  it('adds and removes the front page filter with the switch', async () => {
+    const filters: Filter[] = [{ type: 'string', q: 'riese' }]
+    const wrapper = shallowMount(QueryHeaderPanel, {
+      props: { comparable: { type: 'query', query: { filters } } },
+      global
+    })
+    const toggle = wrapper.getComponent('[data-testid="is-frontpage-toggle"]') as VueWrapper
+    const lastFilters = () =>
+      (wrapper.emitted('comparable-changed')?.at(-1)?.[0] as Comparable).query?.filters
+
+    toggle.vm.$emit('update:modelValue', true)
+    expect(lastFilters()).toEqual([filters[0], expect.objectContaining({ type: 'isFront' })])
+
+    await wrapper.setProps({ comparable: { type: 'query', query: { filters: lastFilters() } } })
+    // its own pill already shows it
+    expect(wrapper.getComponent(SearchPills).props('includedFilterTypes')).not.toContain('isFront')
+    toggle.vm.$emit('update:modelValue', false)
+    expect(lastFilters()).toEqual(filters)
   })
 
   it('matches the help to the heading as the intersection count changes', async () => {

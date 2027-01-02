@@ -22,6 +22,7 @@
         class="border-left border-right"
         v-model="sliderValue"
         :buckets="buckets"
+        :range="[start, end]"
         :only-range-labels="true"
         :scale-type="'symlog'"
         :sliderValue="value"
