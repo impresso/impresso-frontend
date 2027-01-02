@@ -75,12 +75,31 @@ const withRoute = (initialRoute: string) => () => ({
   template: '<story />'
 })
 
+const sidebarHandlers = [
+  collectionFacetHandler,
+  http.get('/api/stats/:facet', () => HttpResponse.json({ statistics: { min: 0, max: 1 } })),
+  http.get('/api/search-facets/search/:facet', ({ params }) =>
+    HttpResponse.json({ type: params.facet, numBuckets: 0, buckets: [] })
+  ),
+  http.get(import.meta.env.VITE_FAQ_JSON_URL, () => {
+    const faq = [
+      {
+        id: 'how-search-ngrams-work-with-search-filters',
+        title: 'Which filters can I use in the Ngram Viewer?',
+        summary: 'Use filters to select the material in which the Ngram Viewer counts words.',
+        description: ['Full answer']
+      }
+    ]
+    return HttpResponse.json({ en: { groups: [{ title: 'Search Features', faq }] } })
+  })
+]
+
 const meta: Meta<typeof SearchNgrams> = {
   component: SearchNgrams,
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    msw: { handlers: [facetsHandler, collectionFacetHandler, trendsHandler] }
+    msw: { handlers: [facetsHandler, ...sidebarHandlers, trendsHandler] }
   }
 }
 
@@ -110,6 +129,18 @@ export const NoUnigram: Story = {
   }
 }
 
+/** The inherited keyword triggers one explanation and leaves the word input empty. */
+export const KeywordFromSearchText: Story = {
+  decorators: [withRoute('/search/ngrams')],
+  args: { filters: [{ type: 'string', q: ['Titanic'] }] },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Ngrams ignores keyword and phrase filters/)).toBeVisible()
+    await expect(canvas.queryByText(/search filters? can't be applied/i)).toBeNull()
+    await expect(canvas.getByText('Enter words to compare')).toBeVisible()
+    await expect(canvas.getByPlaceholderText('Enter a word…')).toHaveValue('')
+  }
+}
+
 /** The unigram can be opened in the search page. */
 export const OneUnigram: Story = {
   decorators: [withRoute('/search/ngrams?unigrams=europa')],
@@ -127,7 +158,7 @@ export const OneUnigram: Story = {
 
 /** The word does not occur in any content item. */
 export const NoContentItems: Story = {
-  parameters: { msw: { handlers: [emptyFacetsHandler, noMentionsHandler] } },
+  parameters: { msw: { handlers: [emptyFacetsHandler, ...sidebarHandlers, noMentionsHandler] } },
   decorators: [withRoute('/search/ngrams?unigrams=xqzzyv')],
   play: async ({ canvas }) => {
     await expect(await canvas.findByText(/no content items/, {}, { timeout: 5000 })).toBeVisible()

@@ -1,13 +1,15 @@
 <template>
   <div v-if="ignoredFilterTypes.length" class="InfoIgnoredFilters mb-2">
     <em class="small">
-      {{
-        $t(
-          'numbers.ignoredFilters',
-          { n: $n(ignoredFilterTypes.length) },
-          ignoredFilterTypes.length
-        )
-      }}
+      <slot>
+        {{
+          $t(
+            'numbers.ignoredFilters',
+            { n: $n(ignoredFilterTypes.length) },
+            ignoredFilterTypes.length
+          )
+        }}
+      </slot>
     </em>
     <InfoButton :name="infoButtonName" class="ml-1">
       <template #details>
