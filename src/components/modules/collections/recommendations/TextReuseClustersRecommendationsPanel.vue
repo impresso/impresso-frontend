@@ -5,14 +5,16 @@
       <div>
         <h3 class="m-0 tb-title small-caps font-weight-bold pb-2">{{ $t('label.clusters') }}</h3>
         <div v-for="cluster in recommendedClusters" :key="cluster.id">
-          <item-label type="textReuseCluster" :item="cluster.item" />
           <item-selector
+            hide-icon
             :id="cluster.id"
             :item="cluster.item"
             :default-click-action-disabled="true"
             type="textReuseCluster"
             @click="handleItemClicked"
-          />
+          >
+            <item-label type="textReuseCluster" :item="cluster.item" />
+          </item-selector>
         </div>
       </div>
     </b-col>
@@ -55,7 +57,7 @@ export default {
         score,
         id,
         item: {
-          name: `${idToName(id)} (${this.$n(score, { maximumFractionDigits: '2' })})`
+          label: `${idToName(id)} (${this.$n(score, { maximumFractionDigits: '2' })})`
         }
       }))
     }

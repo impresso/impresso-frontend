@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
-import { expect, waitFor } from 'storybook/test'
+import { expect, screen, waitFor } from 'storybook/test'
 import { getCurrentInstance } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
@@ -30,7 +30,10 @@ const meta: Meta<typeof SourcesOverviewPage> = {
         getCurrentInstance()!.appContext.app.use(router)
         router.push('/home')
         // The user has already closed the guide, which would cover the page.
-        useSettingsStore().showGettingStartedInSourcesOverview = false
+        const settingsStore = useSettingsStore()
+        settingsStore.showGettingStartedInSourcesOverview = false
+        // Another story may have reduced the Navigator, which is remembered.
+        settingsStore.sourcesOverviewNavigatorReduced = false
       },
       template: '<div class="d-flex" style="height: 100vh"><story /></div>'
     })
@@ -92,6 +95,17 @@ export const SettingsClosed: Story = {
       const topmost = document.elementFromPoint(left + width / 2, top + height / 2)
       expect(order.contains(topmost)).toBe(true)
     })
+  }
+}
+
+/** The guide opens from the header, also when the Navigator is reduced. */
+export const GuideOpen: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Reduce navigator' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Getting Started Guide' }))
+    const heading = await screen.findByRole('heading', { name: /^Corpus overview: explore/ })
+    // The guide fades in, which can take more than the default timeout of 1 second.
+    await waitFor(() => expect(heading).toBeVisible(), { timeout: 5000 })
   }
 }
 

@@ -7,20 +7,16 @@
       }}</RouterLink>
     </h3>
 
-    <RouterLink
-      v-if="newspaperRoute"
-      class="font-weight-bold text-decoration-underline small"
-      :to="newspaperRoute"
-    >
-      {{ newspaperName }}
-    </RouterLink>
-
     <ItemSelector
       v-if="newspaperId"
+      hide-icon
+      class="font-weight-bold text-decoration-underline small"
       :id="newspaperId"
+      :label="newspaperName"
       :item="{
         ...item.newspaper,
-        id: newspaperId
+        id: newspaperId,
+        name: newspaperName
       }"
       type="newspaper"
     />
@@ -64,20 +60,12 @@ const contentItemRoute = computed(() => ({
     [CommonQueryParameters.PageNumber]: props.item.pageNumbers[0]
   }
 }))
-
-const newspaperRoute = computed(() =>
-  newspaperId.value
-    ? {
-        name: Routes.mediaSource.children.metadata.name,
-        params: { media_source_id: newspaperId.value }
-      }
-    : null
-)
 </script>
 <style>
 .bg-dark .TextReusePassageItemLabel h3,
 .bg-dark .TextReusePassageItemLabel span,
-.bg-dark .TextReusePassageItemLabel a {
+.bg-dark .TextReusePassageItemLabel a,
+.bg-dark .TextReusePassageItemLabel .ItemSelector {
   color: var(--clr-white);
 }
 </style>

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { action } from 'storybook/actions'
+import { expect } from 'storybook/test'
 import FilterMonitor from './FilterMonitor.vue'
 import type {
   FilterMonitorFilter,
@@ -147,6 +148,18 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const EntityDefault: Story = {}
+
+/** The name of a new item opens its details, like the names of the other items. */
+export const WithItemsToAdd: Story = {
+  args: {
+    ...meta.args,
+    itemsToAdd: [{ id: 'person-3', name: 'Grace Hopper', count: 7 }]
+  } as FilterMonitorProps,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Grace Hopper' })).toBeVisible()
+    await expect(canvas.getByText('Grace Hopper')).toBeVisible()
+  }
+}
 
 export const EntityCheckboxMode: Story = {
   args: {

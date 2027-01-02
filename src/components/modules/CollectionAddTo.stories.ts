@@ -1,11 +1,13 @@
 import { BaseFindResponse } from '@/models/generated/app/responses'
 import { Collection } from '@/models/generated/canonical'
-import { fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
 import { vueRouter } from 'storybook-vue3-router'
 import CollectionAddTo from './CollectionAddTo.vue'
 import { ItemWithCollections } from './CollectionAddToList.vue'
+import pinia from '@/plugins/pinia'
+import { useUserStore } from '@/stores/user'
 
 // Handlers for empty collections state
 const emptyCollectionsHandler = http.get('/api/collections', () => {
@@ -224,5 +226,79 @@ export const CreateNewCollection: Story = {
           'Type a new collection name (3+ characters) and click "Create new" to test collection creation'
       }
     }
+  }
+}
+
+const namePlaceholder = '... type or pick a collection name'
+const foundCollections = ['Historical Articles', 'Swiss Politics'].map((title, i) => ({
+  id: `coll${i + 2}`,
+  title,
+  description: '',
+  accessLevel: 'private' as const,
+  createdAt: '2024-01-10T00:00:00Z',
+  updatedAt: '2024-01-20T00:00:00Z',
+  totalItems: 42,
+  creatorId: 'researcher'
+})) satisfies Collection[]
+
+const signIn = () => {
+  const userStore = useUserStore(pinia)
+  const before = userStore.userData
+  userStore.userData = { username: 'johndoe' } as unknown as typeof before
+  return () => {
+    userStore.userData = before
+  }
+}
+
+/** Like the API, rejects an empty term and finds collections by title. */
+const findByTermHandler = http.get('/api/collections', ({ request }) => {
+  const term = new URL(request.url).searchParams.get('term')?.toLowerCase()
+  if (term === '') return HttpResponse.json({ message: 'Error' }, { status: 400 })
+  const data = foundCollections.filter(c => c.title.toLowerCase().includes(term ?? ''))
+  return HttpResponse.json({
+    data,
+    pagination: { total: data.length, limit: 10, offset: 0 }
+  } satisfies BaseFindResponse)
+})
+
+/** Clearing the name lists all collections again, without an error. */
+export const ClearedName: Story = {
+  args: { items: mockNoCollectionsItems, text: 'Add to Collection' },
+  parameters: { msw: { handlers: [findByTermHandler] } },
+  beforeEach: signIn,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Add to Collection' }))
+    await canvas.findByText('Swiss Politics')
+    const input = canvas.getByPlaceholderText(namePlaceholder)
+    await userEvent.type(input, 'hist')
+    await waitFor(() => expect(canvas.queryByText('Swiss Politics')).toBeNull())
+    await userEvent.clear(input)
+    await canvas.findByText('Swiss Politics')
+    await expect(canvas.queryByRole('alert')).toBeNull()
+  }
+}
+
+/** The error of a failed request disappears with the next one that works. */
+export const RecoversFromError: Story = {
+  args: { items: mockNoCollectionsItems, text: 'Add to Collection' },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(
+          '/api/collections',
+          () => HttpResponse.json({ message: 'Unavailable' }, { status: 503 }),
+          { once: true }
+        ),
+        findByTermHandler
+      ]
+    }
+  },
+  beforeEach: signIn,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Add to Collection' }))
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Unavailable')
+    await userEvent.type(canvas.getByPlaceholderText(namePlaceholder), 'Swiss')
+    await canvas.findByText('Swiss Politics')
+    await expect(canvas.queryByRole('alert')).toBeNull()
   }
 }

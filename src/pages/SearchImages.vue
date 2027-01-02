@@ -21,7 +21,10 @@
               :enable-mode-switch="true"
               :available-search-modes="['keyword', 'semantic']"
               :allowed-suggestion-types="ImageSuggestionTypes"
+              :keyword-types="['title']"
               :keyword-placeholder="$t('search_captions')"
+              :keyword-label="$t('search_captions_label')"
+              without-explorer
               @submit="onSuggestion"
               @submit-semantic="onSemanticSearch"
               @input-focus="focusHandler"
@@ -241,6 +244,7 @@
     "similarity_model_siglip2-768": "Image content (SigLIP 2)",
     "no_similar_images": "No similar images found. The selected method may not be available for this image.",
     "search_captions": "Search in captions ...",
+    "search_captions_label": "Search in captions",
     "clear_description": "Remove the description",
     "description_hint": "Compares your description with the images themselves, not with their captions.",
     "description_hint_login": "Log in to find images by describing them.",
@@ -327,8 +331,8 @@ const emit = defineEmits<{
 }>()
 /**
  * `searchQueryGetter` / `searchQuerySetter` in `@/logic/queryParams` are
- * legacy Options-API helpers that expect `this.$route`, `this.$navigation`
- * and `this.$nextTick`. `queryParamsCtx` adapts the current instance so those
+ * legacy Options-API helpers that expect `this.$route` and
+ * `this.$navigation`. `queryParamsCtx` adapts the current instance so those
  * functions can still be called via `.call(queryParamsCtx, …)`.
  * When the legacy module is later migrated to a proper composable this
  * adapter can be removed.
@@ -337,8 +341,7 @@ const queryParamsCtx: Record<string, unknown> = {}
 Object.defineProperties(queryParamsCtx, {
   $route: { get: () => proxy.$route, enumerable: true },
   $router: { get: () => proxy.$router, enumerable: true },
-  $navigation: { get: () => new Navigation(proxy), enumerable: true },
-  $nextTick: { value: nextTick, enumerable: true }
+  $navigation: { get: () => new Navigation(proxy), enumerable: true }
 })
 
 const isLoading = ref(false)
@@ -545,13 +548,11 @@ function onRemoveSimilarTo() {
 }
 
 /**
- * Keyword searches are caption searches, which is the `title` filter here. A new
- * caption search replaces the previous one.
+ * Keyword searches are caption searches, which is the `title` filter here (see
+ * `keyword-types`). A new caption search replaces the previous one.
  */
 function onSuggestion(filter: Filter | Filter[]) {
-  const added = ([] as Filter[])
-    .concat(filter)
-    .map(f => (f.type === 'string' ? FilterFactory.create({ ...f, type: 'title' }) : f))
+  const added = [filter].flat()
   const hasNewTitle = added.some(({ type }) => type === 'title')
   const kept = hasNewTitle
     ? availableFiltersWithItems.value.filter(({ type }) => type !== 'title')

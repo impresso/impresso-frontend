@@ -478,6 +478,14 @@ onMounted(() => {
                   :normalize-locally="normalize"
                   :with-power-scale="withPowerScale"
                 />
+                <b-button
+                  size="sm"
+                  variant="outline-secondary"
+                  type="button"
+                  @click="toggleOpenHelperModal(true)"
+                >
+                  {{ $t('gettingStarted') }}
+                </b-button>
                 <b-dropdown size="sm" variant="outline-secondary" right containsForm>
                   <template #button-content> {{ $t('visualisationSettings') }}</template>
                   <section class="py-2">
@@ -560,7 +568,7 @@ onMounted(() => {
                   </section>
                 </b-dropdown>
               </div>
-              <div>
+              <div class="d-flex justify-content-end">
                 <SourceOverviewOrder v-model="sourcesOrder" />
               </div>
             </div>
@@ -629,15 +637,6 @@ onMounted(() => {
           v-model:reduced="isNavigatorReduced"
           :z-index="900"
         >
-          <footer class="m-2">
-            <button
-              class="btn btn-sm border border-dark btn-outline-secondary"
-              v-on:click="toggleOpenHelperModal(true)"
-              style="pointer-events: all"
-            >
-              {{ $t('gettingStarted') }}
-            </button>
-          </footer>
           <template #minimap>
             <SourceOverviewMiniTimeline
               :startDate="minStartDate"
@@ -683,7 +682,7 @@ onMounted(() => {
     "withPowerScaleInfoTitle": "Apply Power Scale",
     "withPowerScaleInfoDescription": "When enabled, bar heights use a power scale: peaks stand out, and low values look almost flat. Disable it to compare lower values.",
     "resetVisualisationSettings": "Reset visualisation settings",
-    "gettingStarted": "Open Getting Started Guide",
+    "gettingStarted": "Getting Started Guide",
     "label_loadCollection": "Enable Collections",
     "label_mediaType": "Media Type"
   }
