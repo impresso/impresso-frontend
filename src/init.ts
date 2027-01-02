@@ -2,7 +2,6 @@ import { decodeJwt } from './util/auth'
 import {
   app as appService,
   termsOfUse as termsOfUseService,
-  userChangePlanRequest as userChangePlanRequestService,
   version as versionService
 } from '@/services'
 import { PlanNone } from './constants'
@@ -11,11 +10,12 @@ import type {
   ImpressoFeatures,
   ImpressoGlobalMetadata
 } from './models/ImpressoMetadata'
-import type { TermsOfUse, UserChangePlanRequest } from './services/types'
+import type { TermsOfUse } from './services/types'
 import { reducedTimeoutPromise } from './services/utils'
 import { useNotificationsStore } from './stores/notifications'
 import { useUserStore } from './stores/user'
 import { loadAnnouncement } from './composables/useAnnouncement'
+import { useUserPlanRequest } from './composables/useUserPlanRequest'
 import { isMaintenanceEnabled } from './util/maintenance'
 
 export type Features = ImpressoFeatures
@@ -147,10 +147,8 @@ export const initSequence = async () => {
   ])
     .catch(err => {
       if (err.code === 401) {
-         
         console.debug('[init:initSequence] Not authenticated (status 401):', err.message)
         if (userStore.user) {
-           
           console.debug(
             '[init:initSequence] Authentication failed. However, previous user metadata are still present in localStorage. Forcing logout.'
           )
@@ -176,7 +174,7 @@ export const initSequence = async () => {
       }
       const payload = decodeJwt(res.accessToken)
       const { bitmap, groups } = payload
-       
+
       console.debug('[init:initSequence] Loading app & data version:', Object.keys(res))
       console.debug(
         '[init:initSequence] from JWT - uid:',
@@ -246,31 +244,10 @@ export const initUserPlan = async () => {
   console.debug(
     '[init:initUserPlan] User has no plan, check igf there is a pending plan change request.'
   )
-  const userChangePlanRequest: UserChangePlanRequest | null = await userChangePlanRequestService
-    .find()
-    .then((data: UserChangePlanRequest) => {
-      console.info('[init:initUserPlan] @useEffect - userChangePlanRequestService', data)
-      return data
-    })
-    .catch(err => {
-      if (err.code === 404) {
-        // If no change plan request exists, we can ignore this error
-        console.warn(
-          '[init:initUserPlan] No change plan request found, ignoring error:',
-          err.message
-        )
-      } else {
-        console.error('[init:initUserPlan] Error fetching change plan request:', err)
-      }
-      return null
-    })
-  if (userChangePlanRequest && userChangePlanRequest.status === 'pending') {
-    console.debug('[init:initUserPlan] User has a pending change plan request!')
-    userStore.setPendingChangePlanRequest(true)
-  } else {
-    console.debug('[init:initUserPlan] No pending change plan request found.')
-    userStore.setPendingChangePlanRequest(false)
-  }
+  const { isPending, fetchPlanRequest } = useUserPlanRequest()
+  await fetchPlanRequest()
+  console.debug('[init:initUserPlan] Pending change plan request:', isPending.value)
+  userStore.setPendingChangePlanRequest(isPending.value)
 }
 
 export const initSequenceDone = () => {
