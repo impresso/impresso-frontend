@@ -139,6 +139,7 @@
         </div>
         <div class="text-right mt-5 mr-3">
           <a
+            v-if="plotItemsData"
             class="btn btn-outline-primary btn-sm"
             download="unigrams.json"
             :href="plotItemsData"
@@ -165,10 +166,18 @@ import { ref, computed, watch, getCurrentInstance } from 'vue'
 import type { ComponentCustomProperties } from 'vue'
 import { schemeCategory10 } from 'd3'
 import { useRoute, useRouter } from 'vue-router'
-import { serializeFilters, optimizeFilters, SupportedFiltersByContext } from '@/logic/filters'
+import { serializeFilters, optimizeFilters } from '@/logic/filters'
+import {
+  buildNgramTrendsExport,
+  buildNgramTrendsRequest,
+  getNgramFilters,
+  isSupportedByNgrams
+} from '@/logic/ngramTrends'
+import type { NgramTrend } from '@/logic/ngramTrends'
 import { useUserStore } from '@/stores/user'
 import type { Filter } from '@/models'
 import { useNgramFacets } from '@/composables/useNgramFacets'
+import { useNgramTrends } from '@/composables/useNgramTrends'
 
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import BaseTitleBar from '@/components/base/BaseTitleBar.vue'
@@ -180,24 +189,9 @@ import EmbeddingsSearch from '@/components/modules/EmbeddingsSearch.vue'
 import TagsInput from '@/components/base/TagsInput.vue'
 import PageHeading from '@/components/base/PageHeading.vue'
 
-import { ngramTrends as ngramTrendsService } from '@/services'
 import { CommonQueryParameters } from '@/router/util'
 import { Navigation } from '@/plugins/Navigation'
 import type { RouteLocationRaw } from 'vue-router'
-import { includes } from '@/util/fn'
-
-interface NgramTrend {
-  ngram: string
-  values: number[]
-  total: number
-}
-
-interface NgramResult {
-  trends: NgramTrend[]
-  domainValues: string[]
-  totals: number[]
-  timeInterval: string
-}
 
 interface PlotItem {
   value: number
@@ -225,15 +219,6 @@ interface TooltipScope {
   }
 }
 
-interface NgramTrendsQuery {
-  ngrams: string[]
-  filters: Filter[]
-}
-
-type NgramTrendsService = {
-  create(query: NgramTrendsQuery): Promise<NgramResult>
-}
-
 const proxy = getCurrentInstance()!.proxy as ComponentCustomProperties
 
 const isFrontFilter = ({ type }: { type: string }): boolean => type === 'isFront'
@@ -243,19 +228,8 @@ const QueryParameters = Object.freeze({
   Unigrams: 'unigrams'
 })
 
-const AllowedFilterTypes = SupportedFiltersByContext.ngrams
-
 // Must match `maxItems` of `ngrams` in the middle layer's POST /ngram-trends schema.
 const MaxUnigrams = 10
-
-const EmptyNgramResult: NgramResult = Object.freeze({
-  trends: [],
-  domainValues: [],
-  totals: [],
-  timeInterval: 'year'
-})
-
-const typedNgramTrendsService = ngramTrendsService as NgramTrendsService
 
 interface Props {
   filters?: Filter[]
@@ -272,8 +246,9 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const { facets, contentItemsCount, fetchNgramFacets } = useNgramFacets()
-const ngramResult = ref<NgramResult>({ ...EmptyNgramResult })
-const isLoading = ref(false)
+const { loaded: loadedTrends, status: trendsStatus, fetchNgramTrends } = useNgramTrends()
+const ngramResult = computed(() => loadedTrends.value.result)
+const isLoading = computed(() => trendsStatus.value === 'loading')
 const isEmbeddingSearchDisplayed = ref(false)
 
 const unigrams = computed<string[]>({
@@ -332,22 +307,15 @@ const unigramsSummary = computed<string>(() => {
 
 const enrichedFilters = computed<Filter[]>(() => {
   return props.filtersWithItems != null
-    ? props.filtersWithItems.filter(({ type }) => includes(AllowedFilterTypes, type))
+    ? props.filtersWithItems.filter(isSupportedByNgrams)
     : allowedFilters.value
 })
 
 const ignoredFilters = computed<Filter[]>(() => {
-  return props.filters.filter(({ type }) => !includes(AllowedFilterTypes, type))
+  return props.filters.filter(filter => !isSupportedByNgrams(filter))
 })
 
-const allowedFilters = computed<Filter[]>(() => {
-  return (
-    props.filters
-      .filter(({ type }) => includes(AllowedFilterTypes, type) && type !== 'hasTextContents')
-      // add implicit filters
-      .concat([{ type: 'hasTextContents' } as Filter])
-  )
-})
+const allowedFilters = computed<Filter[]>(() => getNgramFilters(props.filters))
 
 const isFront = computed<boolean>({
   get() {
@@ -393,23 +361,10 @@ function getUnigramColor(ngram: string): string | undefined {
   return trendIndex >= 0 ? schemeCategory10[trendIndex] : undefined
 }
 
-const plotItemsData = computed<string>(() => {
-  const { domainValues, totals } = ngramResult.value
-  const data = ngramResult.value.trends.map(({ ngram, values }) => ({
-    label: ngram,
-    items: values.map((value, index) => ({
-      value,
-      total: totals[index],
-      ppm: (value / totals[index]) * 1000000,
-      date: domainValues[index]
-    }))
-  }))
-  const jsonStr = JSON.stringify({
-    url: window.location.href,
-    filters: props.filters,
-    exportDate: new Date(),
-    data
-  })
+const plotItemsData = computed<string | undefined>(() => {
+  const { request, result } = loadedTrends.value
+  if (request == null) return undefined
+  const jsonStr = JSON.stringify(buildNgramTrendsExport(request, result))
   return `data:text/plain;charset=utf-8,${encodeURIComponent(jsonStr)}`
 })
 
@@ -444,26 +399,10 @@ watch(fullFilters, filters => fetchNgramFacets(filters, Boolean(isLoggedIn.value
   deep: true
 })
 
-const unigramsQueryParameters = computed(() => ({
-  ngrams: validUnigrams.value,
-  filters: optimizeFilters(allowedFilters.value)
-}))
-
 watch(
-  unigramsQueryParameters,
-  async (query: { ngrams: string[]; filters: Filter[] }) => {
-    if (query.ngrams.length === 0) {
-      ngramResult.value = { ...EmptyNgramResult }
-    } else {
-      try {
-        isLoading.value = true
-        ngramResult.value = await typedNgramTrendsService.create(query)
-      } finally {
-        isLoading.value = false
-      }
-    }
-  },
-  { immediate: true, deep: true }
+  () => buildNgramTrendsRequest(validUnigrams.value, props.filters, window.location.href),
+  fetchNgramTrends,
+  { immediate: true }
 )
 
 function handleFiltersChanged(filters: Filter[]) {

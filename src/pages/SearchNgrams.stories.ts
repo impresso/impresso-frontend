@@ -133,3 +133,21 @@ export const NoContentItems: Story = {
     await expect(await canvas.findByText(/no content items/, {}, { timeout: 5000 })).toBeVisible()
   }
 }
+
+/**
+ * A keyword from Search Text is ignored by Ngrams. The downloaded data lists it as ignored,
+ * not as one of the filters of the frequencies.
+ */
+export const IgnoredKeyword: Story = {
+  args: {
+    filters: [{ type: 'string', q: 'Titanic' }, { type: 'isFront' }],
+    filtersWithItems: [{ type: 'isFront' }]
+  },
+  decorators: [withRoute('/search/ngrams?unigrams=europa')],
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole('link', { name: /download/i }, { timeout: 5000 })
+    const content = JSON.parse(decodeURIComponent(link.getAttribute('href')!.split(/,(.*)/s)[1]))
+    await expect(content.filters).toEqual([{ type: 'isFront' }, { type: 'hasTextContents' }])
+    await expect(content.ignoredFilters).toEqual([{ type: 'string', q: 'Titanic' }])
+  }
+}
