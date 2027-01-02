@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useMonitorStore } from '@/stores/monitor'
 
 const services = vi.hoisted(() => ({
+  getEntity: vi.fn(),
   findItems: vi.fn(),
   getFacet: vi.fn()
 }))
@@ -10,13 +11,29 @@ const services = vi.hoisted(() => ({
 vi.mock('@/services', () => ({
   contentItems: { find: services.findItems },
   searchFacets: { get: services.getFacet },
-  entities: { get: vi.fn() }
+  entities: { get: services.getEntity }
 }))
 
-describe('monitor timeline', () => {
+describe('monitor store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
+  })
+
+  it.each([
+    { type: 'person', id: 'Q254', description: 'Austrian composer' },
+    { type: 'location', id: 'Q72', description: 'City in Switzerland' }
+  ] as const)('loads the Wikidata preview for a $type', async ({ type, id, description }) => {
+    const wikidata = { descriptions: { en: description } }
+    services.getEntity.mockResolvedValue({ id, type, wikidataId: id, wikidata })
+    services.getFacet.mockResolvedValue({ buckets: [] })
+    services.findItems.mockResolvedValue({ pagination: { total: 0 } })
+    const monitor = useMonitorStore()
+
+    await monitor.setItem({ item: { id }, type })
+
+    expect(services.getEntity).toHaveBeenCalledWith(id)
+    expect(monitor.item).toMatchObject({ id, wikidataId: id, wikidata })
   })
 
   it('uses the matching content item total, not the number of year buckets', async () => {

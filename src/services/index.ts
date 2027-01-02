@@ -156,18 +156,23 @@ export const topics = app.service('topics')
 export const topicsGraph = app.service('topics-graph')
 export const jobs = app.service('jobs')
 export const exporter = app.service('search-exporter').hooks({
-  before: {
+  around: {
     create: [
-      context => {
+      async (context, next) => {
         const signature = buildExportSignature(context.data, context.params)
-        if (!claimExport(signature)) {
-          // Skip the real backend call. Setting result in a before hook
-          // short-circuits the service method (Feathers).
+        const release = claimExport(signature)
+        if (!release) {
+          // Without `next()`, the real backend call is skipped.
           context.result = { skipped: true, reason: 'duplicate-export' }
-        } else {
-          console.info('[search-exporter.create]', signature.slice(0, 160))
+          return
         }
-        return context
+        console.info('[search-exporter.create]', signature.slice(0, 160))
+        try {
+          await next()
+        } catch (error) {
+          release()
+          throw error
+        }
       }
     ]
   }

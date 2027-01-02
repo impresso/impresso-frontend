@@ -3,7 +3,9 @@ import { http, HttpResponse } from 'msw'
 import { expect, screen, waitFor } from 'storybook/test'
 import { vueRouter } from 'storybook-vue3-router'
 import CollectionDetailPage from './CollectionDetailPage.vue'
+import { resetExportClaims } from '@/logic/exportGuard'
 import { deserializeFilters } from '@/logic/filters'
+import { useNotificationsStore } from '@/stores/notifications'
 import { useUserStore } from '@/stores/user'
 
 const collectionId = 'user-collection-123'
@@ -13,6 +15,9 @@ const meta = {
   // The app sets the years of the corpus when it starts.
   beforeEach: () => {
     Object.assign(window, { impressoDocumentsYearSpan: { firstYear: 1732, lastYear: 2022 } })
+    // Otherwise an export of another story blocks the same one for some seconds.
+    resetExportClaims()
+    return resetExportClaims
   },
   decorators: [
     vueRouter(
@@ -50,6 +55,7 @@ const meta = {
         http.get('/api/search-facets/search', () =>
           HttpResponse.json({ data: [], pagination: { total: 0, offset: 0, limit: 10 } })
         ),
+        http.post('/api/search-exporter', () => HttpResponse.json({}, { status: 201 })),
         http.get('/api/datalab-support/impresso-py-function', () =>
           HttpResponse.json({ functionCall: '' })
         )
@@ -109,5 +115,44 @@ export const NarrowScreen: Story = {
     await expect(update).toBeVisible()
     await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth)
     await expect(update.getBoundingClientRect().left).toBeGreaterThanOrEqual(0)
+  }
+}
+
+/** The user is told that the export has started once the server has accepted it. */
+export const ExportCollection: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const store = useNotificationsStore()
+    const count = store.notifications.length
+    await userEvent.click(await canvas.findByRole('button', { name: 'Export collection as CSV' }))
+    await waitFor(() => expect(store.notifications).toHaveLength(count + 1))
+    await expect(store.notifications.at(-1)).toMatchObject({ title: 'Export is being prepared' })
+  }
+}
+
+/** A failed export is not reported as a success, and the user can try again at once. */
+export const ExportFails: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post('/api/search-exporter', () =>
+          HttpResponse.json({ name: 'Conflict', code: 409, message: 'Conflict' }, { status: 409 })
+        ),
+        ...meta.parameters.msw.handlers
+      ]
+    }
+  },
+  play: async ({ canvas, userEvent }) => {
+    const store = useNotificationsStore()
+    const count = store.notifications.length
+    const title = 'An export is already running'
+    const button = await canvas.findByRole('button', { name: 'Export collection as CSV' })
+    await userEvent.click(button)
+    await waitFor(() => expect(screen.getByText(title)).toBeVisible())
+    await expect(store.notifications).toHaveLength(count)
+
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
+    await waitFor(() => expect(screen.queryByText(title)).not.toBeInTheDocument())
+    await userEvent.click(button)
+    await waitFor(() => expect(screen.getByText(title)).toBeVisible())
   }
 }

@@ -123,7 +123,7 @@ export const useMonitorStore = defineStore('monitor', {
       this.isPending = true
 
       // add item resolution promise to the promise chain
-      if (['persion', 'location'].includes(type)) {
+      if (['person', 'location'].includes(type)) {
         return Promise.all([
           this.loadItemTimeline(),
           entitiesService.get(item.id).then(res => {

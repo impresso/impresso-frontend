@@ -192,7 +192,8 @@ export default class Timeline extends Line<TimelineDatum> {
       'transform',
       `translate(0,${this.height - this.margin.bottom - this.margin.top})`
     )
-    // where is the first maximum peak?
+    // where is the first maximum peak? Without any value above zero there is none.
+    this.contextPeak.style('display', this.maxDatum ? null : 'none')
     if (this.maxDatum) {
       const xmax = xScale(this.maxDatum[this.dimensions.x.property] as d3.NumberValue)
       this.contextPeak.attr('transform', `translate(${xmax},0)`)
@@ -221,9 +222,7 @@ export default class Timeline extends Line<TimelineDatum> {
     const ymaxIdx = this.data.findIndex(
       d => d[this.dimensions.y.property] >= this.dimensions.y.domain[1]
     )
-    if (ymaxIdx > -1) {
-      this.maxDatum = this.data[ymaxIdx]
-    }
+    this.maxDatum = ymaxIdx > -1 ? this.data[ymaxIdx] : undefined
   }
 
   updateTimeFormat(format: string): void {
