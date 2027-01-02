@@ -114,6 +114,7 @@ function getMarginaliaOverlayRect(tiledImage: Openseadragon.TiledImage, isRight:
 }
 
 const blackTileSource = {
+  isPlaceholder: true,
   tileSize: 256,
   minLevel: 0,
   maxLevel: 0,
@@ -303,6 +304,8 @@ export default defineComponent({
 
       this.viewer.world.addHandler('add-item', async evt => {
         const image = evt.item
+        const index = this.viewer.world.getIndexOfItem(image)
+        if (index === this.currentPageIndex || this.isCurrentPageLoaded()) image.setOpacity(1)
 
         image.addHandler('bounds-change', evt => {
           const image = evt.eventSource
@@ -328,6 +331,7 @@ export default defineComponent({
 
           if (evt.fullyLoaded) {
             this.loadedPages.add(imageIndex)
+            if (this.isCurrentPageLoaded()) this.showLoadedRange()
           } else {
             this.loadedPages.delete(imageIndex)
           }
@@ -335,6 +339,18 @@ export default defineComponent({
       })
 
       return this.viewer
+    },
+    isCurrentPageLoaded(): boolean {
+      const image = this.viewer?.world.getItemAt(this.currentPageIndex)
+      if (!image || (image.source as { isPlaceholder?: boolean }).isPlaceholder) return false
+      return image.getFullyLoaded()
+    },
+    /**
+     * Pages are added with opacity 0, because OpenSeadragon loads no tiles for them.
+     * So the neighbours only start to load when the current page is complete.
+     */
+    showLoadedRange() {
+      this.realPages.forEach(idx => this.viewer?.world.getItemAt(idx)?.setOpacity(1))
     },
     async updateCurrentPage() {
       if (this.viewer == null || this.isDragging) return
@@ -346,6 +362,9 @@ export default defineComponent({
       if (currentItemIndex !== newIndex) {
         this.viewer.viewport.panTo(image.getBounds().getCenter(), true)
       }
+
+      image.setOpacity(1)
+      if (this.isCurrentPageLoaded()) this.showLoadedRange()
 
       await this.applyMarginaliaAndOverlay(this.viewer, image)
 
@@ -369,6 +388,7 @@ export default defineComponent({
           x,
           y,
           width,
+          opacity: 0,
           replace: true
         })
 
@@ -452,9 +472,11 @@ export default defineComponent({
         viewer.world.removeAll()
         this.initialFitCompleted = false
 
-        const authIsRequired = isAuthRequired(pages[0])
+        // all placeholders get the size of the page that is shown first
+        const firstPage = pages[this.currentPageIndex] ?? pages[0]
+        const authIsRequired = isAuthRequired(firstPage)
 
-        const infoRes = await fetch(pages[0], {
+        const infoRes = await fetch(firstPage, {
           headers: {
             ...(authIsRequired ? getAuthOptions().ajaxHeaders : {})
           }
@@ -492,6 +514,7 @@ export default defineComponent({
             viewer.addTiledImage({
               tileSource: page,
               ...(isAuthRequired(page) ? getAuthOptions() : {}),
+              opacity: idx === this.currentPageIndex ? 1 : 0,
               index: idx
             })
           }

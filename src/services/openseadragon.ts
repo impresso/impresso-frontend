@@ -1,6 +1,6 @@
 import OpenSeadragon from 'openseadragon'
 import { getAuthenticationToken } from '@/services'
-import { defaultAuthCondition } from '@/util/imageAuth'
+import { defaultAuthCondition, requiresCredentials } from '@/util/imageAuth'
 import { getAuthHeaders } from '@/util/auth'
 
 type Options = OpenSeadragon.Options
@@ -66,13 +66,33 @@ export const getAuthOptions = (): Pick<
 }
 
 /**
- * A wrapper around OpenSeadragon that handles authentication.
+ * Ask the Impresso image server for the width only (`/364,/` instead of `/364,525/`).
+ * The image has the same size, but the server makes it several times faster (#2297).
+ * Addresses of other image servers stay as they are.
+ */
+export const withWidthOnly = (tileUrl: string): string =>
+  requiresCredentials(tileUrl) ? tileUrl.replace(/\/(\d+),\d+(\/[^/]+\/[^/]+)$/, '/$1,$2') : tileUrl
+
+const useWidthOnlyTiles = ({ item }: OpenSeadragon.AddItemWorldEvent) => {
+  const source = item.source
+  const getTileUrl = source.getTileUrl.bind(source)
+  source.getTileUrl = (level, x, y) => {
+    const url = getTileUrl(level, x, y)
+    return typeof url === 'string' ? withWidthOnly(url) : url
+  }
+}
+
+/**
+ * A wrapper around OpenSeadragon that handles authentication
+ * and asks for tiles in the form that is fastest for the Impresso image server.
  */
 export const createOpenSeadragon = (options: Options) => {
   const authRequired = isAuthRequired(options.tileSources)
 
-  return OpenSeadragon({
+  const viewer = OpenSeadragon({
     ...options,
     ...(authRequired ? getAuthOptions() : {})
   })
+  viewer.world.addHandler('add-item', useWidthOnlyTiles)
+  return viewer
 }

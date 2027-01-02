@@ -57,6 +57,61 @@ describe('OpenSeadragonArticleViewer page loading', () => {
     wrapper.unmount()
   })
 
+  it('reads the size of the page that is shown first, not of page 1', async () => {
+    const wrapper = shallowMount(OpenSeadragonArticleViewer, {
+      props: { pages: ['first', '2', '3', '4', 'last'], defaultCurrentPageIndex: 3, article: {} },
+      global: { mocks: { $t: (key: string) => key } }
+    })
+    await flushPromises()
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledWith('4', expect.anything())
+    wrapper.unmount()
+  })
+
+  it('loads the neighbours only after the current page is complete', async () => {
+    const images = ['first', '2', '3'].map(() => ({
+      source: {},
+      loaded: false,
+      handlers: {} as Record<string, (event: unknown) => void>,
+      getFullyLoaded() {
+        return this.loaded
+      },
+      setOpacity: vi.fn(),
+      addHandler(name: string, handler: (event: unknown) => void) {
+        this.handlers[name] = handler
+      }
+    }))
+    let onAddItem: (event: unknown) => void = () => {}
+    mocks.createViewer.mockReturnValue({
+      addHandler: vi.fn(),
+      addTiledImage,
+      world: {
+        addHandler: (_name: string, handler: typeof onAddItem) => (onAddItem = handler),
+        removeAll: vi.fn(),
+        getItemAt: (index: number) => images[index],
+        getIndexOfItem: (image: (typeof images)[number]) => images.indexOf(image)
+      }
+    })
+    const wrapper = shallowMount(OpenSeadragonArticleViewer, {
+      props: { pages: ['first', '2', '3'], defaultCurrentPageIndex: 1, article: {} },
+      global: { mocks: { $t: (key: string) => key } }
+    })
+    await flushPromises()
+
+    // OpenSeadragon loads no tiles for images with opacity 0
+    expect(addTiledImage.mock.calls.map(([{ opacity }]) => opacity)).toEqual([0, 1, 0])
+    images.forEach(item => onAddItem({ item }))
+    expect(images[0].setOpacity).not.toHaveBeenCalled()
+    expect(images[2].setOpacity).not.toHaveBeenCalled()
+
+    images[1].loaded = true
+    images[1].handlers['fully-loaded-change']({ eventSource: images[1], fullyLoaded: true })
+    expect(images[0].setOpacity).toHaveBeenCalledWith(1)
+    expect(images[2].setOpacity).toHaveBeenCalledWith(1)
+    wrapper.unmount()
+  })
+
   it('updates the active overlay when the selected article changes', async () => {
     const addOverlay = vi.fn()
     const image = {
@@ -90,6 +145,8 @@ describe('OpenSeadragonArticleViewer page loading', () => {
 
   it('loads the last page after dragging to it', async () => {
     const images = Array.from({ length: 5 }, (_, index) => ({
+      source: { isPlaceholder: true },
+      setOpacity: vi.fn(),
       getBounds: () => ({
         x: index,
         y: 0,
