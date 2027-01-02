@@ -55,7 +55,7 @@
                   :teleport="true"
                 />
                 <ContentItemAccessButton
-                  :currentAccessLevel="hasMembershipAccess(item) ? 3 : 0"
+                  :access="hasMembershipAccess(item) ? 'full' : 'none'"
                   :specialMembershipAccessBitPositions="[item.bitmapPosition]"
                 >
                 </ContentItemAccessButton>

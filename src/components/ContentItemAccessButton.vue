@@ -6,7 +6,7 @@
   >
     <span v-if="isLoading">{{ $t('actions.loading') }}</span>
     <span v-else-if="isModalVisible">{{ $t('actions.loading') }}</span>
-    <span v-else>{{ $t(keyAccessLevel(currentAccessLevel)) }}</span>
+    <span v-else>{{ $t(props.access) }}</span>
   </button>
 
   <Teleport to="body">
@@ -17,6 +17,14 @@
       :modal-title="$t('specialMembershipRequestsDisabledTitle')"
     >
       <p class="m-0" v-html="$t('specialMembershipRequestsDisabled')"></p>
+    </InfoModal>
+    <InfoModal
+      :isVisible="messageKey !== null"
+      @dismiss="messageKey = null"
+      dialogClass="modal-md modal-dialog-centered"
+      :modal-title="$t('specialMembershipTitle')"
+    >
+      <p v-if="messageKey" class="m-0">{{ $t(messageKey) }}</p>
     </InfoModal>
     <SpecialMembershipRequestModal
       :isVisible="
@@ -40,23 +48,17 @@ import InfoModal from '@/components/InfoModal.vue'
 
 export interface ContentItemAccessButtonProps {
   specialMembershipAccessBitPositions: number[]
-  currentAccessLevel?: number
-}
-
-const accessLevelTranslationKeys: Record<number, string> = {
-  0: 'noAccess',
-  1: 'exploreOnly',
-  2: 'exploreAndTranscript',
-  3: 'fullAccess'
+  /** The access the user has, as shown by the access icons next to the button. */
+  access?: 'none' | 'partial' | 'full'
 }
 
 const props = withDefaults(defineProps<ContentItemAccessButtonProps>(), {
-  currentAccessLevel: 1,
-  hasMembershipAccess: false
+  access: 'partial'
 })
 const isLoading = ref(false)
 const isAccessChecked = ref(false)
 const isModalVisible = ref(false)
+const messageKey = ref<'membershipNotFound' | 'membershipError' | null>(null)
 const specialMembershipAccessItem = ref<SpecialMembershipAccess | null>(null)
 
 const userStore = useUserStore()
@@ -72,11 +74,6 @@ const isSpecialMembershipsRequestsEnabled = computed(() => {
   }
   return featuresStore.isSpecialMembershipRequestsEnabled
 })
-
-const keyAccessLevel = (level: number): string => {
-  const prefix = accessLevelTranslationKeys[level] || 'unknownAccessLevel'
-  return prefix
-}
 
 const handleModalDismiss = () => {
   console.info('[ContentItemAccessButton] Modal dismissed')
@@ -106,13 +103,14 @@ const getSpecialMembershipAccess = async () => {
         isModalVisible.value = true
         specialMembershipAccessItem.value = response.data[0]
       } else {
+        messageKey.value = 'membershipNotFound'
         console.warn(
           '[ContentItemAccessButton] No special membership access items found for the given bitmap positions.'
         )
       }
     })
     .catch(error => {
-      // Handle any errors that occur during the request
+      messageKey.value = 'membershipError'
       console.error('[ContentItemAccessButton] Error requesting special membership access:', error)
     })
     .finally(() => {
@@ -124,11 +122,12 @@ const getSpecialMembershipAccess = async () => {
 <i18n lang="json">
 {
   "en": {
-    "noAccess": "No Access - apply for access",
-    "exploreOnly": "Partial access - apply for full access",
-    "exploreAndTranscript": "check your current access status",
-    "fullAccess": "check your current access status",
-    "unknownAccessLevel": "Unknown access level",
+    "none": "No access - apply for access",
+    "partial": "Partial access - apply for full access",
+    "full": "Full access - view special membership",
+    "specialMembershipTitle": "Special membership",
+    "membershipNotFound": "We could not find a special membership for this content.",
+    "membershipError": "The special membership could not be loaded. Please try again later.",
     "specialMembershipRequestsDisabledTitle": "Special Membership Requests Disabled",
     "specialMembershipRequestsDisabled": "Special membership requests are temporarily unavailable while we work on this feature.<br/>For further assistance, please contact us at <a href='mailto:info{'@'}impresso-project.ch'>info{'@'}impresso-project.ch</a>."
   }
