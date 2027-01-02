@@ -93,6 +93,7 @@ export const QueryPanel: Story = {
     'onComparable-changed': fn()
   },
   play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByRole('button', { name: /add filter/i })).toBeVisible()
     const toggle = canvas.getByRole('checkbox', { name: 'Frontpage' })
     await expect(toggle).not.toBeChecked()
     await userEvent.click(toggle)

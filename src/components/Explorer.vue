@@ -5,11 +5,12 @@
     :id="id"
     :show="isVisible"
     body-class="p-0"
-    :title="$t('explore')"
+    :title="title || $t('explore')"
     @close="emit(events.Hide)"
   >
     <template v-slot:modal-header-extra>
       <div class="p-3 border-bottom">
+        <slot name="scope" />
         <b-button
           v-for="(availableType, i) in typeOptions"
           :key="i"
@@ -199,6 +200,7 @@ const AllSupportedFacetTypes: ReadonlyArray<FacetType> = [
 
 // --- Props & Emits ---
 export interface ExplorerProps {
+  title?: string
   modelValue: Filter[]
   searchingEnabled: boolean
   initialQ?: string
@@ -487,30 +489,25 @@ watch(
   { immediate: true }
 )
 
-// Watch currentType to reset pagination
-watch(currentType, () => {
-  currentPage.value = 1
-  search()
-})
-
-// Watch searchParameters to trigger search
-// watch(
-//   searchParameters,
-//   async val => {
-//     console.debug('@watch searchParameters', val)
-//     await search()
-//   },
-//   { deep: true, immediate: false }
-// )
-
+// Opening or switching scope can also change the type. Load only the final selection.
 watch(
-  () => props.isVisible,
-  isVisible => {
-    if (!isVisible) return
-    // The same explorer is reused: start again from the initial values each time it opens.
-    searchQueryModel.value = props.initialQ ?? ''
+  [() => props.isVisible, currentType, () => props.searchingEnabled],
+  ([visible, type, mode], [wasVisible, , previousMode]) => {
+    if (!visible) {
+      latestRequest++
+      return
+    }
     currentPage.value = 1
-    if (props.initialType != null) currentType.value = props.initialType as FacetType
+    if (!wasVisible) searchQueryModel.value = props.initialQ ?? ''
+    if (!wasVisible || mode !== previousMode) {
+      const preferred = wasVisible ? type : (props.initialType as FacetType | undefined)
+      const next =
+        preferred && typeOptions.value.includes(preferred) ? preferred : typeOptions.value[0]
+      if (next && next !== type) {
+        currentType.value = next
+        return
+      }
+    }
     search()
   }
 )

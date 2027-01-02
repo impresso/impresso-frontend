@@ -44,7 +44,7 @@ vi.mock('@/components/RefineFiltersButton.vue', async () => {
   return {
     default: defineComponent({
       name: 'RefineFiltersButton',
-      props: ['filters'],
+      props: ['filters', 'comparisonSide', 'resultTypes'],
       emits: ['filtersChanged'],
       setup(_, { expose }) {
         expose({ openExplorer })
@@ -72,7 +72,8 @@ describe('QueryHeaderPanel', () => {
 
     expect(pills.props('filters')).toEqual([filters[0]])
     expect(pills.props('includedFilterTypes')).toContain('collection')
-    expect(pills.props('enableAddFilter')).toBe(true)
+    expect(pills.props('enableAddFilter')).toBeFalsy()
+    expect(wrapper.getComponent(RefineFiltersButton).props('resultTypes')).toContain('language')
     expect(wrapper.get('ul').classes()).toContain('justify-content-start')
 
     const nextFilters: Filter[] = [{ type: 'collection', q: ['collection-1'] }]

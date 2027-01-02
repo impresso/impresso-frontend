@@ -36,7 +36,6 @@
           <div class="tab-content mt-3">
             <div class="px-1 pb-2">
               <SearchPills
-                :enable-add-filter="filters.length > 0"
                 :includedFilterTypes="supportedFilterTypes"
                 :filters="filters"
                 @changed="handleFiltersChanged"
@@ -53,6 +52,8 @@
                 <template #extra-actions>
                   <RefineFiltersButton
                     ref="refineFiltersButtonRef"
+                    :comparison-side="left ? 'A' : 'B'"
+                    :result-types="supportedFilterTypes"
                     :filters="queryFilters"
                     @filters-changed="handleFiltersChanged"
                   />
