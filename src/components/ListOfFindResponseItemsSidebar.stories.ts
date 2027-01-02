@@ -74,6 +74,33 @@ export const WithSortOptions: Story = {
   }
 }
 
+/** Additional query parameters reach the service, here to get the properties of the items. */
+export const WithQuery: Story = {
+  args: {
+    service: mediaSources,
+    title: 'Media Sources',
+    searchPlaceholder: 'Search media sources',
+    query: { include_properties: true }
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get('/api/media-sources', ({ request }) => {
+          const withProperties =
+            new URL(request.url).searchParams.get('include_properties') === 'true'
+          return HttpResponse.json({
+            data: [{ id: 'GDL', name: withProperties ? 'With properties' : 'Without properties' }],
+            pagination: { total: 1, offset: 0, limit: 50 }
+          })
+        })
+      ]
+    }
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('With properties')).toBeVisible()
+  }
+}
+
 /** Submitting the form narrows the list down to the matching items. */
 export const Searching: Story = {
   play: async ({ canvas, userEvent }) => {

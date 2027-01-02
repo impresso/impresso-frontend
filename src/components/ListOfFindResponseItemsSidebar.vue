@@ -81,6 +81,8 @@ export interface ListOfFindResponseItemsSidebarProps {
    * dropdown, for a service that sorts its results itself.
    */
   orderByOptions?: OrderByOption[]
+  /** Additional query parameters of the service. Keep the object constant: a new one reloads the list. */
+  query?: Record<string, unknown>
   /** Items per page. */
   limit?: number
   collapsible?: boolean
@@ -93,6 +95,7 @@ const props = withDefaults(defineProps<ListOfFindResponseItemsSidebarProps>(), {
   listIsEmptyMessage: '',
   errorLoadingItemsMessage: '',
   orderByOptions: () => [],
+  query: () => ({}),
   limit: 50,
   collapsible: true,
   width: '380px'
@@ -116,6 +119,7 @@ const currentOrderByLabel = computed(
 
 const listParams = computed(() => ({
   query: {
+    ...props.query,
     limit: props.limit,
     offset: 0,
     order_by: currentOrderBy.value,

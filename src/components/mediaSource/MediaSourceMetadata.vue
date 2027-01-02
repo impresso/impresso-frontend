@@ -8,11 +8,20 @@
       </div>
       <div
         class="col-sm-12 col-md-6 col-lg-6 col-xl-3"
-        v-for="(values, prop) in mappedProperties[category]"
+        v-for="(values, prop) in displayedProperties[category]"
         :key="prop"
       >
         <div class="py-2">
-          <div class="font-weight-bold very-small mb-2">{{ $t('property.' + prop) }}</div>
+          <div class="MediaSourceMetadata__label font-weight-bold very-small mb-2">
+            {{ $t('property.' + prop) }}
+            <InfoButton
+              v-if="prop === 'articleSegmentation'"
+              :name="$t('property.articleSegmentation')"
+              :defaultContent="$t('articleSegmentation.description')"
+              placement="bottom"
+              teleport
+            />
+          </div>
           <div class="MediaSourceMetadata__value border rounded px-2 bg-light d-inline-block">
             <div class="d-flex flex-wrap gap-3" v-if="prop === 'institutionLogos'">
               <img
@@ -23,6 +32,9 @@
                 class="logo d-block my-3"
               />
             </div>
+            <template v-else-if="prop === 'articleSegmentation'">
+              {{ $t(`articleSegmentation.${values[0]}`) }}
+            </template>
             <template v-else>
               <div v-for="(value, i) in values" :key="i" v-html="urlsToHtml(value)"></div>
             </template>
@@ -49,7 +61,9 @@
 import { MediaSource } from '@/models/generated/canonical'
 import { computed } from 'vue'
 import LoadingBlock from '../LoadingBlock.vue'
+import InfoButton from '../base/InfoButton.vue'
 import Icon from 'impresso-ui-components/components/Icon.vue'
+import { getArticleSegmentation } from '@/logic/articleSegmentation'
 import { urlsToHtml } from './utils'
 
 export interface MediaSourceMetadataProps {
@@ -134,6 +148,16 @@ const mappedProperties = computed(() => {
   return mapped
 })
 
+/** Article segmentation replaces the technical `olr`, which only the CSV file keeps. */
+const displayedProperties = computed(() => {
+  const { olr, ...specs } = mappedProperties.value.specs ?? {}
+  const articleSegmentation = getArticleSegmentation(props.item)
+  return {
+    ...mappedProperties.value,
+    specs: articleSegmentation ? { articleSegmentation: [articleSegmentation], ...specs } : specs
+  }
+})
+
 const downloadAsCSV = () => {
   if (!props.item) return
 
@@ -177,6 +201,17 @@ const downloadAsCSV = () => {
 }
 </script>
 <style scoped>
+.MediaSourceMetadata__label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* The icon is higher than the text: without this, its value would be lower than the others. */
+.MediaSourceMetadata__label :deep(.info-button-trigger) {
+  margin-block: -0.5rem;
+}
+
 /* Long links wrap and logos shrink, so that a value never covers the next field. */
 .MediaSourceMetadata__value {
   max-width: 100%;
@@ -218,7 +253,7 @@ const downloadAsCSV = () => {
       "provinceCode": "Province Code",
       "localGeographicOutreach": "Local Geographic Outreach",
       "ocr": "OCR",
-      "olr": "OLR",
+      "articleSegmentation": "Article Segmentation",
       "asrFormat": "ASR Format",
       "ocrFormat": "OCR Format",
       "dhsLink": "DHS Link",

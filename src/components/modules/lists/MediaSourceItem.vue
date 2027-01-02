@@ -22,10 +22,14 @@
         {{ ' ' }}
       </span>
     </div>
+    <div v-if="articleSegmentation" class="text-muted small">
+      {{ $t('articleSegmentation.label') }}: {{ $t(`articleSegmentation.${articleSegmentation}`) }}
+    </div>
   </div>
 </template>
 <script setup lang="ts">
 import type { MediaSource } from '@/models/generated/canonical'
+import { getArticleSegmentation } from '@/logic/articleSegmentation'
 import { Routes } from '@/router/routes'
 import { computed } from 'vue'
 import { RouteLocationNamedRaw } from 'vue-router'
@@ -45,13 +49,16 @@ const props = withDefaults(
     showProvider?: boolean
     showType?: boolean
     showMedium?: boolean
+    /** Only shown for newspapers, and if the item has its properties. */
+    showArticleSegmentation?: boolean
   }>(),
   {
     showTitle: true,
     showLink: true,
     showProvider: false,
     showType: false,
-    showMedium: false
+    showMedium: false,
+    showArticleSegmentation: false
   }
 )
 const emit = defineEmits<{
@@ -65,6 +72,10 @@ const shouldShowType = computed(() => {
 const shouldShowMedium = computed(() => {
   return props.showMedium && props.mediaSourceItem?.medium
 })
+
+const articleSegmentation = computed(() =>
+  props.showArticleSegmentation ? getArticleSegmentation(props.mediaSourceItem) : undefined
+)
 
 const mediaSourceTitle = computed(() => {
   if (!props.mediaSourceItem) {

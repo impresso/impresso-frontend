@@ -43,3 +43,32 @@ describe('MediaSourceMetadata CSV export', () => {
     )
   })
 })
+
+describe('MediaSourceMetadata article segmentation', () => {
+  it('replaces the technical label on the page, but not in the CSV file', async () => {
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:metadata')
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL = createObjectURL
+    })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const item = {
+      id: 'NZZ',
+      type: 'newspaper',
+      properties: [{ id: 'olr', label: 'olr', value: 'n' }]
+    } as MediaSourceMetadataProps['item']
+    const wrapper = mount(MediaSourceMetadata, {
+      props: { item },
+      global: { mocks: { $t: (key: string) => key }, stubs: { InfoButton: true } }
+    })
+
+    expect(wrapper.text()).toContain('articleSegmentation.notAvailable')
+    expect(wrapper.text()).not.toContain('property.olr')
+
+    await wrapper.get('button').trigger('click')
+    const reader = new FileReader()
+    const loaded = new Promise(resolve => (reader.onload = resolve))
+    reader.readAsText(createObjectURL.mock.calls[0][0])
+    await loaded
+    expect(reader.result).toBe('Category,Property,Value\nspecs,olr,n')
+  })
+})

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor } from 'storybook/test'
 import { http, HttpResponse } from 'msw'
 import MediaSourceMetadata from './MediaSourceMetadata.vue'
-import { MockMediaSources } from '.storybook/mockData/mediaSources'
+import { GDL, MockMediaSources } from '.storybook/mockData/mediaSources'
 
 const meta: Meta<typeof MediaSourceMetadata> = {
   title: 'components/mediaSource/MediaSourceMetadata',
@@ -92,11 +92,56 @@ export const LongLinks: Story = {
     await waitFor(() => expect(logo.naturalWidth).toBe(900))
 
     const values = canvasElement.querySelectorAll('.MediaSourceMetadata__value')
-    await expect(values).toHaveLength(5)
+    await expect(values).toHaveLength(6) // the five properties and the article segmentation
     for (const value of values) {
       const field = value.parentElement!.getBoundingClientRect()
       await expect(value.getBoundingClientRect().right).toBeLessThanOrEqual(field.right + 1)
       await expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth)
     }
+  }
+}
+
+const withOlr = (value: string) => ({
+  ...GDL,
+  properties: GDL.properties!.map(property =>
+    property.id === 'olr' ? { ...property, value } : property
+  )
+})
+
+/** Newspapers show whether their pages are split into articles, with an explanation. */
+export const ArticleSegmentationAvailable: Story = {
+  args: { item: GDL },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByText('Available')).toBeVisible()
+    await expect(canvas.queryByText('OLR')).toBeNull()
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Article Segmentation' }))
+    const help = canvasElement.ownerDocument.querySelector('.info-button-popover')
+    await expect(help).toHaveTextContent('search results generally correspond to entire pages')
+  }
+}
+
+export const ArticleSegmentationNotAvailable: Story = {
+  args: { item: withOlr('n') },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Not available')).toBeVisible()
+  }
+}
+
+/** The metadata of some newspapers do not say whether they are segmented. */
+export const ArticleSegmentationUnknown: Story = {
+  args: { item: withOlr('') },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Unknown')).toBeVisible()
+  }
+}
+
+/** Article segmentation does not apply to radio. */
+export const Radio: Story = {
+  args: { item: { ...withOlr('n'), type: 'radio_broadcast', medium: 'audio' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('OCR Format')).toBeVisible()
+    await expect(canvas.queryByText('Article Segmentation')).toBeNull()
+    await expect(canvas.queryByText('OLR')).toBeNull()
   }
 }
