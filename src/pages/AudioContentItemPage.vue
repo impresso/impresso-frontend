@@ -67,11 +67,16 @@
         <b-navbar class="py-3 d-block container ml-0">
           <section class="py-1">
             <div class="label small-caps">Audio Content Item</div>
-            <h3 class="mb-1">{{ title }}</h3>
+            <h3 class="mb-1">
+              <template v-if="contentItem">
+                {{
+                  contentItem.text?.title || $t(getUntitledMessageKey(contentItem.text?.itemType))
+                }}
+              </template>
+            </h3>
             <AudioContentItem
               v-if="contentItem"
               :content-item="contentItem"
-              :enable-player="false"
               :showTopics="false"
               :showTitle="false"
               show-content-item-access
@@ -85,27 +90,32 @@
             />
           </section>
         </b-navbar>
-        <b-navbar-nav class="container ml-0 pb-2">
-          <b-tabs pills class="border-0">
-            <template v-slot:tabs-end>
-              <li
-                class="nav-item px-3"
-                v-for="nestedRoute in AvailableNestedRoutes"
-                :key="nestedRoute.name"
-              >
-                <router-link
-                  :to="{ name: nestedRoute.name }"
-                  exact-active-class="active"
-                  active-class=""
-                  :active="route.name === nestedRoute.name"
-                  class="nav-link"
+        <div class="container ml-0 pb-2">
+          <div class="d-flex align-items-center justify-content-between w-100">
+            <b-tabs pills class="border-0">
+              <template v-slot:tabs-end>
+                <li
+                  class="nav-item px-3"
+                  v-for="nestedRoute in AvailableNestedRoutes"
+                  :key="nestedRoute.name"
                 >
-                  <span>{{ $t('routes.' + nestedRoute.name) }}</span>
-                </router-link>
-              </li>
-            </template>
-          </b-tabs>
-        </b-navbar-nav>
+                  <router-link
+                    :to="{ name: nestedRoute.name }"
+                    exact-active-class="active"
+                    active-class=""
+                    :active="route.name === nestedRoute.name"
+                    class="nav-link"
+                  >
+                    <span>{{ $t('routes.' + nestedRoute.name) }}</span>
+                  </router-link>
+                </li>
+              </template>
+            </b-tabs>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+              <AddContentItemToSearchButton v-if="contentItem" :content-item-id="contentItem.id" />
+            </div>
+          </div>
+        </div>
       </template>
 
       <div class="container ml-0 py-4 pr-5">
@@ -117,10 +127,12 @@
 
 <script setup lang="ts">
 import AudioContentItem from '@/components/audio/AudioContentItem.vue'
+import AddContentItemToSearchButton from '@/components/contentItem/AddContentItemToSearchButton.vue'
 import { useAudioStore } from '@/stores/audio'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useContentItem } from '@/composables/useContentItem'
 import { useRoute } from 'vue-router'
+import { getUntitledMessageKey } from '@/logic/contentItemTitle'
 import { Routes } from '@/router/routes'
 import { contentItems as contentItemService } from '@/services'
 import ListOfFindResponseItems from '@/components/ListOfFindResponseItems.vue'
@@ -143,18 +155,13 @@ const props = withDefaults(defineProps<AudioContentItemPageProps>(), {
 
 const AvailableNestedRoutes = [
   Routes.audioContentItem.children.transcript,
-  Routes.audioContentItem.children.citeAs,
-  Routes.audioContentItem.children.similarItems
+  Routes.audioContentItem.children.citeAs
+  // Routes.audioContentItem.children.similarItems
 ] as const
 
 const { contentItem, fetchContentItem } = useContentItem()
 const audioStore = useAudioStore()
 const sidebarItemsContainerRef = ref<HTMLElement | null>(null)
-
-const title = computed(() => {
-  if (!contentItem.value) return ''
-  return contentItem.value.text.title || contentItem.value.id
-})
 
 const sidebarFilters = computed<Filter[]>(() => {
   if (!contentItem.value?.meta?.date || !contentItem.value?.meta?.mediaId) {

@@ -13,11 +13,14 @@ import {
   PlanGuest,
   PlanImpressoUser,
   PlanNone,
-  PlanResearcher
+  PlanResearcher,
+  SpecialMembershipRequestsEnabledGroup
 } from '@/constants'
+import { useFeaturesStore } from '@/stores/features'
 import { removeCookie, setCookie } from '@/util/cookies'
 import { TermsOfUse } from '@/services/types'
 import { decodeJwt } from '@/util/auth'
+import type { ImpressoGlobalMetadata } from '@/models/ImpressoMetadata'
 
 export interface State {
   userData: User | false
@@ -88,6 +91,12 @@ export const useUserStore = defineStore('user', {
         return state.userData.groups.some(g => g.name === InstitutionalAccessGroup)
       }
       return false
+    },
+    userHasSpecialMembershipRequestsGroup(state) {
+      if (state.userData && Array.isArray(state.userData?.groups)) {
+        return state.userData.groups.some(g => g.name === SpecialMembershipRequestsEnabledGroup)
+      }
+      return false
     }
   },
   actions: {
@@ -119,6 +128,10 @@ export const useUserStore = defineStore('user', {
           this.acceptTermsDate = null
           this.acceptTermsDateOnLocalStorage = null
           this.termsOfUseChecked = false
+          // restore the global feature flags, dropping group-based overrides
+          useFeaturesStore().setFeatures(
+            (window as unknown as ImpressoGlobalMetadata).impressoFeatures
+          )
         })
     },
     setUserData(user: User | false) {
@@ -126,6 +139,13 @@ export const useUserStore = defineStore('user', {
         this.userData = new User({ ...user })
       } else {
         this.userData = false
+      }
+    },
+    // Temporary: enable features reserved to selected user groups. It only
+    // ever turns a feature on, so the global flag keeps working as before.
+    applyGroupFeatures() {
+      if (this.userHasSpecialMembershipRequestsGroup) {
+        useFeaturesStore().setFeatureEnabled('specialMembershipRequests', true)
       }
     },
     async refreshUser() {
@@ -137,6 +157,7 @@ export const useUserStore = defineStore('user', {
             ...d
           })
           this.userData = user
+          this.applyGroupFeatures()
           return user
         })
         .catch(err => {

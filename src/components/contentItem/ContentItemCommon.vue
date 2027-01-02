@@ -9,13 +9,13 @@
         <RouterLink v-if="showLink" :to="routerLinkUrl" v-html="contentItemTitle"></RouterLink>
         <span v-else v-html="contentItemTitle"></span>
       </h2>
-      <div v-if="props.showOcrQuality" class="ml-auto">
-        <ContentItemOcrQuality :contentItem="props.contentItem" />
-      </div>
     </div>
 
-    <!-- mediaSource -->
-    <div v-if="shouldShowMediaSource || shouldShowDate || shouldShowPages">
+    <!-- mediaSource: where was it published, and whose collection is it from? -->
+    <div
+      v-if="shouldShowMediaSource || shouldShowDate || shouldShowPages || shouldShowProvider"
+      class="pt-1"
+    >
       <MediaSourceLabel
         v-if="shouldShowMediaSource"
         :item="{
@@ -37,10 +37,29 @@
         {{ shouldShowMediaSource || shouldShowDate ? '&mdash;' : '' }}
         <span v-html="$t('pp', { pages }, contentItem.facsimile.pagesCount)"> </span>
       </template>
+      <template v-if="shouldShowProvider">
+        {{ ' ' }}
+        <span class="d-inline-block">
+          {{ shouldShowMediaSource || shouldShowDate || shouldShowPages ? '&mdash;' : '' }}
+          <DataProviderLabel
+            :item="{ id: contentItem.meta.partnerId, name: contentItem.meta.partnerId }"
+            show-link
+            as-label
+          />
+        </span>
+      </template>
     </div>
 
-    <!-- date and type -->
-    <div v-if="shouldShowType || showProvider || props.showSpecs || props.showId">
+    <!-- type and text: what is it? -->
+    <div
+      v-if="
+        shouldShowType ||
+        props.showSpecs ||
+        props.showOcrQuality ||
+        props.showId ||
+        rightsInTypeLine
+      "
+    >
       <span v-if="shouldShowType" class="small-caps">
         {{ $t(`buckets.type.${contentItem.text.itemType}`) }}
 
@@ -60,23 +79,35 @@
         </div>
       </span>
 
-      <!-- copyright and provider -->
-      <template v-if="props.showProvider">
-        &mdash;
-        <span>{{ $t(`buckets.copyright.${contentItem.access.copyright}`) }}</span>
+      <!-- OCR or ASR quality: describes the text, like the reading time -->
+      <template v-if="props.showOcrQuality">
         {{ ' ' }}
-        <DataProviderLabel
-          v-if="contentItem.meta.partnerId"
-          :item="{ id: contentItem.meta.partnerId, name: contentItem.meta.partnerId }"
-          show-link
-          class="d-inline-block"
-        ></DataProviderLabel>
+        <span class="d-inline-block">
+          {{ shouldShowType || props.showSpecs ? '&mdash;' : '' }}
+          <ContentItemOcrQuality :contentItem="props.contentItem" />
+        </span>
       </template>
 
       <!-- ID -->
       <template v-if="props.showId">
-        &mdash;
-        <ContentItemIdLabel :id="contentItem.id" />
+        {{ ' ' }}
+        <span class="d-inline-block">
+          {{ shouldShowType || props.showSpecs || props.showOcrQuality ? '&mdash;' : '' }}
+          <ContentItemIdLabel :id="contentItem.id" />
+        </span>
+      </template>
+
+      <!-- rights, in lists that don't show the access status -->
+      <template v-if="rightsInTypeLine">
+        {{ ' ' }}
+        <span class="d-inline-block">
+          {{
+            shouldShowType || props.showSpecs || props.showOcrQuality || props.showId
+              ? '&mdash;'
+              : ''
+          }}
+          <RightsLabel :copyright="contentItem.access.copyright" />
+        </span>
       </template>
     </div>
 
@@ -101,26 +132,7 @@
       ></li>
     </ul>
     <!-- collections -->
-    <div v-if="shouldShowCollections" class="d-flex flex-wrap align-items-center">
-      <div class="badge badge-light my-1 mr-1 very-small-caps">{{ $t('collections') }}</div>
-
-      <div
-        v-for="(collection, i) in contentItem.semanticEnrichments.collections"
-        v-bind:key="i"
-        class="m-1 font-size-inherit d-flex align-items-center bg-info pl-2 rounded"
-      >
-        <router-link
-          v-bind:to="{ name: 'collection', params: { collection_id: collection.id } }"
-          title="View collection"
-          class="text-decoration-underline"
-        >
-          {{ collection.title }}
-        </router-link>
-        <button class="btn btn-transparent p-1" @click="emit('remove-collection', collection.id)">
-          <Icon name="cross" :scale="0.75" class="ml-1" />
-        </button>
-      </div>
-    </div>
+    <CollectionLinks v-if="props.showCollections" class="mt-1" :collections="collections" />
     <!-- named entities -->
     <div v-if="props.showSemanticEnrichments" class="mt-1 d-flex flex-wrap gap-2 mb-2">
       <div v-for="entityType in semanticEnrichmentTypes" :key="entityType">
@@ -153,32 +165,41 @@
       </div>
     </div>
 
-    <div v-if="shouldShowTopics" class="mb-3">
-      <b-badge variant="light" class="mr-1 very-small-caps d-inline-block">{{
-        $t('topics')
-      }}</b-badge>
-      <div class="fluid-container">
-        <div class="row">
-          <div
-            :class="contentItemTopicClasses"
-            v-for="topic in contentItem.semanticEnrichments.topics"
-            :key="topic.id"
-          >
-            <ContentItemTopicItem :item="topic" />
-          </div>
-        </div>
-      </div>
-    </div>
+    <ContentItemTopics
+      v-if="shouldShowTopics"
+      class="mb-3"
+      :topics="contentItem.semanticEnrichments.topics"
+      :topicClasses="props.contentItemTopicClasses"
+      :compact="props.compactTopics"
+    />
     <!-- add to collection! -->
     <div class="d-flex justify-content-between flex-wrap align-items-center gap-2">
-      <!-- content item access -->
-      <ContentItemAccess v-if="props.showContentItemAccess" :item="props.contentItem" />
-      <div v-if="props.enableAddToCollection">
-        <CollectionAddTo
-          :contentItem="props.contentItem"
-          right
-          :items="itemWithCollections"
-          :text="$t('actions.addToCollection')"
+      <!-- rights and content item access: what may I do with it? -->
+      <div class="ContentItemCommon__access d-flex flex-wrap align-items-center">
+        <RightsLabel
+          v-if="shouldShowRights && props.showContentItemAccess"
+          :copyright="contentItem.access.copyright"
+        />
+        <ContentItemAccess
+          v-if="props.showContentItemAccess"
+          :item="props.contentItem"
+          :accessDimensions="props.accessDimensions"
+        >
+        </ContentItemAccess>
+        <ContentItemSimilarityScore
+          v-if="props.showSimilarityScore"
+          :score="props.contentItem.relevanceScore"
+        />
+      </div>
+      <div
+        v-if="props.enableAddToCollection || props.enableShare"
+        class="d-flex flex-wrap align-items-center gap-1"
+      >
+        <ShareContentItemModalButton v-if="props.enableShare" :item="props.contentItem" />
+        <AddToCollectionButton
+          v-if="props.enableAddToCollection"
+          :content-item="currentContentItem"
+          @change="onCollectionChange"
         />
       </div>
     </div>
@@ -190,21 +211,25 @@ import type {
   ContentItemSemanticEnrichments
 } from '@/models/generated/canonical/contentItem'
 import { Routes } from '@/router/routes'
-import { computed } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { RouteLocationRaw } from 'vue-router'
+import RightsLabel from './RightsLabel.vue'
 import DataProviderLabel from '@/components/modules/lists/DataProviderLabel.vue'
 import Icon from '@/components/base/Icon.vue'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
 import { getSeekTimeInSeconds, timeToSeconds } from '../audio/utils'
 import ContentItemAccess from '../ContentItemAccess.vue'
 import InfoButton from '../base/InfoButton.vue'
-import ContentItemTopicItem from '../modules/lists/ContentItemTopicItem.vue'
+import ContentItemTopics from './ContentItemTopics.vue'
 import Ellipsis from '../modules/Ellipsis.vue'
 import ItemSelector from '../modules/ItemSelector.vue'
-import CollectionAddTo from '@/components/modules/CollectionAddTo.vue'
-import { ItemWithCollections } from '../modules/CollectionAddToList.vue'
+import { applyCollectionChange, type CollectionChange } from '@/logic/contentItemCollections'
+import CollectionLinks from './CollectionLinks.vue'
+import AddToCollectionButton from '@/components/contentItem/AddToCollectionButton.vue'
 import ContentItemOcrQuality from './ContentItemOcrQuality.vue'
+import ContentItemSimilarityScore from './ContentItemSimilarityScore.vue'
 import ContentItemIdLabel from '../ContentItemIdLabel.vue'
+import ShareContentItemModalButton from '../ShareContentItemModalButton.vue'
 
 export interface ContentItemCommonProps {
   contentItem: ContentItem
@@ -223,13 +248,19 @@ export interface ContentItemCommonProps {
   showOcrQuality?: boolean
   showProvider?: boolean
   showSemanticEnrichments?: boolean
+  /** Only for results of a semantic search: other searches have an unbounded relevance score. */
+  showSimilarityScore?: boolean
   showSnippet?: boolean
   showSpecs?: boolean
   showType?: boolean
   showTopics?: boolean
+  /** Show only the strongest topics, with a button for the others. */
+  compactTopics?: boolean
   enableAddToCollection?: boolean
+  enableShare?: boolean
   entityTypes?: Array<keyof ContentItemSemanticEnrichments['namedEntities']>
   contentItemTopicClasses?: string
+  accessDimensions?: Array<'explore' | 'transcript' | 'facsimile'>
 }
 const props = withDefaults(defineProps<ContentItemCommonProps>(), {
   dateFormatter: 'long',
@@ -239,8 +270,23 @@ const props = withDefaults(defineProps<ContentItemCommonProps>(), {
 })
 
 const emit = defineEmits<{
-  (e: 'remove-collection', id: ContentItemSemanticEnrichments['collections'][0]['id']): void
+  'update:contentItem': [contentItem: ContentItem]
 }>()
+
+// The item as it is after a change in the "Save to collection" menu, until the
+// parent provides a new one.
+const changedContentItem = shallowRef<ContentItem | null>(null)
+watch(
+  () => props.contentItem,
+  () => (changedContentItem.value = null)
+)
+const currentContentItem = computed(() => changedContentItem.value ?? props.contentItem)
+const collections = computed(() => currentContentItem.value.semanticEnrichments?.collections ?? [])
+
+function onCollectionChange(change: CollectionChange) {
+  changedContentItem.value = applyCollectionChange(currentContentItem.value, change)
+  emit('update:contentItem', changedContentItem.value)
+}
 
 const contentItemTitle = computed(() => {
   if (props.contentItem.text?.title?.length > 0) {
@@ -287,10 +333,6 @@ const shouldShowMediaSource = computed(() => {
   return props.showMediaSource && !!props.contentItem.meta.mediaId
 })
 
-const shouldShowCollections = computed(() => {
-  return props.showCollections && !!props.contentItem.semanticEnrichments?.collections?.length
-})
-
 const shouldShowDate = computed(() => {
   return (
     props.showDate &&
@@ -304,8 +346,20 @@ const shouldShowTopics = computed(() => {
 })
 
 const shouldShowType = computed(() => {
-  return props.showType && !!props.contentItem.text?.itemType
+  const itemType = props.contentItem.text?.itemType
+  // "No type provided" would only add noise
+  return props.showType && !!itemType && itemType !== 'no-type'
 })
+
+const shouldShowProvider = computed(() => {
+  return props.showProvider && !!props.contentItem.meta?.partnerId
+})
+
+const shouldShowRights = computed(() => {
+  return props.showProvider && !!props.contentItem.access?.copyright
+})
+
+const rightsInTypeLine = computed(() => shouldShowRights.value && !props.showContentItemAccess)
 
 const shouldShowPages = computed(() => {
   return props.showSpecs && !isAudioContentItem.value && !!props.contentItem.facsimile?.pagesCount
@@ -336,15 +390,6 @@ const audioDuration = computed<number>(() => {
   } catch {
     return 0
   }
-})
-
-const itemWithCollections = computed(() => {
-  return [
-    {
-      itemId: props.contentItem.id,
-      collectionIds: props.contentItem.semanticEnrichments?.collections?.map(c => c.id)
-    }
-  ] as ItemWithCollections[]
 })
 
 const pages = computed(() => {
@@ -392,12 +437,14 @@ const formattedReadingTimeParams = computed<{
     "listeningTime": "Listening time: {minutes}m {seconds}s",
     "readingTime": "Reading time: {minutes}m ({tokens} tokens)",
     "longReadingTime": "Reading time: {hours}h ({tokens} tokens)",
-    "reducedReadingTime": "Reading time: < 1 min",
-    "collections": "Collections"
+    "reducedReadingTime": "Reading time: < 1 min"
   }
 }
 </i18n>
 <style>
+.ContentItemCommon__access {
+  gap: 0.25rem 1.25rem;
+}
 .ContentItemCommon ul.ContentItemCommon__textMatches {
   list-style-type: none;
 }

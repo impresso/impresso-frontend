@@ -1,49 +1,50 @@
-<template lang="html">
-  <div class="InfoIgnoredFilters" v-if="ignoredFilters.length">
-    <em
-      class="small"
-      v-html="
+<template>
+  <div v-if="ignoredFilterTypes.length" class="InfoIgnoredFilters mb-2">
+    <em class="small">
+      {{
         $t(
           'numbers.ignoredFilters',
-          {
-            n: ignoredFilters.length
-          },
-          ignoredFilters.length
+          { n: $n(ignoredFilterTypes.length) },
+          ignoredFilterTypes.length
         )
-      "
-    />
-    &nbsp;
-    <InfoButton name="limited-search-filters" />
-    <ul>
-      <li v-for="(f, i) in ignoredFilters" :key="i" class="small-caps">
-        <span :title="$t(`label.${f.type}.title`)">
-          {{ $t(`label.${f.type}.title`) }}
-        </span>
+      }}
+    </em>
+    <InfoButton :name="infoButtonName" class="ml-1">
+      <template #details>
+        <details class="text-left border-top pt-2 mt-2">
+          <summary>{{ $t('Details') }}</summary>
+          <ul class="p-0 pl-3 m-0">
+            <li v-for="(type, index) in ignoredFilterTypes" :key="index">
+              {{
+                $te(`label.${type}.filterTitle`)
+                  ? $t(`label.${type}.filterTitle`)
+                  : $t(`label.${type}.title`, 1)
+              }}
+            </li>
+          </ul>
+        </details>
+      </template>
+    </InfoButton>
+    <ul v-if="showInline">
+      <li v-for="(type, index) in ignoredFilterTypes" :key="index" class="small-caps">
+        {{ $t(`label.${type}.title`, 1) }}
       </li>
     </ul>
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import type { FilterType } from '@/models'
 import InfoButton from './InfoButton.vue'
 
-export default {
-  props: {
-    ignoredFilters: {
-      type: Array,
-      default() {
-        return []
-      }
-    },
-    infoButtonName: {
-      type: String,
-      default: 'limited-search-filters'
-    }
-  },
-  components: {
-    InfoButton
+withDefaults(
+  defineProps<{
+    ignoredFilterTypes: FilterType[]
+    infoButtonName?: string
+    showInline?: boolean
+  }>(),
+  {
+    infoButtonName: 'how-search-work-with-search-filters'
   }
-}
+)
 </script>
-
-<style lang="css" scoped></style>

@@ -1,3 +1,4 @@
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 import Helpers from '@/plugins/Helpers'
 import FacetModel from '@/models/Facet'
 import Topic from '@/models/Topic'
@@ -136,6 +137,8 @@ export const buildEmptyFacets = <T extends FacetType>(facetTypes: T[]) =>
   searchResponseToFacetsExtractor(facetTypes)(DefaultEmptyApiResponse)
 
 const LabelExtractors = {
+  partner: (bucket?: Bucket<Entity>): string | undefined =>
+    bucket && getDataProviderLabel({ ...bucket.item, id: bucket.value }),
   name: (bucket?: Bucket<Entity>): string | undefined => {
     return isEntityWithName(bucket?.item) ? bucket?.item.name : bucket?.item?.label
   },
@@ -175,6 +178,8 @@ export function getBucketLabel(
       nag: LabelExtractors.name,
       organisation: LabelExtractors.name,
       newspaper: LabelExtractors.name,
+      partner: LabelExtractors.partner,
+      mediaSource: LabelExtractors.name,
       topic: LabelExtractors.topic,
       collection: LabelExtractors.name,
       year: LabelExtractors.year
@@ -183,4 +188,16 @@ export function getBucketLabel(
   const label = extractor(bucket, type, vueInstance) ?? bucket?.label ?? bucket?.value
 
   return label != null ? String(label) : undefined
+}
+
+/**
+ * Lexical overlap is fractional, but histogram bars have whole-number bounds:
+ * the 98% - 99% bar also counts 99.45%. Extend the upper bound to cover the
+ * whole bar without exceeding 100%.
+ */
+export function lexicalOverlapBarToRange([lower, upper]: [number | string, number | string]): [
+  string,
+  string
+] {
+  return [String(lower), String(Math.min(Number(upper) + 0.999, 100))]
 }

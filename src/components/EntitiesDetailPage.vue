@@ -44,7 +44,8 @@
             <div v-if="description">"<span v-html="description" />" (wikidata)</div>
           </b-navbar>
           <b-navbar-nav v-if="tab.name === 'content-items' || tab.name === 'mentions'" class="px-2">
-            <li>
+            <li class="d-flex align-items-center gap-2">
+              <span class="small-caps text-nowrap">{{ $t('sortBy') }}</span>
               <i-dropdown
                 v-model="orderBy"
                 v-bind:options="orderByOptions"
@@ -139,24 +140,26 @@
           </section>
         </b-navbar>
         <div class="position-relative mt-4">
-          <timeline :domain="[startYear, endYear]" :contrast="false" :values="timevalues">
-            <template v-slot="tooltipScope">
-              <div v-if="tooltipScope.tooltip.item">
-                {{ $d(tooltipScope.tooltip.item?.t ?? 0, 'year') }} &middot;
+          <SearchFacetTimeline
+            facetType="year"
+            searchIndex="search"
+            :filters="timelineFilters"
+            :domain="[startYear, endYear]"
+            itemsClass=""
+            :errorLoadingItemsMessage="$t('timelineLoadError')"
+            :listIsEmptyMessage="$t('noContentItems')"
+          >
+            <template #tooltip="{ tooltip }">
+              <div v-if="tooltip.item">
+                {{ $d(tooltip.item.t ?? 0, 'year') }} &middot;
                 <span
                   v-html="
-                    $t(
-                      'numbers.contentItems',
-                      {
-                        n: $n(tooltipScope.tooltip.item?.w ?? 0)
-                      },
-                      tooltipScope.tooltip.item?.w ?? 0
-                    )
+                    $t('numbers.contentItems', { n: $n(tooltip.item.w ?? 0) }, tooltip.item.w ?? 0)
                   "
                 ></span>
               </div>
             </template>
-          </timeline>
+          </SearchFacetTimeline>
         </div>
         <b-container fluid class="my-3">
           <!-- <h2>Facets – top ten buckets</h2> -->
@@ -208,13 +211,14 @@
 
 <script lang="ts">
 import Pagination from '@/components/modules/Pagination.vue'
-import Timeline from '@/components/modules/Timeline.vue'
+import SearchFacetTimeline from '@/components/SearchFacetTimeline.vue'
 import ArticleItem from '@/components/modules/lists/ArticleItem.vue'
 import MentionItem from '@/components/modules/lists/MentionItem.vue'
 import StackedBarsPanel from '@/components/modules/vis/StackedBarsPanel.vue'
 import Facet from '@/models/Facet'
 import { getImpressoMetadata } from '@/models/ImpressoMetadata'
 import SearchQuery from '@/models/SearchQuery'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { searchFacets as searchFacetsService } from '@/services'
 import type { FindQuery as FindContentItemsQuery } from '@/services/types/contentItems'
 import type { FindQuery as FindMentionsQuery } from '@/services/types/mentions'
@@ -225,7 +229,7 @@ import { useUserStore } from '@/stores/user'
 import { getWikimediaRedirectFileUrl } from '@/util/wikimedia'
 import { mapStores } from 'pinia'
 import { PropType } from 'vue'
-import { FacetType } from '@/models'
+import type { FacetType, Filter } from '@/models'
 
 import Article from '@/models/Article'
 import Bucket from '@/models/Bucket'
@@ -240,7 +244,6 @@ export type EntityFacetType = Exclude<FacetType, 'textReuseCluster' | 'textReuse
 export interface IData {
   entity: any
   mentions: any[]
-  timevalues: any[]
   tab: { name?: TabId; label?: string }
   paginationList: {
     perPage: number
@@ -274,7 +277,6 @@ export default {
     ({
       entity: null,
       mentions: [],
-      timevalues: [],
       tab: {},
       paginationList: {
         perPage: 10,
@@ -287,7 +289,7 @@ export default {
       facets: []
     }) satisfies IData,
   components: {
-    Timeline,
+    SearchFacetTimeline,
     Pagination,
     ArticleItem,
     MentionItem,
@@ -300,6 +302,9 @@ export default {
     },
     endYear() {
       return getImpressoMetadata().impressoDocumentsYearSpan?.lastYear
+    },
+    timelineFilters(): Filter[] {
+      return [{ type: 'entity', q: this.entity.id }]
     },
     preferredImageStyle() {
       return {
@@ -350,46 +355,20 @@ export default {
       text: string
     }[] {
       if (this.tab.name === 'content-items') {
-        return [
-          {
-            value: 'date',
-            text: this.$t('sort.publicationDate.asc')
-          },
-          {
-            value: '-date',
-            text: this.$t('sort.publicationDate.desc')
-          },
-          {
-            value: 'relevance',
-            text: this.$t('sort.relevanceArticles.asc')
-          },
-          {
-            value: '-relevance',
-            text: this.$t('sort.relevanceArticles.desc')
-          }
-        ] satisfies {
-          value: FindContentItemsQuery['order_by']
-          text: string
-        }[]
+        return toOrderByOptions<NonNullable<FindContentItemsQuery['order_by']>>(this.$t, [
+          '-date',
+          'date',
+          '-relevance',
+          'relevance'
+        ])
       }
 
       return [
-        {
-          value: undefined,
-          text: this.$t('sort.relevanceArticles.asc')
-        },
-        {
-          value: 'id',
-          text: this.$t('sort.idMentions.asc')
-        },
-        {
-          value: '-id',
-          text: this.$t('sort.idMentions.desc')
-        }
-      ] satisfies {
-        value: FindMentionsQuery['order_by']
-        text: string
-      }[]
+        { value: undefined, text: this.$t('sortDefault') },
+        ...toOrderByOptions<NonNullable<FindMentionsQuery['order_by']>>(this.$t, ['id', '-id'], {
+          id: 'date'
+        })
+      ]
     },
     tabs(): { name: TabId; label: string }[] {
       return [
@@ -406,17 +385,9 @@ export default {
             this.entity.countItems
           ),
           name: 'content-items'
-        },
-        {
-          label: this.$t(
-            'tabs.mentions',
-            {
-              count: this.$n(this.entity.countMentions)
-            },
-            this.entity.countMentions
-          ),
-          name: 'mentions'
         }
+        // The 'mentions' tab is hidden: the middle layer no longer has the `mentions` service.
+        // Old links with `tab=mentions` open the overview.
       ]
     },
     preferredImage() {
@@ -446,9 +417,6 @@ export default {
       return this.entitiesStore.loadDetail(this.$route.params.entity_id as string)
     },
     async loadFacets() {
-      this.entitiesStore.loadTimeline(this.$route.params.entity_id as string).then(values => {
-        this.timevalues = values
-      })
       this.facets = []
       const query = {
         facets: this.facetTypes as string[],
@@ -572,6 +540,8 @@ a:hover {
   "en": {
     "count": "Mentioned only once {n} | Mentioned {n} times",
     "view": "View in context",
+    "noContentItems": "There are currently no content items for this entity in Impresso.",
+    "timelineLoadError": "Unable to load timeline data.",
     "confidence": {
       "l": "low"
     },

@@ -17,7 +17,16 @@
             body-class="bg-dark"
             @submitEmpty="onSubmitEmpty"
             v-on:submit="onSuggestion"
-          />
+            @open-explorer="openExplorer"
+          >
+            <template #extra-actions>
+              <RefineFiltersButton
+                ref="refineFiltersButtonRef"
+                :filters="filters"
+                @filters-changed="handleFiltersChanged"
+              />
+            </template>
+          </autocomplete>
         </div>
       </template>
 
@@ -36,15 +45,10 @@
           </template>
         </DataRundown>
         <div class="mb-5">
-          WebApp: Release
-          <a :href="impressoInfo.frontend.gitCommitUrl" target="_blank">
-            {{ impressoInfo.frontend.version }}
-          </a>
-          <br />
-          Middle Layer: Release
-          <a :href="impressoInfo.middleLayer.gitCommitUrl" target="_blank">
-            {{ impressoInfo.middleLayer.version }}
-          </a>
+          <ImpressoVersionInfo
+            :frontend="impressoInfo.frontend"
+            :middle-layer="impressoInfo.middleLayer"
+          />
           <br />
           GitHub organisation:
           <a :href="impressoInfo.project.repoUrl" target="_blank">
@@ -240,19 +244,26 @@
 
 <script>
 import Autocomplete from './Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
 import SearchTabs from './modules/SearchTabs.vue'
 import SearchPills from '@/components/SearchPills.vue'
 import TermsOfUseStatus from '@/components/TermsOfUseStatus.vue'
 import HomePageFooter from './HomePageFooter.vue'
 import Recipe from './Recipe.vue'
 import DataRundown from './dataRundown/DataRundown.vue'
-import { optimizeFilters, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
+import {
+  appendFilters,
+  optimizeFilters,
+  serializeFilters,
+  SupportedFiltersByContext
+} from '@/logic/filters'
 // import SearchQuery from '@/models/SearchQuery';
 import content from '@/assets/homepage.json'
 import { mapStores } from 'pinia'
 import { useUserStore } from '@/stores/user'
 import Icon from './base/Icon.vue'
 import LinkToModal from './LinkToModal.vue'
+import ImpressoVersionInfo from './ImpressoVersionInfo.vue'
 import { ViewDataRundown, ViewPlans } from '@/constants'
 
 const AllowedFilterTypes = SupportedFiltersByContext.search
@@ -304,9 +315,12 @@ export default {
       const sq = serializeFilters(optimizeFilters(filters).concat(this.ignoredFilters))
       this.$router.push({ name: 'search', query: { sq } })
     },
+    openExplorer(options) {
+      this.$refs.refineFiltersButtonRef?.openExplorer(options)
+    },
     onSuggestion(filter) {
       console.info('on suggestion')
-      this.handleFiltersChanged(this.filters.concat([filter]))
+      this.handleFiltersChanged(appendFilters(this.filters, filter))
     },
     onSubmitEmpty() {
       this.handleFiltersChanged(this.filters)
@@ -314,9 +328,11 @@ export default {
   },
   components: {
     Autocomplete,
+    RefineFiltersButton,
     Icon,
     SearchTabs,
     HomePageFooter,
+    ImpressoVersionInfo,
     SearchPills,
     Recipe,
     TermsOfUseStatus,

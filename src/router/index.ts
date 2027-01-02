@@ -5,22 +5,21 @@ import FaqPage from '@/pages/FaqPage.vue'
 import IssuePage from '@/components/IssuePage.vue'
 import UserLoginPage from '@/components/UserLoginPage.vue'
 import TestPage from '@/components/TestPage.vue'
-import NewspapersExplorerPage from '@/components/NewspapersExplorerPage.vue'
-import NewspapersDetailPage from '@/components/NewspapersDetailPage.vue'
 import EntitiesTemporaryPage from '@/components/EntitiesTemporaryPage.vue'
 import EntitiesDetailPage from '@/components/EntitiesDetailPage.vue'
-
-import TopicsExplorerPage from '@/components/TopicsExplorerPage.vue'
 import PowerUserVisualisation from '@/pages/PowerUserVisualisation.vue'
 
 import IssueViewerPage from '@/pages/IssueViewerPage.vue'
-import { getShortArticleId } from '@/logic/ids'
+import { getLongArticleId, getShortArticleId } from '@/logic/ids'
 import { useUserStore } from '@/stores/user'
 import { useViewsStore } from '@/stores/views'
 import { useNotificationsStore } from '@/stores/notifications'
 import { AnalyticsObject } from '@/plugins/analytics'
-import { Views, WebAppBaseUrl } from '@/constants'
+import { Views, ViewUserCollectionDisabled, WebAppBaseUrl } from '@/constants'
+import { useFeaturesStore } from '@/stores/features'
 import { Routes } from '@/router/routes'
+import { CommonQueryParameters } from '@/router/util'
+import { redirectLegacySearchFilters } from '@/logic/legacySearchFilters'
 
 console.debug('[router] Router with BASE_URL set to:', WebAppBaseUrl)
 
@@ -236,6 +235,9 @@ const router = createRouter({
     {
       path: '/collections',
       component: () => import('@/pages/Collections.vue'),
+      meta: {
+        requiresFeature: 'isUserCollectionEnabled'
+      },
       children: [
         {
           path: '',
@@ -258,14 +260,30 @@ const router = createRouter({
       ]
     },
     {
-      path: '/issue/:issue_id',
-      component: IssueViewerPage,
-      name: 'issue',
+      path: Routes.issuePage.path,
+      component: () => import('@/pages/IssuePage.vue'),
+      name: Routes.issuePage.name,
       props: true,
       meta: {
         requiresAuth: false,
         realm: 'issueviewer'
-      }
+      },
+      children: [
+        {
+          path: '',
+          redirect: { name: Routes.issuePage.children.overview.name }
+        },
+        {
+          path: Routes.issuePage.children.viewer.path,
+          name: Routes.issuePage.children.viewer.name,
+          component: () => import('@/components/issue/IssueViewer.vue')
+        },
+        {
+          path: Routes.issuePage.children.overview.path,
+          name: Routes.issuePage.children.overview.name,
+          component: () => import('@/components/ItemOverview.vue')
+        }
+      ]
     },
     {
       path: '/issue/:issue_id/view',
@@ -275,6 +293,24 @@ const router = createRouter({
       meta: {
         requiresAuth: false,
         realm: 'issueviewer'
+      },
+      // Legacy links only have `articleId`: open the content item page instead.
+      // The viewer itself always sets `contentItemId`, so its own URLs stay here.
+      beforeEnter: to => {
+        const {
+          [CommonQueryParameters.LegacyArticleId]: articleId,
+          [CommonQueryParameters.ContentItemId]: contentItemId,
+          [CommonQueryParameters.PageNumber]: _page,
+          ...query
+        } = to.query
+        if (typeof articleId !== 'string' || !articleId || contentItemId) return true
+        return {
+          name: 'contentItem',
+          params: {
+            content_item_id: getLongArticleId(to.params.issue_id, getShortArticleId(articleId))
+          },
+          query
+        }
       }
     },
     {
@@ -290,14 +326,14 @@ const router = createRouter({
     {
       path: '/issue/:issue_id/page/:page_id/article/:article_id',
       name: 'article',
+      // article_id can be a full content item ID or just its short form (e.g. i0001)
       redirect: to => ({
-        name: 'issue-viewer',
+        name: 'contentItem',
         params: {
-          issue_id: to.params.issue_id
-        },
-        query: {
-          p: (to.params.page_id as string).match(/p0*(\d+)$/)[1],
-          articleId: getShortArticleId(to.params.article_id as string)
+          content_item_id: getLongArticleId(
+            to.params.issue_id,
+            getShortArticleId(to.params.article_id as string)
+          )
         }
       })
     },
@@ -309,39 +345,6 @@ const router = createRouter({
       meta: {
         requiresAuth: false
       }
-    },
-    {
-      path: '/newspapers',
-      component: () => import('@/pages/Newspapers.vue'),
-      children: [
-        {
-          path: '',
-          component: NewspapersExplorerPage,
-          name: 'newspapers',
-          meta: {
-            requiresAuth: false,
-            realm: 'newspapers'
-          }
-        },
-        {
-          path: ':newspaper_id',
-          component: NewspapersDetailPage,
-          name: 'newspaper',
-          meta: {
-            requiresAuth: false,
-            realm: 'newspapers'
-          }
-        },
-        {
-          path: ':newspaper_id/metadata',
-          component: NewspapersDetailPage,
-          name: 'newspaper_metadata',
-          meta: {
-            requiresAuth: false,
-            realm: 'newspapers'
-          }
-        }
-      ]
     },
     {
       path: '/entities',
@@ -386,14 +389,6 @@ const router = createRouter({
       path: Routes.topics.path,
       component: () => import('@/pages/Topics.vue'),
       children: [
-        // {
-        //   path: '',
-        //   component: TopicsExplorerPage,
-        //   name: 'topics',
-        //   meta: {
-        //     requiresAuth: false
-        //   }
-        // },
         {
           path: Routes.topics.children.metadata.path,
           component: () => import('@/pages/TopicDetailPage.vue'),
@@ -431,24 +426,48 @@ const router = createRouter({
     },
     {
       name: 'contentItem',
-      path: '/content-item/:content_item_id',
-      alias: '/article/:article_id',
-      component: () => null,
-      beforeEnter: async to => {
-        const contentItemId = to.params.article_id || to.params.content_item_id
-        const ci = await services.contentItems.get(contentItemId as string)
-        return {
-          name: 'issue-viewer',
-          params: {
-            issue_id: ci.issueId
-          },
-          query: {
-            p: ci.facsimile?.pages?.[0]?.number,
-            articleId: getShortArticleId(ci.id),
-            text: '2'
-          }
+      path: Routes.contentItem.path,
+      // /content-item/<ID> and named links to the parent would otherwise leave
+      // the child <router-view> empty: only the parent record ends up matched.
+      redirect: { name: Routes.contentItem.children.transcript.name },
+      component: () => import('@/pages/ContentItemPage.vue'),
+      meta: {
+        requiresAuth: false,
+        realm: 'contentItem'
+      },
+      children: [
+        {
+          name: Routes.contentItem.children.transcript.name,
+          component: () => import('@/components/contentItem/ContentItemTranscript.vue'),
+          path: Routes.contentItem.children.transcript.path
+        },
+        {
+          name: Routes.contentItem.children.similarItems.name,
+          component: () => import('@/components/ListOfSimilarContentItems.vue'),
+          path: Routes.contentItem.children.similarItems.path
+        },
+        {
+          name: Routes.contentItem.children.citeAs.name,
+          component: () => import('@/components/contentItem/ContentItemCard.vue'),
+          path: Routes.contentItem.children.citeAs.path
+        },
+        {
+          name: Routes.contentItem.children.debug.name,
+          component: () => import('@/components/contentItem/ContentItemDebug.vue'),
+          path: Routes.contentItem.children.debug.path
         }
-      }
+      ]
+    },
+    {
+      // legacy /article/:article_id URLs open the content item page
+      name: 'legacyArticle',
+      path: '/article/:article_id',
+      redirect: to => ({
+        name: 'contentItem',
+        params: {
+          content_item_id: to.params.article_id
+        }
+      })
     },
 
     {
@@ -588,6 +607,7 @@ const router = createRouter({
     },
     {
       path: Routes.mediaSource.path,
+      alias: '/newspapers/:media_source_id',
       component: () => import('@/pages/MediaSourcePage.vue'),
       name: Routes.mediaSource.name,
       meta: {
@@ -597,6 +617,7 @@ const router = createRouter({
       children: [
         {
           path: Routes.mediaSource.children.metadata.path,
+          alias: 'metadata',
           component: () => import('@/components/mediaSource/MediaSourceMetadata.vue'),
           name: Routes.mediaSource.children.metadata.name
         },
@@ -620,6 +641,28 @@ const router = createRouter({
           path: Routes.mediaSource.children.firstPages.path,
           name: Routes.mediaSource.children.firstPages.name,
           component: () => import('@/components/mediaSource/MediaSourceFirstPages.vue'),
+          meta: {
+            requiresAuth: false
+          }
+        }
+      ]
+    },
+    {
+      path: Routes.dataProvider.path,
+      component: () => import('@/pages/DataProviderPage.vue'),
+      children: [
+        {
+          path: Routes.dataProvider.children.overview.path,
+          name: Routes.dataProvider.children.overview.name,
+          component: () => import('@/components/ItemOverview.vue'),
+          meta: {
+            requiresAuth: false
+          }
+        },
+        {
+          path: Routes.dataProvider.children.contentItems.path,
+          name: Routes.dataProvider.children.contentItems.name,
+          component: () => import('@/components/ListOfContentItems.vue'),
           meta: {
             requiresAuth: false
           }
@@ -659,6 +702,8 @@ router.beforeEach((to, from, next) => {
   }
   next()
 })
+
+router.beforeEach(redirectLegacySearchFilters)
 
 router.beforeEach(
   /**
@@ -705,6 +750,23 @@ router.beforeEach(
     }
   }
 )
+
+router.beforeEach((to, from, next) => {
+  // Block routes whose feature is disabled and explain why in an info modal.
+  const featureGetter = to.meta.requiresFeature as 'isUserCollectionEnabled' | undefined
+  if (featureGetter && !useFeaturesStore()[featureGetter]) {
+    console.info('[router/index] Route blocked, feature disabled:', featureGetter, to.path)
+    useViewsStore().setView(ViewUserCollectionDisabled)
+    // on first load there is nowhere to go back to
+    if (from.name) {
+      next(false)
+    } else {
+      next({ name: 'home', replace: true })
+    }
+    return
+  }
+  next()
+})
 
 router.beforeEach((to, from, next) => {
   const pathWithPrefix = String(WebAppBaseUrl + to.path).replace(/\/+/g, '/')

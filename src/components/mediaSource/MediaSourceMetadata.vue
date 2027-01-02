@@ -13,7 +13,7 @@
       >
         <div class="py-2">
           <div class="font-weight-bold very-small mb-2">{{ $t('property.' + prop) }}</div>
-          <div class="border rounded px-2 bg-light d-inline-block">
+          <div class="MediaSourceMetadata__value border rounded px-2 bg-light d-inline-block">
             <div class="d-flex flex-wrap gap-3" v-if="prop === 'institutionLogos'">
               <img
                 v-for="src in institutionLogosSrc"
@@ -24,7 +24,7 @@
               />
             </div>
             <template v-else>
-              <div v-for="(value, i) in values" :key="i" v-html="value"></div>
+              <div v-for="(value, i) in values" :key="i" v-html="urlsToHtml(value)"></div>
             </template>
           </div>
         </div>
@@ -129,7 +129,7 @@ const mappedProperties = computed(() => {
     if (!mapped[category][prop.id]) {
       mapped[category][prop.id] = []
     }
-    mapped[category][prop.id].push(urlsToHtml(prop.value))
+    mapped[category][prop.id].push(prop.value)
   })
   return mapped
 })
@@ -145,8 +145,7 @@ const downloadAsCSV = () => {
         rows.push([
           index === 0 ? category : '',
           index === 0 ? property : '',
-          // Strip HTML tags for CSV export
-          value.replace(/<[^>]*>/g, '')
+          value
         ])
       })
     })
@@ -177,6 +176,17 @@ const downloadAsCSV = () => {
   document.body.removeChild(link)
 }
 </script>
+<style scoped>
+/* Long links wrap and logos shrink, so that a value never covers the next field. */
+.MediaSourceMetadata__value {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.MediaSourceMetadata__value .logo {
+  max-width: 100%;
+}
+</style>
 <i18n lang="json">
 {
   "en": {

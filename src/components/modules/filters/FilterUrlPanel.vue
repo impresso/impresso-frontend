@@ -43,7 +43,7 @@ import { computed } from 'vue'
 import type { Filter } from '@/models'
 import { toSerializedFilters } from '@/logic/filters'
 
-interface Props {
+export interface Props {
   filters: Filter[]
 }
 

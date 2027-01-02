@@ -25,13 +25,13 @@
 import Pagination from '../Pagination.vue'
 
 // 1. Define TypeScript interfaces for your strongly-typed props
-interface PaginationList {
+export interface PaginationList {
   perPage: number
   currentPage: number
   totalRows: number
 }
 
-interface Props {
+export interface Props {
   hidePagination?: boolean
   width?: string
   items?: any[] // Replace 'any' with your actual Item type if available

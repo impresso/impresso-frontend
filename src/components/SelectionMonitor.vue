@@ -7,13 +7,17 @@
     <ModalDraggable
       center-on-mount
       respect-boundaries
+      show-drag-hint
       class="SelectionMonitor bg-light border border-dark rounded shadow pointer-events-auto"
       :data-testid="`selection-monitor-${monitor.type}-${monitor.scope}-${monitor.searchIndex}`"
-      :title="$t('selectionMonitorTitle', { type: $t(`tabs_${monitor.type}_${monitor.scope}`) })"
+      :title="
+        isEntity
+          ? $t(`tabs_${monitor.type}_${monitor.scope}`)
+          : $t('selectionMonitorTitle', { type: $t(`tabs_${monitor.type}_${monitor.scope}`) })
+      "
       handle-class="pl-3 d-flex justify-content-between align-items-center gap-2"
     >
       <template #header-actions>
-        <Icon name="dots" :scale="0.3" :stroke-width="8" class="m-1" color="black" />
         <button
           class="btn btn-transparent text-dark"
           type="button"
@@ -48,13 +52,15 @@
               :item="monitor.item"
               :itemType="monitor.type"
               class="mx-3 mb-2 text-muted"
+              @more="hide"
             >
             </MediaSourcePreview>
 
             <EntityPreview
               class="mx-3 mb-2 text-muted"
-              v-else-if="['person', 'location', 'organisation', 'nag'].includes(monitor.type)"
+              v-else-if="isEntity || filterType === 'nag'"
               :item="monitor.item"
+              :in-entity-panel="isEntity"
               @more="hide"
             />
             <TopicPreview
@@ -62,6 +68,28 @@
               v-else-if="monitor.type === 'topic'"
               :item="monitor.item"
               @more="hide"
+            />
+            <div v-else-if="monitor.type === 'partner' && monitor.item?.id" class="mx-3 mb-2">
+              <router-link
+                class="btn btn-sm btn-outline-secondary"
+                :to="{
+                  name: Routes.dataProvider.children.overview.name,
+                  params: { provider_id: monitor.item.id }
+                }"
+                @click="hide"
+              >
+                {{ $t('exploreProvider') }}
+              </router-link>
+            </div>
+            <div
+              v-if="isEntity && monitor.displayTimeline"
+              class="mx-3 mb-2 small"
+              v-html="
+                $t(statsLabelKey, {
+                  count: $n(total),
+                  searchIndex: $t('searchIndexes.' + monitor.searchIndex)
+                })
+              "
             />
             <!-- timeline -->
             <div v-if="monitor.displayTimeline" class="mx-2">
@@ -126,7 +154,7 @@
                   "
                 />
               </BFormCheckbox>
-              <section class="border-top pt-2 my-2">
+              <section v-if="!isEntity || !monitor.displayTimeline" class="border-top pt-2 my-2">
                 <Ellipsis :initialHeight="100">
                   <div>
                     <span
@@ -188,17 +216,38 @@
             </ListOfItems>
           </template>
           <!-- actions -->
-          <div class="p-3 d-flex justify-content-between" v-if="monitor.displayActionButtons">
-            <button
-              @click.prevent.stop="applyFilter"
-              :disabled="shouldUpdateCurrentSearchFilters"
-              class="btn btn-sm btn-outline-primary"
-            >
-              {{ $t('actions.addToCurrentFilters') }}
-            </button>
-            <button @click.prevent.stop="hide" class="btn btn-sm btn-outline-primary">
+          <div class="p-3 d-flex justify-content-between gap-2" v-if="monitor.displayActionButtons">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button
+                @click.prevent.stop="replaceInSearch"
+                :disabled="!monitorItemAsFilter"
+                class="btn btn-sm btn-outline-primary"
+              >
+                {{ $t('replaceInSearch') }}
+              </button>
+              <button
+                @click.prevent.stop="addToSearch"
+                :disabled="!monitorItemAsFilter"
+                class="btn btn-sm btn-outline-primary"
+              >
+                {{ $t('actions.addToCurrentFilters') }}
+              </button>
+              <InfoButton
+                :name="$t('searchActionsInfoTitle')"
+                :default-content="$t('searchActionsInfo')"
+                teleport
+              >
+                <template #trigger>
+                  <span
+                    class="icon-link dripicons-information"
+                    :aria-label="$t('searchActionsInfoTitle')"
+                  />
+                </template>
+              </InfoButton>
+            </div>
+            <!-- <button @click.prevent.stop="hide" class="btn btn-sm btn-outline-primary">
               {{ $t('actions.close') }}
-            </button>
+            </button> -->
           </div>
           <!-- end actions -->
           <pre v-if="monitor.debug">{{ JSON.stringify(monitor, null, 2) }}</pre>
@@ -216,6 +265,7 @@ import { filtersItems as filterItemsService } from '@/services'
 import FilterFactory from '@/models/FilterFactory'
 import { useSelectionMonitorStore } from '@/stores/selectionMonitor'
 import EntityPreview from '@/components/entity/EntityPreview.vue'
+import InfoButton from '@/components/base/InfoButton.vue'
 import ItemLabel from '@/components/modules/lists/ItemLabel.vue'
 import ListOfItems from '@/components/ListOfItems.vue'
 import ModalDraggable from '@/components/ModalDraggable.vue'
@@ -226,13 +276,14 @@ import SelectionMonitorFilterRange from '@/components/SelectionMonitorFilterRang
 import TextReuseClusterMonitor from '@/components/TextReuseClusterMonitor.vue'
 import TextReusePassageItem from '@/components/modules/lists/TextReusePassageItem.vue'
 import type { TimelineValue } from '@/logic/facets'
+import { Routes } from '@/router/routes'
 import BFormCheckbox from './legacy/bootstrap/BFormCheckbox.vue'
 import Ellipsis from './modules/Ellipsis.vue'
 import Icon from './base/Icon.vue'
 import MediaSourcePreview from './mediaSource/MediaSourcePreview.vue'
 import TopicPreview from './topics/TopicPreview.vue'
 
-interface SelectionMonitorProps {
+export interface SelectionMonitorProps {
   /* This list of filters represent the current search filters */
   filters?: Filter[]
   startYear?: number
@@ -285,6 +336,7 @@ const filterType = computed(() => {
   const type = monitorType.value ?? ''
   return typeAliases[type] ?? type
 })
+const isEntity = computed(() => ['person', 'location', 'organisation'].includes(filterType.value))
 const monitorItem = computed(() => monitor.item as { id?: string; q?: string | string[] } | null)
 
 const editedMonitorItemAsFilter = ref<Filter | null>(null)
@@ -307,22 +359,6 @@ const monitorItemAsFilter = computed<Filter | null>(() => {
   }) as Filter
 })
 
-const shouldUpdateCurrentSearchFilters = computed(() => {
-  if (!monitorItemAsFilter.value) {
-    return false
-  }
-  const currentMatchingFilter = props.filters?.find(
-    filter =>
-      filter.type === monitorItemAsFilter.value.type &&
-      FilterFactory.filtersAreEqual(filter, monitorItemAsFilter.value)
-  )
-  if (!currentMatchingFilter) {
-    return false
-  }
-
-  // update (replace) the existing filter of the same type if there is one, instead of adding a new one
-  return FilterFactory.filtersAreEqual(monitorItemAsFilter.value, currentMatchingFilter)
-})
 const initialSearchFilters = computed<Filter[]>(() => {
   return monitor.initialSearchFilters || []
 })
@@ -437,22 +473,22 @@ const hide = (event?: MouseEvent) => {
   event?.stopImmediatePropagation()
 }
 
-const applyFilter = () => {
-  if (!shouldUpdateCurrentSearchFilters.value) {
-    emit('change', monitorFilters.value)
-    return
+const replaceInSearch = () => {
+  if (monitorItemAsFilter.value) {
+    emit('change', [monitorItemAsFilter.value])
   }
+}
 
-  const baseFilters = props.filters.filter(
-    filter => filter.type !== monitorItemAsFilter.value?.type
-  )
+const addToSearch = () => {
+  if (!monitorItemAsFilter.value) return
 
-  if (initialSearchFilters.value.length) {
-    emit('change', baseFilters.concat(initialSearchFilters.value))
-    return
+  const filters = [...props.filters]
+  for (const filter of [...initialSearchFilters.value, monitorItemAsFilter.value]) {
+    if (!filters.some(existing => FilterFactory.filtersAreEqual(existing, filter))) {
+      filters.push(filter)
+    }
   }
-
-  emit('change', baseFilters.concat(monitorItemAsFilter.value))
+  emit('change', filters)
 }
 
 watch(
@@ -464,7 +500,7 @@ watch(
 )
 
 watch(
-  () => monitor.type,
+  () => [monitor.type, monitor.item],
   () => {
     editedMonitorItemAsFilter.value = null
     monitorFiltersWithItems.value = []
@@ -572,6 +608,7 @@ watch(
 <i18n lang="json">
 {
   "en": {
+    "exploreProvider": "Explore this provider ...",
     "labels": {
       "applyCurrentSearchFilters": "Toggle current search query"
     },
@@ -595,8 +632,10 @@ watch(
     "types_textReuseClusterSize": "cluster size",
     "types_textReuseClusterDayDelta": "time span in days",
     "types_textReuseClusterLexicalOverlap": "lexical overlap",
+    "tabs_mention_overview": "mention",
     "tabs_collection_overview": "collection",
     "tabs_mediaSource_overview": "media source",
+    "tabs_issue_overview": "issue",
     "tabs_string_overview": "Text search",
     "tabs_permissionExplore_overview": "permission to explore in Web App",
     "tabs_permissionGetTranscript_overview": "permission to get transcript",
@@ -625,9 +664,10 @@ watch(
     "tabs_organisations_overview": "organisation",
     "tabs_newsagencies_overview": "news agency",
     "tabs_nag_overview": "news agency",
-    "tabs_imageContentType_overview": "image content type",
-    "tabs_imageVisualContent_overview": "image visual content",
+    "tabs_imageContentType_overview": "visual category",
+    "tabs_imageVisualContent_overview": "image detection",
     "tabs_imageTechnique_overview": "image technique",
+    "tabs_imageCommunicationGoal_overview": "image purpose",
     "actions.loading": "Loading…",
     "itemStatsEmpty": "No results apparently",
     "itemStats": "<b class='number'>{count}</b> {searchIndex}",
@@ -639,6 +679,9 @@ watch(
       "loadingTimelineItems": "Failed to load timeline items"
     },
     "selectionMonitorTitle": "Previewing: {type}",
+    "replaceInSearch": "Replace current search",
+    "searchActionsInfoTitle": "Search actions",
+    "searchActionsInfo": "<b>Replace current search</b> replaces the entire search with this item. <b>Add to search</b> keeps the current search and adds this item along with any context filters. <br/> <i>Note: The preview toggle does not affect either action.</i>",
     "timelineNoItems": "No timeline items to display"
   }
 }

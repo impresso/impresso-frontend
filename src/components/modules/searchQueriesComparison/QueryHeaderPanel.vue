@@ -9,13 +9,8 @@
       }"
     >
       <div class="p-2 container">
-        <b-tabs
-          pills
-          content-class="mt-3"
-          :class="`justify-content-${alignment}`"
-          v-if="comparable.type !== 'intersection'"
-        >
-          <template v-slot:tabs-end>
+        <div v-if="comparable.type !== 'intersection'">
+          <ul class="nav nav-pills" :class="`justify-content-${alignment}`">
             <!-- A -->
             <li v-if="left" class="nav-item">
               <div class="nav-link no-hover">
@@ -24,7 +19,10 @@
             </li>
             <li class="nav-item">
               <div class="nav-link active">
-                <span>{{ getTabLabel('query') }}</span>
+                <span v-if="comparable.type === 'query'">{{
+                  $t('tabs.query.active', { count: $n(total ?? 0) }, total ?? 0)
+                }}</span>
+                <span v-else>{{ $t('tabs.query.pick') }}</span>
               </div>
             </li>
             <!-- B -->
@@ -33,52 +31,72 @@
                 <div class="side right">B</div>
               </div>
             </li>
-          </template>
+          </ul>
 
-          <template v-slot:default>
+          <div class="tab-content mt-3">
             <div class="px-1 pb-2">
-              <search-pills
+              <SearchPills
                 :enable-add-filter="filters.length > 0"
                 :includedFilterTypes="supportedFilterTypes"
                 :filters="filters"
                 @changed="handleFiltersChanged"
               />
-              <InfoIgnoredFilters :ignoredFilters="ignoredFilters" />
-              <autocomplete v-on:submit="onSuggestion" />
+              <InfoIgnoredFilters
+                :ignored-filter-types="comparable.ignoredFilterTypes ?? []"
+                show-inline
+              />
+              <Autocomplete
+                :filters="queryFilters"
+                @submit="onSuggestion"
+                @open-explorer="refineFiltersButtonRef?.openExplorer($event)"
+              >
+                <template #extra-actions>
+                  <RefineFiltersButton
+                    ref="refineFiltersButtonRef"
+                    :filters="queryFilters"
+                    @filters-changed="handleFiltersChanged"
+                  />
+                </template>
+              </Autocomplete>
             </div>
-          </template>
-        </b-tabs>
+          </div>
+        </div>
 
         <!-- intersection -->
         <div class="row justify-content-between" v-if="containsComparison">
           <div class="col-auto w-100">
-            <b-tabs pills content-class="mt-3" class="justify-content-center">
-              <template v-slot:tabs-end>
+            <div>
+              <ul class="nav nav-pills justify-content-center">
                 <li v-for="(option, i) in modeOptions" :key="i" class="nav-item">
                   <a
                     class="nav-link"
                     :class="{ active: option === mode }"
-                    @click="$emit('mode-changed', option)"
+                    @click="emit('mode-changed', option)"
                   >
                     <div v-html="$t(`comparison.labels.${option}`)"></div>
                   </a>
                 </li>
-              </template>
+              </ul>
 
-              <template v-slot:default>
+              <div class="tab-content mt-3">
                 <section class="px-1 text-center">
-                  <h3>
+                  <h3 class="d-flex align-items-end justify-content-center gap-1">
                     <span
                       class="textbox-fancy"
-                      v-if="!isNaN(total)"
+                      v-if="hasTotal"
                       v-html="
                         $t(`comparison.titles.${comparable.type}`, {
-                          n: $n(total)
+                          n: $n(total ?? 0)
                         }, total)
                       "
                     ></span>
                     <span v-else>{{ $t(`comparison.titles.${mode}`) }}</span>
-                    <info-button class="ml-2" name="what-compare-and-inspect" />
+                    <InfoButton :name="helpId" :offset-options="helpOffset" teleport>
+                      <template #trigger>
+                        <span class="icon-link dripicons-information" aria-hidden="true"></span>
+                        <span class="sr-only">{{ $t(showsIntersectionCount ? 'intersectionHelp' : 'overviewHelp') }}</span>
+                      </template>
+                    </InfoButton>
                   </h3>
                   <div
                     v-if="mode === 'inspect'"
@@ -89,16 +107,15 @@
                     v-html="$t(`comparison.descriptions.${comparable.type}.compare`)"
                   />
                 </section>
-              </template>
-            </b-tabs>
+              </div>
+            </div>
           </div>
         </div>
       </div>
       <div class="search-button-wrapper">
         <router-link
-          v-if="comparable && searchPageLink(comparable) !== undefined"
           class="btn btn-outline-primary btn-sm"
-          :to="searchPageLink(comparable)"
+          :to="searchPageLink"
         >
           {{ $t('actions.searchMore') }}
           {{
@@ -112,146 +129,87 @@
   </div>
 </template>
 
-<script lang="ts">
-// import SearchQueryModel from '@/models/SearchQuery';
-import SearchPills from '../../SearchPills.vue'
-import InfoButton from '@/components/base/InfoButton.vue'
-import Autocomplete from '../../Autocomplete.vue'
-// import CollectionPicker from '../../base/CollectionPicker';
-import InfoIgnoredFilters from '../../base/InfoIgnoredFilters.vue'
-import { ComparableTypes, comparableToQuery } from '@/logic/queryComparison'
-import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
-import { PropType } from 'vue'
-import { Comparable } from '@/logic/queryComparison'
-import { RouteLocationRaw } from 'vue-router'
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
+import SearchPills from '@/components/SearchPills.vue'
+import InfoButton, { type InfoButtonProps } from '@/components/base/InfoButton.vue'
+import Autocomplete from '@/components/Autocomplete.vue'
+import RefineFiltersButton from '@/components/RefineFiltersButton.vue'
+import InfoIgnoredFilters from '@/components/base/InfoIgnoredFilters.vue'
+import { ComparableTypes, comparableToQuery, type Comparable } from '@/logic/queryComparison'
+import { appendFilters, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
+import type { FacetType, Filter } from '@/models'
 
-const SupportedFilterTypes = SupportedFiltersByContext.search as string[]
-
-export default {
-  data: () => ({
-    supportedFilterTypes: SupportedFilterTypes
-  }),
-  props: {
-    comparable: {
-      type: Object as PropType<Comparable>,
-      required: true
-    },
-    title: {
-      type: String
-    },
-    left: {
-      type: Boolean
-    },
-    mode: {
-      type: String
-    },
-    total: Number, // total items in selected collection.
-    /**
-     * list of available collections
-     */
-    collections: {
-      type: Array as PropType<{ name: string; id: string }[]>,
-      default() {
-        return []
-      }
-    },
-    comparisonOptions: {
-      type: Array as PropType<string[]>,
-      default() {
-        return ['intersection', 'diffA', 'diffB']
-      }
-    },
-    modeOptions: {
-      type: Array as PropType<string[]>,
-      default() {
-        return ['inspect', 'compare']
-      }
-    }
-  },
-  components: {
-    SearchPills,
-    Autocomplete,
-    // CollectionPicker,
-    InfoButton,
-    InfoIgnoredFilters
-  },
-  methods: {
-    /** @param {Filter[]} filters */
-    handleFiltersChanged(filters) {
-      const comparable = {
-        ...this.comparable,
-        query: { filters },
-        type: ComparableTypes.Query,
-        id: undefined
-      }
-      this.$emit('comparable-changed', comparable)
-    },
-    /** @param {string} id */
-    onCollectionSelected(id) {
-      const comparable = {
-        ...this.comparable,
-        type: ComparableTypes.Collection,
-        id,
-        query: undefined
-      }
-      this.$emit('comparable-changed', comparable)
-    },
-    /** @param {string} type */
-    getTabLabel(type) {
-      if (type === this.comparable.type) {
-        return this.$t(`tabs.${type}.active`, {
-          count: this.$n(this.total ?? 0)
-        }, this.total ?? 0)
-      }
-      return this.$t(`tabs.${type}.pick`)
-    },
-    /** @param {Filter} filter */
-    onSuggestion(filter) {
-      const filters = this.comparable?.query?.filters ?? []
-      const comparable = {
-        ...this.comparable,
-        query: { filters: filters.concat(filter) },
-        type: 'query',
-        id: undefined
-      }
-      this.$emit('comparable-changed', comparable)
-    },
-    /** @param {Comparable} c */
-    searchPageLink(comparable): RouteLocationRaw {
-      const searchQuery = comparableToQuery(comparable)
-      if (searchQuery == null)
-        return {
-          query: searchQuery as Record<string, any>
-        }
-      return {
-        name: 'search',
-        query: {
-          ...this.$route.query,
-          sq: serializeFilters(searchQuery.filters)
-        }
-      }
-    }
-  },
-  computed: {
-    /** @returns {string} */
-    alignment() {
-      if (this.comparable.type === 'intersection') {
-        return 'center'
-      }
-      return this.left ? 'start' : 'end'
-    },
-    /** @returns {boolean} */
-    containsComparison() {
-      return this.comparisonOptions.includes(this.comparable.type)
-    },
-    /** @returns {Filter[]} */
-    filters() {
-      return this.comparable?.query?.filters?.filter(d => d.type !== 'hasTextContents') ?? []
-    },
-    ignoredFilters() {
-      return this.filters.filter(d => !SupportedFilterTypes.includes(d.type))
-    }
+const props = withDefaults(
+  defineProps<{
+    comparable: Comparable
+    title?: string
+    left?: boolean
+    mode?: string
+    total?: number
+    collections?: { name: string; id: string }[]
+    comparisonOptions?: string[]
+    modeOptions?: string[]
+  }>(),
+  {
+    left: false,
+    collections: () => [],
+    comparisonOptions: () => ['intersection', 'diffA', 'diffB'],
+    modeOptions: () => ['inspect', 'compare']
   }
+)
+
+const emit = defineEmits<{
+  (e: 'mode-changed', mode: string): void
+  (e: 'comparable-changed', comparable: Comparable): void
+}>()
+
+const route = useRoute()
+const refineFiltersButtonRef = ref<{
+  openExplorer(options?: { initialQ?: string; initialType?: FacetType }): void
+} | null>(null)
+const supportedFilterTypes: string[] = [...SupportedFiltersByContext.search]
+const alignment = computed(() => (props.left ? 'start' : 'end'))
+const containsComparison = computed(() => props.comparisonOptions.includes(props.comparable.type))
+const hasTotal = computed(() => props.total != null && !Number.isNaN(props.total))
+const showsIntersectionCount = computed(
+  () => props.comparable.type === ComparableTypes.Intersection && hasTotal.value
+)
+const helpId = computed(() =>
+  showsIntersectionCount.value ? 'what-is-the-intersection-in-inspect-and-compare' : 'what-compare-and-inspect'
+)
+// Keep the panel inside the viewport when the count ends near the right edge.
+const helpOffset: InfoButtonProps['offsetOptions'] = ({ rects, placement, x }) => {
+  if (placement === 'left' || placement === 'right') return 4
+  const rightEdge = document.documentElement.clientWidth - rects.floating.width - 12
+  return { mainAxis: 4, crossAxis: Math.max(4, Math.min(x, rightEdge)) - x }
+}
+const queryFilters = computed(() => props.comparable.query?.filters ?? [])
+const filters = computed(() =>
+  queryFilters.value.filter(filter => filter.type !== 'hasTextContents')
+)
+
+const searchPageLink = computed<RouteLocationRaw>(() => {
+  const searchQuery = comparableToQuery(props.comparable)
+  if (searchQuery == null) return { query: undefined }
+  return {
+    name: 'search',
+    query: { ...route.query, sq: serializeFilters(searchQuery.filters) }
+  }
+})
+
+const handleFiltersChanged = (filters: Filter[]) => {
+  emit('comparable-changed', {
+    ...props.comparable,
+    query: { filters },
+    type: ComparableTypes.Query,
+    id: undefined
+  })
+}
+
+const onSuggestion = (filter: Filter | Filter[]) => {
+  handleFiltersChanged(appendFilters(queryFilters.value, filter))
 }
 </script>
 
@@ -362,12 +320,14 @@ export default {
 <i18n lang="json">
 {
   "en": {
+    "intersectionHelp": "About results in common",
+    "overviewHelp": "About Inspect & Compare",
     "comparison": {
       "labels": {
         "intersection": "inspect <div class='side left'>A</div> &amp; <div class='side right'>B</div>",
         "diffA": "<div class='side left'>A</div> not in <div class='side right'>B</div>",
         "diffB": "<div class='side right'>B</div> not in <div class='side left'>A</div>",
-        "inspect": "inspect <div class='side left'>A</div> + <div class='side right'>B</div>",
+        "inspect": "inspect <div class='side left'>A</div> &amp; <div class='side right'>B</div>",
         "compare": "compare <div class='side left'>A</div> &amp; <div class='side right'>B</div>"
       },
       "titles": {
@@ -377,8 +337,8 @@ export default {
       },
       "descriptions": {
         "intersection": {
-          "inspect": "Lists of newspapers, named entities and topics for results for <div class='side left'>A</div>, <div class='side right'>B</div> and in both <div class='side left'>A</div> and <div class='side right'>B</div>",
-          "compare": "Distribution of newspapers, named entities and topics for articles which appear both in <div class='side left'>A</div> and <div class='side right'>B</div>."
+          "inspect": "Three separate lists: results of <div class='side left'>A</div>, results in both <div class='side left'>A</div> and <div class='side right'>B</div>, and results of <div class='side right'>B</div>",
+          "compare": "One chart for each category: results of <div class='side left'>A</div> next to results of <div class='side right'>B</div>, with the results in both striped"
         }
       }
     },

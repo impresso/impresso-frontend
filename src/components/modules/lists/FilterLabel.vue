@@ -1,10 +1,48 @@
 <template>
-  <span v-html="$t(contextTranslationKey, contextTranslationOptions)" />
-  <template v-if="filterItems.length"
+  <span
+    v-if="filter.type !== 'embedding'"
+    v-html="$t(contextTranslationKey, contextTranslationOptions)"
+  />
+  <template v-if="contentItemId">
+    {{ ' '
+    }}<RouterLink
+      :to="{ name: Routes.contentItem.name, params: { content_item_id: contentItemId } }"
+      class="text-decoration-underline"
+      data-testid="content-item-id-link"
+      >{{ contentItemId }}</RouterLink
+    >
+  </template>
+  <template v-else-if="embedding"
+    >{{ ' ' }}{{ embedding.text ?? $t('label.embedding.unnamed') }}</template
+  >
+  <template v-if="filter.type !== 'embedding' && visibleItems.length"
     >{{ ' ' }}
-    <template v-for="(item, index) in filterItems" :key="index">
+    <template v-for="(item, index) in visibleItems" :key="item.id ?? index">
+      <RouterLink
+        v-if="filter.type === 'issue' && getIssueId(item)"
+        :to="{
+          name: Routes.issuePage.children.viewer.name,
+          params: { issue_id: getIssueId(item) }
+        }"
+      >
+        {{ item.name ?? item.label ?? getIssueId(item) }}
+      </RouterLink>
+      <span v-else-if="filter.type === 'year'">{{ item.id }}</span>
+      <span v-else-if="filter.type === 'month'">{{ $t(`buckets.month.${item.id}`) }}</span>
+      <span
+        v-else-if="filter.type === 'daterange' && isEntityWithDateRange(item)"
+        v-html="
+          $t('dates.fromTo', {
+            from: $d(toDate(item.start), 'shortUtc'),
+            to: $d(toDate(item.end), 'shortUtc')
+          })
+        "
+      />
+      <RouterLink v-else-if="filter.type === 'collection'" :to="`/collections/${item.id}`">
+        {{ item.name }}
+      </RouterLink>
       <ItemSelector
-        v-if="showItemSelector && String(item.id) !== 'undefined'"
+        v-else-if="hasId(item)"
         hideIcon
         :id="
           String(item.id) // @warning: permissionExplore and permissionGetTranscript are special cases as the ID in solr is different from the ID in the db, ID change is implemented in ItemSelector
@@ -16,13 +54,10 @@
         <span
           v-if="showType && filter.type !== 'string'"
           class="position-absolute sans very-small-caps text-muted"
-          :style="{
-            top: '-4px',
-            fontSize: '7px'
-          }"
+          :style="{ top: '-4px', fontSize: '7px' }"
           >{{ filter.type }}</span
         >
-        <span v-if="filter.type === 'string'" class="highlight precision-{{ item.precision }}">
+        <span v-if="filter.type === 'string'" :class="['highlight', `precision-${item.precision}`]">
           {{ item.id }}
         </span>
         <span
@@ -36,61 +71,63 @@
         >
         <span
           class="small-caps"
-          v-else-if="['imageContentType', 'imageVisualContent'].includes(filter.type)"
-          >{{ item.label }}</span
-        >
+          v-else-if="
+            [
+              'imageVisualContent',
+              'imageTechnique',
+              'imageCommunicationGoal',
+              'imageContentType'
+            ].includes(filter.type)
+          "
+          ><ImageTypeLabel :label="item.label ?? String(item.id)" :value="String(item.id)"
+        /></span>
         <template v-else-if="filter.type === 'topic'">
-          <span class="small-caps" v-if="item.label">
-            {{ item.label }}
-          </span>
+          <span class="small-caps" v-if="item.label">{{ item.label }}</span>
           <span class="small-caps" v-else-if="Array.isArray(item.excerpt) && item.excerpt.length">
             {{ item.excerpt.map(d => d.w).join(' · ') }}
           </span>
           <span v-else>{{ item.id }}</span>
         </template>
-        <span v-else-if="filter.type === 'partner'">{{ item.title }}</span>
-        <span v-else-if="filter.type === 'permissionExplore'">{{ item.title }}</span>
-        <span v-else-if="filter.type === 'permissionGetTranscript'">{{ item.title }}</span>
-        <span v-else-if="filter.type === 'permissionGetImage'">{{ item.title }}</span>
+        <span v-else-if="filter.type === 'partner'">{{ getDataProviderLabel(item) }}</span>
+        <span
+          v-else-if="
+            ['permissionExplore', 'permissionGetTranscript', 'permissionGetImage'].includes(
+              filter.type
+            )
+          "
+          >{{ item.title }}</span
+        >
         <span v-else>{{ item.name ?? item.id }}</span>
       </ItemSelector>
-      <span v-else-if="filter.type === 'year'">{{ item.id }}</span>
-      <span
-        v-else-if="['daterange'].includes(filter.type)"
-        v-html="
-          $t('dates.fromTo', {
-            from: $d(daterangeTranslationOptions.from, 'short'),
-            to: $d(daterangeTranslationOptions.to, 'short')
-          })
-        "
-      >
-      </span>
-      <RouterLink
-        class="collection"
-        v-else-if="filter.type === 'collection'"
-        :to="`/collections/${item.id}`"
-      >
-        {{ item.name }}
-      </RouterLink>
+      <span v-else>{{ item.name ?? item.label ?? item.id }}</span>
 
-      <template v-if="index < filterItems.length - 1">
+      <template v-if="index < visibleItems.length - 1">
         <span class="separator small-caps m-1"
           >{{ ' ' }}{{ $t(operatorTranslationKey) }}{{ ' ' }}</span
         >
       </template>
     </template>
+    <span v-if="hiddenCount > 0" class="small-caps text-muted">
+      {{ ' ' }}{{ $t('more', { count: hiddenCount }) }}
+    </span>
   </template>
 </template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
+import ImageTypeLabel from '@/components/ImageTypeLabel.vue'
 import ItemSelector from '../ItemSelector.vue'
 import type { Entity, FilterWithItems } from '@/models'
 import { isEntityWithDateRange } from '@/models/typeGuards'
-import { RouterLink } from 'vue-router'
+import { Routes } from '@/router/routes'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
 import { NumericRangeFacets } from '@/logic/facets'
+import { toMonths } from '@/logic/months'
 import { includes } from '@/util/fn.js'
+import { describeEmbeddingFilter } from '@/logic/embeddingFilter'
 
 type FilterLabelItem = Entity & {
+  uid?: string
   name?: string
   title?: string
   label?: string
@@ -101,9 +138,13 @@ type FilterLabelItem = Entity & {
   y?: number
 }
 
-const isFilterItem = (value: unknown): value is FilterLabelItem => {
-  return value != null && typeof value === 'object'
-}
+const isFilterItem = (value: unknown): value is FilterLabelItem =>
+  value != null && typeof value === 'object'
+
+const hasId = (item: FilterLabelItem) => item.id != null && String(item.id) !== 'undefined'
+// Until the API returns the full items, those created from the URL only have a `uid`.
+const getIssueId = (item: FilterLabelItem) => item.id ?? item.uid
+const toDate = (value?: string | number | Date) => new Date(value ?? 0)
 
 export interface FilterAsLabelProps {
   filter: FilterWithItems<FilterLabelItem>
@@ -115,9 +156,14 @@ const props = withDefaults(defineProps<FilterAsLabelProps>(), {
   limitNumberOfFilterItems: 5
 })
 
-const contextTranslationKey = computed(() => {
-  return `${props.filter.context ?? 'include'}.${props.filter.type}`
-})
+const embedding = computed(() =>
+  props.filter.type === 'embedding' ? describeEmbeddingFilter(props.filter) : null
+)
+const contentItemId = computed(() => embedding.value?.contentItemId)
+
+const contextTranslationKey = computed(
+  () => `${props.filter.context ?? 'include'}.${props.filter.type}`
+)
 
 const contextTranslationOptions = computed(() => {
   const options: { [key: string]: any } = {}
@@ -128,39 +174,14 @@ const contextTranslationOptions = computed(() => {
   return options
 })
 
-const daterangeTranslationOptions = computed(() => {
-  const options: { [key: string]: any } = {}
-  if (
-    props.filter.type === 'daterange' &&
-    Array.isArray(props.filter.items) &&
-    props.filter.items.length > 0
-  ) {
-    const firstItem = props.filter.items[0]
-    if (isEntityWithDateRange(firstItem)) {
-      options.from = new Date(firstItem.start ?? 0)
-      options.to = new Date(firstItem.end ?? 0)
-    }
-  }
-  return options
-})
-
-const operatorTranslationKey = computed(() => {
-  const op = props.filter.op ?? 'OR'
-  return `op.${op.toLowerCase()}`
-})
-
-const showItemSelector = computed(() => {
-  return filterItems.value.length > 0 && filterItems.value.some(item => item.id)
-})
+const operatorTranslationKey = computed(() => `op.${(props.filter.op ?? 'OR').toLowerCase()}`)
 
 const filterItems = computed<FilterLabelItem[]>(() => {
+  if (props.filter.type === 'month') return toMonths(props.filter.q).map(id => ({ id, label: id }))
   const itemsFromFilter = Array.isArray(props.filter?.items)
     ? props.filter.items.filter(isFilterItem)
     : []
-
-  if (itemsFromFilter.length > 0) {
-    return itemsFromFilter
-  }
+  if (itemsFromFilter.length > 0) return itemsFromFilter
   if (Array.isArray(props.filter.q)) {
     return props.filter.q
       .filter(value => value != null && value !== '')
@@ -168,6 +189,9 @@ const filterItems = computed<FilterLabelItem[]>(() => {
   }
   return []
 })
+
+const visibleItems = computed(() => filterItems.value.slice(0, props.limitNumberOfFilterItems))
+const hiddenCount = computed(() => filterItems.value.length - visibleItems.value.length)
 </script>
 <i18n lang="json">
 {
@@ -201,9 +225,11 @@ const filterItems = computed<FilterLabelItem[]>(() => {
       "title": "where title includes",
       "daterange": "published",
       "year": "published in",
+      "month": "published in the month of",
       "collection": "saved in",
       "language": "written in",
       "country": "printed in",
+      "issue": "in issue",
       "type": "- tagged as",
       "page": "on page <span class='number'>{page}</span>",
       "textReuseCluster": "showing up in clusters",
@@ -213,8 +239,10 @@ const filterItems = computed<FilterLabelItem[]>(() => {
       "permissionExplore": "with explore access:",
       "permissionGetTranscript": "with transcript access:",
       "permissionGetImage": "with facsimile access:",
-      "imageContentType": "with content type:",
-      "imageVisualContent": "being:"
+      "imageVisualContent": "with image detection:",
+      "imageTechnique": "with technique:",
+      "imageCommunicationGoal": "with purpose:",
+      "imageContentType": "with visual category:"
     },
     "exclude": {
       "sourceMedium": "not",
@@ -244,9 +272,11 @@ const filterItems = computed<FilterLabelItem[]>(() => {
       "title": "where title does not include",
       "daterange": "not published",
       "year": "not published in",
+      "month": "not published in the month of",
       "collection": "not saved in",
       "language": "not written in",
       "country": "not printed in",
+      "issue": "not in issue",
       "type": "- not tagged as",
       "page": "not on page <span class='number'>{page}</span>",
       "textReuseCluster": "not in clusters",
@@ -256,21 +286,11 @@ const filterItems = computed<FilterLabelItem[]>(() => {
       "permissionExplore": "without WebApp access:",
       "permissionGetTranscript": "without transcript access:",
       "permissionGetImage": "without facsimile access:",
-      "imageContentType": "without content type:",
-      "imageVisualContent": "not being:"
+      "imageVisualContent": "without image detection:",
+      "imageTechnique": "without technique:",
+      "imageCommunicationGoal": "without purpose:",
+      "imageContentType": "without visual category:"
     }
   }
 }
 </i18n>
-<style scoped>
-a.collection {
-  --impresso-text-decoration-color: currentColor;
-  font-family: var(--bs-font-sans-serif);
-
-  background-color: var(--impresso-color-pastel-blue-alpha-50);
-
-  padding: 2px 7px 4px;
-  border-radius: 3px;
-  white-space: nowrap;
-}
-</style>

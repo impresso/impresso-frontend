@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, waitFor } from 'storybook/test'
 import Timeline from './Timeline.vue'
 import type { TimelineProps } from './Timeline.vue'
 
@@ -82,4 +83,25 @@ export const Percentage: Story = {
     percentage: true,
     dataTestid: 'timeline-story-percentage'
   } as TimelineProps
+}
+
+/** Without any value above zero, the line lies on the axis and no peak is marked. */
+export const OnlyZeros: Story = {
+  args: {
+    ...Default.args,
+    values: defaultValues.map(value => ({ ...value, w: 0, w1: 0, p: 0 })),
+    brush: undefined,
+    brushable: false,
+    dataTestid: 'timeline-story-zeros'
+  } as TimelineProps,
+  play: async ({ canvas }) => {
+    const chart = canvas.getByTestId('timeline-story-zeros')
+    await waitFor(() => {
+      const line = chart.querySelector('path.curve')!.getBoundingClientRect()
+      const axis = chart.querySelector('.axis--x path.domain')!.getBoundingClientRect()
+      expect(line.width).toBeGreaterThan(0)
+      expect(Math.abs(line.top - axis.top)).toBeLessThan(2)
+    })
+    await expect(chart.querySelector('.peak')).not.toBeVisible()
+  }
 }

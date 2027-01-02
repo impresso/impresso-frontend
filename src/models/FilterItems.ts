@@ -13,6 +13,7 @@ export default class FilterItems<T = Entity> implements FilterWithItemsInterface
   context?: FilterContext
   precision?: Filter['precision']
   items: T[]
+  label?: string
   touched: boolean
 
   constructor({
@@ -22,7 +23,8 @@ export default class FilterItems<T = Entity> implements FilterWithItemsInterface
     q = '',
     op = 'OR',
     precision,
-    items = []
+    items = [],
+    label
   }: FilterWithItems<T> & { touched?: boolean }) {
     this.context = context
     this.type = type
@@ -42,6 +44,7 @@ export default class FilterItems<T = Entity> implements FilterWithItemsInterface
       this.items = items
     }
     this.context = context
+    this.label = label
   }
 
   setItems(items: string | string[]) {
@@ -53,6 +56,7 @@ export default class FilterItems<T = Entity> implements FilterWithItemsInterface
       type: this.type,
       q: this.q,
       op: this.op,
+      label: this.label,
       ...(this.context !== contexts.INCLUDE ? { context: this.context } : {})
     }
   }

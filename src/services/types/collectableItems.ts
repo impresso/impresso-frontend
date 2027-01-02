@@ -47,7 +47,11 @@ interface Params {
 }
 
 export type ICollectableItemsService = {
-  create(data: AddCollectableItemsFromFilters, params: Params): Promise<unknown>
+  /** The job reports the outcome of the addition. Older API versions do not return it. */
+  create(
+    data: AddCollectableItemsFromFilters,
+    params: Params
+  ): Promise<{ job?: Record<string, unknown> } | undefined>
 
   patch(
     id: NullableId,

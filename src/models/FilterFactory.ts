@@ -95,10 +95,19 @@ const buildFilter = (filterData: any | Filter): Filter => {
  */
 const flattenFilterQ = (q: Filter['q']): string => (Array.isArray(q) ? q.join(' ') : (q ?? ''))
 
-const normalizeFilter = (filter: Filter) => {
-  const { key, items, q, ...rest } = filter as FilterData
-  return { ...rest, q: flattenFilterQ(q as Filter['q']) }
-}
+/**
+ * Keeps only what a filter selects, with the default values filled in. Interface state
+ * (`touched`, `key`, `items`, ...) differs between a filter from the URL, one from the API
+ * and one created here, although they mean the same.
+ */
+const normalizeFilter = ({ type, q, context, op, precision, uids }: Filter) => ({
+  type,
+  q: flattenFilterQ(q),
+  context: context ?? 'include',
+  op: op ?? 'OR',
+  precision: precision ?? null,
+  uids: uids ?? []
+})
 
 const filtersAreEqual = (a: Filter, b: Filter): boolean =>
   isEqual(normalizeFilter(a), normalizeFilter(b))

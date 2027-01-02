@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
 import JobCard from './JobCard.vue'
 import Job from '@/models/Job'
 
@@ -77,4 +78,47 @@ export const Done: Story = {
 
 export const Cancelled: Story = {
   args: { item: cancelledJob }
+}
+
+const collection = { id: 'local-cholera', name: 'Cholera in the press', status: 'PRI' }
+
+const additionStory = (status: string, extra: Record<string, unknown>): Story => ({
+  args: {
+    item: new Job({
+      id: 104,
+      type: 'BCQ',
+      status,
+      creationDate: new Date(Date.now() - 60_000),
+      lastModifiedDate: new Date(),
+      extra: { collection, total: 1300, ...extra }
+    })
+  }
+})
+
+export const AdditionRunning: Story = {
+  ...additionStory('RUN', {}),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('in progress')).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: 'Stop' })).toBeNull()
+    await expect(canvas.queryByRole('progressbar')).toBeNull()
+  }
+}
+
+export const AdditionCompleted: Story = {
+  ...additionStory('DON', { added: 1247 }),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText('1,247 items added to your collection. 53 items were already in it.')
+    ).toBeVisible()
+  }
+}
+
+export const AdditionRejected: Story = {
+  ...additionStory('ERR', {
+    message:
+      'No items were added. This operation would exceed the limit of 50,000 distinct items. Narrow your search or select fewer items.'
+  }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/exceed the limit of 50,000 distinct items/)).toBeVisible()
+  }
 }

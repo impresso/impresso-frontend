@@ -4,8 +4,8 @@ import { RangeFacets } from './facets'
 import { includes } from '@/util/fn'
 
 export function toCanonicalFilter<T extends FilterType>(filter: Filter<T>): Filter<T> {
-  const { context, op, type, precision, q, uids } = filter ?? {}
-  return { context, op, type, precision, q, uids }
+  const { context, op, type, precision, q, uids, label } = filter ?? {}
+  return { context, op, type, precision, q, uids, label }
 }
 
 export function toSerializedFilter<T extends FilterType>(filter: Filter<T>): string {
@@ -70,7 +70,7 @@ export function optimizeFilters(filters: Filter[]): Filter[] {
   }, new Map<string, Filter[]>())
 
   return [...groupingMap.entries()].map(([, filters]) => {
-    const { type, context, precision, op } = filters[0]
+    const { type, context, precision, op, label } = filters[0]
 
     const q = filters
       .flatMap(({ q }) => {
@@ -84,6 +84,7 @@ export function optimizeFilters(filters: Filter[]): Filter[] {
         context,
         precision,
         op,
+        label,
         q: q.length > 1 ? q : q[0]
       },
       value => value == null
@@ -94,13 +95,23 @@ export function optimizeFilters(filters: Filter[]): Filter[] {
 export const serializeFilters = toSerializedFilters
 
 /**
+ * Older links filter by `newspaper`, which is now a deprecated alias of `mediaSource`.
+ */
+export function migrateDeprecatedFilter(filter: Filter): Filter {
+  return filter.type === 'newspaper' ? { ...filter, type: 'mediaSource' } : filter
+}
+
+/**
  * @param {string | undefined} serializedFilters
  * @param {Filter[]} defaultFilters
  * @returns {Filter[]}
  */
 export function deserializeFilters(serializedFilters, defaultFilters = []) {
   if (typeof serializedFilters === 'string')
-    return protobuf.searchQuery.deserialize(serializedFilters).filters ?? defaultFilters
+    return (
+      protobuf.searchQuery.deserialize(serializedFilters).filters?.map(migrateDeprecatedFilter) ??
+      defaultFilters
+    )
   return defaultFilters
 }
 
@@ -128,6 +139,27 @@ export const containsFilter = expectedFilter => filter => {
     return q
   })
   return expectedMergeKey === mergeKey && noramlisedQA === noramlisedQB
+}
+
+const getFilterIdentity = (filter: Filter): string => {
+  const { type, context = 'include', precision = 'exact', op = 'OR', q, uids } = filter
+  const values = [q ?? []].flat()
+  // the operator only matters between several values
+  return JSON.stringify([type, context, precision, values.length > 1 ? op : null, values, uids])
+}
+
+/**
+ * Add filters to a list, leaving out those that are already in it.
+ */
+export function appendFilters(filters: Filter[], added: Filter | Filter[]): Filter[] {
+  const known = new Set(filters.map(getFilterIdentity))
+  const newFilters = [added].flat().filter(filter => {
+    const identity = getFilterIdentity(filter)
+    if (known.has(identity)) return false
+    known.add(identity)
+    return true
+  })
+  return filters.concat(newFilters)
 }
 
 /**
@@ -175,7 +207,9 @@ const TextSearchFilters = [
   'hasTextContents', // invisible filter - always applied
   'title', // do we use it?
   'page', // should become a facet
+  'issue',
   'year',
+  'month',
   'mention',
   'entity',
   'textReuseCluster', // ??

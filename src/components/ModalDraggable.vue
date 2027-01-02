@@ -15,18 +15,25 @@
       @pointerdown="onPointerDown"
     >
       <slot name="header" :isReduced="isReduced" :toggleReduced="toggleReduced">
-        <div class="ModalDraggable__defaultHeader">
+        <div class="ModalDraggable__defaultHeader pl-2">
           <span v-if="props.title" class="ModalDraggable__title small-caps">{{ props.title }}</span>
           <div class="ModalDraggable__headerActions">
             <button
               type="button"
-              class="ModalDraggable__toggle btn btn-sm btn-outline-light"
+              class="ModalDraggable__toggle btn btn-sm btn-outline-secondary"
               :aria-label="isReduced ? props.restoreLabel : props.reduceLabel"
               :title="isReduced ? props.restoreLabel : props.reduceLabel"
               @click.stop="toggleReduced"
             >
               {{ isReduced ? '+' : '-' }}
             </button>
+            <span
+              v-if="props.showDragHint && !isReduced"
+              class="ModalDraggable__dragHint d-inline-flex m-1"
+              :title="props.dragLabel"
+            >
+              <Icon name="dots" :scale="0.3" :stroke-width="8" />
+            </span>
             <slot name="header-actions" :isReduced="isReduced" :toggleReduced="toggleReduced" />
           </div>
         </div>
@@ -40,6 +47,10 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import Icon from '@/components/base/Icon.vue'
+
+/** Distance in pixels to the corner with `bottomLeftOnMount`. */
+const CornerMargin = 16
 
 export interface ModalDraggableProps {
   initialX?: number
@@ -47,10 +58,15 @@ export interface ModalDraggableProps {
   zIndex?: number
   respectBoundaries?: boolean
   centerOnMount?: boolean
+  /** Keep the window in the bottom left corner of its container until the user drags it, also when it is reduced. */
+  bottomLeftOnMount?: boolean
   title?: string
   reduceLabel?: string
   restoreLabel?: string
   handleClass?: string
+  /** Show four dots in the default header, to tell that the window can be dragged. */
+  showDragHint?: boolean
+  dragLabel?: string
 }
 
 const props = withDefaults(defineProps<ModalDraggableProps>(), {
@@ -59,10 +75,13 @@ const props = withDefaults(defineProps<ModalDraggableProps>(), {
   zIndex: 2,
   respectBoundaries: false,
   centerOnMount: false,
+  bottomLeftOnMount: false,
   title: '',
   reduceLabel: 'Reduce',
   restoreLabel: 'Restore',
-  handleClass: ''
+  handleClass: '',
+  showDragHint: false,
+  dragLabel: 'Drag to move'
 })
 
 const rootRef = ref<HTMLElement | null>(null)
@@ -76,7 +95,8 @@ const modalSize = ref({ width: 0, height: 0 })
 const lastPointer = ref({ x: 0, y: 0 })
 const isDragging = ref(false)
 const activePointerId = ref<number | null>(null)
-const isReduced = ref(false)
+const isReduced = defineModel<boolean>('reduced', { default: false })
+const hasBeenDragged = ref(false)
 const hasInitializedPosition = ref(false)
 const clampedPosition = computed(() => clampPosition(position.value))
 
@@ -121,10 +141,26 @@ const updateDimensions = () => {
     hasInitializedPosition.value = true
   }
 
+  if (props.bottomLeftOnMount && !hasBeenDragged.value) {
+    position.value = {
+      x: CornerMargin,
+      y: Math.max(0, containerSize.value.height - modalSize.value.height - CornerMargin)
+    }
+  }
+
   position.value = clampPosition(position.value)
 }
 
 const containerStyle = computed(() => {
+  if (isReduced.value && props.bottomLeftOnMount) {
+    return {
+      transform: 'none',
+      bottom: `${CornerMargin}px`,
+      left: `${CornerMargin}px`,
+      zIndex: props.zIndex
+    }
+  }
+
   if (isReduced.value) {
     return {
       position: 'fixed' as const,
@@ -156,6 +192,12 @@ const toggleReduced = () => {
   isReduced.value = !isReduced.value
 }
 
+const restore = () => {
+  isReduced.value = false
+}
+
+defineExpose({ restore })
+
 const onPointerMove = (event: PointerEvent) => {
   if (!isDragging.value) {
     return
@@ -174,6 +216,7 @@ const onPointerMove = (event: PointerEvent) => {
   })
 
   position.value = nextPosition
+  hasBeenDragged.value = true
 
   lastPointer.value = { x: event.clientX, y: event.clientY }
 }

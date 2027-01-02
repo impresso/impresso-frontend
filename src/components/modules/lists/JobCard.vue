@@ -6,7 +6,9 @@
           class="small-caps status-pill"
           :class="[`status-${item.status}`, { 'text-white': item.status !== 'RUN' }]"
           :title="
-            $t(`jobs_status_${item.status}_title`, $t(`jobs_status_${item.status}`) as string)
+            isFinishedAddition
+              ? undefined
+              : $t(`jobs_status_${item.status}_title`, $t(`jobs_status_${item.status}`) as string)
           "
         >
           {{ displayStatusLabel }}
@@ -23,7 +25,9 @@
           })
         "
       />
-      <span v-if="item.extra.collection?.name">: {{ item.extra.collection.name }}</span>
+      <span v-if="item.extra.collection?.name && !item.isAdditionType()"
+        >: {{ item.extra.collection.name }}</span
+      >
     </h2>
 
     <blockquote v-if="item.extra.collection?.name" class="JobCard__quote pl-2 my-1 border-left">
@@ -41,6 +45,10 @@
     <blockquote v-else-if="hasDescription" class="JobCard__quote pl-2 mt-1 mb-2 border-left">
       <span v-html="renderedDescription" class="small text-white" />
     </blockquote>
+
+    <p v-if="isFinishedAddition" class="JobCard__outcome small text-white my-1">
+      {{ getAdditionNotification(item).message }}
+    </p>
 
     <div v-if="showProgress" class="mt-1">
       <div class="d-flex justify-content-between align-items-center">
@@ -105,6 +113,7 @@
 import { computed, ref } from 'vue'
 import type { PropType } from 'vue'
 import Job from '@/models/Job'
+import { getAdditionNotification } from '@/logic/collectionAdditions'
 import Icon from '@/components/base/Icon.vue'
 import { useJobsStore } from '@/stores/jobs'
 import { getAuthHeaders } from '@/util/auth'
@@ -137,8 +146,13 @@ const isBusy = computed(
   () => props.item.isRunning() || isStoppingLocal.value || isDownloading.value
 )
 
+const isFinishedAddition = computed(() => props.item.isAdditionType() && props.item.isTerminal())
+
 const showProgress = computed(
-  () => props.item.isRunning() || (isStoppingLocal.value && !props.item.isTerminal())
+  // the server reports no progress for additions, and they cannot be stopped
+  () =>
+    (props.item.isRunning() && !props.item.isAdditionType()) ||
+    (isStoppingLocal.value && !props.item.isTerminal())
 )
 
 const visualStatus = computed(() => {
@@ -193,6 +207,7 @@ interface ActionState {
 
 const actionState = computed<ActionState | null>(() => {
   const job = props.item
+  if (job.isAdditionType()) return null
   if (job.isRunning()) {
     // Once Stop is pressed the badge says "cancelling" — hide the button.
     if (isStoppingLocal.value) return null
@@ -399,7 +414,7 @@ async function onExport() {
     "jobs_type_IDX": "Indexing {total} collection items",
     "jobs_type_TES": "Echo (TEST)",
     "jobs_type_test": "Echo (TEST)",
-    "jobs_type_BCQ": "Saving {total} item(s) in your collection",
+    "jobs_type_BCQ": "Add {total} search results to your collection",
     "jobs_type_RDX": "Remove {total} item(s) from your collection",
     "jobs_type_BCT": "Add {total} item(s) from Text Reuse",
     "jobs_type_UUB": "Update permissions",
@@ -413,7 +428,6 @@ async function onExport() {
     "jobs_status_ERR_title": "This task failed to complete",
     "jobs_status_STO_title": "You cancelled this task",
     "jobs_status_RIP_title": "This task's result was removed",
-    "actions.searchMore": "Open in search",
     "actions.downloadFailed": "Download failed, please retry"
   }
 }

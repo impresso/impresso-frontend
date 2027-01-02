@@ -42,10 +42,14 @@
             @changed="handleFiltersChanged"
             :includedFilterTypes="allowedFilterTypes"
           />
-          <search-input
-            @submit="handleSearchInputSubmit"
-            placeholder="start searching..."
-          ></search-input>
+          <Autocomplete
+            :filters="filters"
+            :keyword-types="['string']"
+            :keyword-label="$t('searchPassagesLabel')"
+            :allowed-suggestion-types="suggestionTypes"
+            without-explorer
+            @submit="handleSuggestion"
+          />
         </div>
       </template>
       <template v-if="timelineValues.length">
@@ -55,14 +59,14 @@
           :key="`t-year`"
           group-by="passages"
           disableRelativeDisplayStyle
-          :facet="timelineFacets[0]"
-          :facet-filters="filters"
+          :filters="dateFilters"
           :values="timelineValues"
           :min-date="minDate"
           :max-date="maxDate"
           :start-year="minDate.getFullYear()"
           :end-year="maxDate.getFullYear()"
-          @changed="handleFacetFiltersChanged"
+          @changed="updateDates"
+          @reset-filters="updateDates([])"
         />
       </template>
       <FilterDynamicRange
@@ -121,16 +125,17 @@
   </i-layout>
 </template>
 <script>
+import { useTimelineFacet } from '@/composables/useTimelineFacet'
 import SearchPills from '@/components/SearchPills.vue'
-import SearchInput from '@/components/modules/SearchInput.vue'
-import { serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
+import Autocomplete from '@/components/Autocomplete.vue'
+import { appendFilters, serializeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import { CommonQueryParameters } from '@/router/util'
 import FilterFacet from '@/components/modules/FilterFacet.vue'
 import FilterDynamicRange from '@/components/modules/FilterDynamicRange.vue'
 import Facet from '@/models/Facet'
 import { getSearchFacetsService } from '@/services'
 import FilterFactory from '@/models/FilterFactory'
-import { facetToTimelineValues } from '@/logic/facets'
+import { facetToTimelineValues, lexicalOverlapBarToRange } from '@/logic/facets'
 import { TextReuseFacets } from '@/logic/filters'
 import FilterTimeline from '@/components/modules/FilterTimeline.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
@@ -146,14 +151,25 @@ import { Navigation } from '@/plugins/Navigation'
 
 const FacetTypes = TextReuseFacets
 
+/**
+ * Suggestions that text reuse passages can be filtered by. The text reuse index has
+ * older IDs for entities and topics than the suggestions, e.g. `2-54-Paris` for `Q90`,
+ * so filters from these suggestions would find nothing.
+ */
+const SuggestionTypes = ['daterange', 'newspaper']
+
 export default {
   components: {
     SearchPills,
-    SearchInput,
+    Autocomplete,
     FilterFacet,
     FilterTimeline,
     FilterDynamicRange,
     InfoButton
+  },
+  setup() {
+    const { facet: yearFacet, fetchTimelineFacet } = useTimelineFacet()
+    return { yearFacet, fetchTimelineFacet, suggestionTypes: SuggestionTypes }
   },
   data: () => ({
     isLoading: false,
@@ -207,15 +223,11 @@ export default {
         ].includes(type)
       )
     },
-    timelineFacets() {
-      return this.facets.filter(({ type }) => type === 'year')
+    dateFilters() {
+      return this.filters.filter(f => f.type === 'daterange').map(f => FilterFactory.create(f))
     },
-    /** @returns {any[]} */
     timelineValues() {
-      if (!this.timelineFacets.length) return []
-      const yearFacet = this.timelineFacets[0]
-      if (!yearFacet.buckets.length) return []
-      return facetToTimelineValues(yearFacet)
+      return this.yearFacet?.buckets.length ? facetToTimelineValues(this.yearFacet) : []
     },
     /** @returns {Date} */
     minDate() {
@@ -256,18 +268,17 @@ export default {
         page: 1,
         filters: this.allowedFilters
       }
-       
+
       console.debug('[TextReuse] searchFacetApiQueryParams', query)
       return {
         query,
-        hash: JSON.stringify(query).split('').sort().join('')
+        hash: JSON.stringify(query)
       }
     }
   },
   methods: {
     /** @param {Filter[]} filters */
     handleFiltersChanged(filters) {
-       
       console.debug('[TextReuse] handleFiltersChanged', filters)
       this.$navigation.updateQueryParameters({
         [CommonQueryParameters.SearchFilters]: serializeFilters(filters)
@@ -279,7 +290,7 @@ export default {
         this.handleFiltersChanged(this.filters.filter(({ type: t }) => t !== type))
         return
       }
-       
+
       console.debug('[TextReuse] handleFacetFiltersChanged', filters)
       // filter exists, update it
       const filterExists = this.filters.some(({ type }) => type === filters[0].type)
@@ -305,11 +316,12 @@ export default {
         this.selectionMonitorStore.show({
           item: {
             ...filter,
-            q: [String(filter.q[0]), String(parseInt(filter.q[0], 10) + 0.999)]
+            q: lexicalOverlapBarToRange(filter.q)
           },
           searchIndex: 'tr_passages',
           type: filter.type,
           scope: 'closeUp',
+          displayCurrentSearchFilters: true,
           applyCurrentSearchFilters: true
         })
         return
@@ -320,35 +332,13 @@ export default {
         searchIndex: 'tr_passages',
         type: filter.type,
         scope: 'closeUp',
+        displayCurrentSearchFilters: true,
         applyCurrentSearchFilters: true
       })
     },
-    handleSearchInputSubmit({ q, appendIfExisting = false }) {
-      if (q.trim().length === 0) {
-        return
-      }
-      const stringFilter = FilterFactory.create({ type: 'string', q })
-      const filterExists = this.filters.some(({ type }) => type === 'string')
-       
-      console.debug(
-        '[TextReuse] handleSearchInputSubmit \n - q:',
-        q,
-        '\n - appendIfExisting:',
-        appendIfExisting
-      )
-
-      if (filterExists && appendIfExisting) {
-        this.handleFiltersChanged(
-          this.filters.map(filter => {
-            if (filter.type === 'string') {
-              return stringFilter
-            }
-            return filter
-          })
-        )
-      } else {
-        this.handleFiltersChanged([...this.filters, stringFilter])
-      }
+    /** @param {Filter | Filter[]} filter */
+    handleSuggestion(filter) {
+      this.handleFiltersChanged(appendFilters(this.filters, filter))
     },
     focusHandler(value) {
       this.hasFocus = !!value
@@ -375,32 +365,11 @@ export default {
           console.error('[TextReuse] loadFacets error', error)
         })
     },
-    loadFacet(type, opts = {}) {
-       
-      console.debug('[TextReuse] loadFacet', type, 'query', this.searchFacetApiQueryParams.query)
-      getSearchFacetsService('tr_passages')
-        .get(type, {
-          query: {
-            ...this.searchFacetApiQueryParams.query,
-            ...opts
-          }
-        })
-
-        .then(response => {
-          const facet = this.facets.find(facet => facet.type === type)
-          console.debug('[TextReuse] loadFacet', response)
-          if (facet) {
-            facet.numBuckets = response.numBuckets
-            facet.setBuckets(response.buckets)
-          }
-        })
-        .catch(error => {
-          console.error('[TextReuse] loadFacet error', error)
-        })
+    updateDates(dates) {
+      this.handleFiltersChanged(this.filters.filter(f => f.type !== 'daterange').concat(dates))
     }
   },
   mounted() {
-     
     console.debug('[TextReuse] @mounted')
   },
   watch: {
@@ -409,9 +378,14 @@ export default {
         if (previousValue && previousValue.hash === hash) {
           return false
         }
-         
+
         console.debug('[TextReuse] @searchApiQueryParameters \n query:', query)
-        await this.loadFacet('year', { limit: 500 }) //, groupby: 'textReuseCluster' })
+        this.fetchTimelineFacet({
+          searchIndex: 'tr_passages',
+          facetType: 'year',
+          filters: query.filters,
+          limit: 500
+        })
 
         await this.loadFacets([
           'mediaSource',
@@ -436,7 +410,8 @@ export default {
 {
   "en": {
     "searchTextReuseLabel": "search text reuse passages",
-    "searchTextReusePlaceholder": "search text reuse passages"
+    "searchTextReusePlaceholder": "search text reuse passages",
+    "searchPassagesLabel": "Search in passages"
   }
 }
 </i18n>

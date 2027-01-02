@@ -37,7 +37,7 @@
                 <span v-html="unigramsSummary"></span>
                 <span
                   class="ml-1"
-                  v-html="$t('numbers.articles', { n: $n(totalArticlesCount) }, totalArticlesCount)"
+                  v-html="$t('numbers.articles', { n: $n(contentItemsCount) }, contentItemsCount)"
                 />
                 <search-query-summary
                   class="d-inline ml-0"
@@ -52,7 +52,7 @@
               class="btn btn-outline-primary btn-sm"
               :to="searchPageLink"
             >
-              {{ $t('label.seeArticles') }}
+              {{ $t('actions.searchMore') }}
             </router-link>
           </b-navbar-nav>
         </b-navbar>
@@ -130,6 +130,9 @@
               </div>
             </div>
           </template>
+          <template v-slot:empty>
+            <em v-if="!isLoading">{{ $t('noContentItems') }}</em>
+          </template>
         </multi-line-plot>
         <div class="loading-overlay" v-if="isLoading">
           <em>{{ $t('loading') }}</em>
@@ -158,21 +161,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, getCurrentInstance } from 'vue'
+import { ref, computed, watch, getCurrentInstance } from 'vue'
 import type { ComponentCustomProperties } from 'vue'
 import { schemeCategory10 } from 'd3'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  serializeFilters,
-  optimizeFilters,
-  toCanonicalFilter,
-  FacetsByContext,
-  SupportedFiltersByContext
-} from '@/logic/filters'
+import { serializeFilters, optimizeFilters, SupportedFiltersByContext } from '@/logic/filters'
 import { useUserStore } from '@/stores/user'
-import type { Filter, Facet } from '@/models'
+import type { Filter } from '@/models'
+import { useNgramFacets } from '@/composables/useNgramFacets'
 
-import FacetModel from '@/models/Facet'
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import BaseTitleBar from '@/components/base/BaseTitleBar.vue'
 import SearchQuerySummary from '@/components/modules/SearchQuerySummary.vue'
@@ -183,8 +180,7 @@ import EmbeddingsSearch from '@/components/modules/EmbeddingsSearch.vue'
 import TagsInput from '@/components/base/TagsInput.vue'
 import PageHeading from '@/components/base/PageHeading.vue'
 
-import { ngramTrends as ngramTrendsService, searchFacets as searchFacetsService } from '@/services'
-import { buildEmptyFacets } from '@/logic/facets'
+import { ngramTrends as ngramTrendsService } from '@/services'
 import { CommonQueryParameters } from '@/router/util'
 import { Navigation } from '@/plugins/Navigation'
 import type { RouteLocationRaw } from 'vue-router'
@@ -252,25 +248,6 @@ const AllowedFilterTypes = SupportedFiltersByContext.ngrams
 // Must match `maxItems` of `ngrams` in the middle layer's POST /ngram-trends schema.
 const MaxUnigrams = 10
 
-function getTotalNumberOfResults(facets: Facet[]): number {
-  const facetsWithBuckets = facets.filter(({ buckets }) => buckets != null && buckets.length > 0)
-  if (facetsWithBuckets.length === 0) return 0
-
-  const { buckets } = facetsWithBuckets[0]
-  return buckets.reduce((total, { count }) => total + count, 0)
-}
-
-function getArticlesCountForYear(facets: Facet[], fullYear: number): number {
-  const yearFacetsWithBuckets = facets.filter(
-    ({ buckets, type }) => buckets != null && buckets.length > 0 && type === 'year'
-  )
-  if (yearFacetsWithBuckets.length === 0) return 0
-  const { buckets } = yearFacetsWithBuckets[0]
-  const bucket = buckets.find(({ item }) => item && 'id' in item && item.id === `${fullYear}`)
-  if (bucket == null) return 0
-  return bucket.count
-}
-
 const EmptyNgramResult: NgramResult = Object.freeze({
   trends: [],
   domainValues: [],
@@ -278,7 +255,6 @@ const EmptyNgramResult: NgramResult = Object.freeze({
   timeInterval: 'year'
 })
 
-const SupportedFacetTypes = FacetsByContext.search
 const typedNgramTrendsService = ngramTrendsService as NgramTrendsService
 
 interface Props {
@@ -295,14 +271,10 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
-const facets = ref<Facet[]>([])
+const { facets, contentItemsCount, fetchNgramFacets } = useNgramFacets()
 const ngramResult = ref<NgramResult>({ ...EmptyNgramResult })
 const isLoading = ref(false)
 const isEmbeddingSearchDisplayed = ref(false)
-
-onMounted(() => {
-  facets.value = buildEmptyFacets(SupportedFacetTypes) as Facet[]
-})
 
 const unigrams = computed<string[]>({
   get() {
@@ -338,8 +310,6 @@ const isUnigramLimitReached = computed<boolean>(() => unigrams.value.length >= M
 const isLoggedIn = computed(() => userStore.userData)
 
 const trends = computed<NgramTrend[]>(() => ngramResult.value.trends)
-
-const totalArticlesCount = computed<number>(() => getTotalNumberOfResults(facets.value))
 
 const unigramsSummary = computed<string>(() => {
   if (trends.value.length === 0) {
@@ -469,33 +439,10 @@ const fullFilters = computed<Filter[]>(() => {
   return allowedFilters.value.concat(validUnigrams.value.length > 0 ? [stringFilter] : [])
 })
 
-watch(
-  fullFilters,
-  async (filters: Filter[]) => {
-    const query = {
-      filters: filters.map(toCanonicalFilter),
-      limit: 25,
-      facets: SupportedFacetTypes.filter(t => t !== 'collection')
-      // group_by: 'articles'
-    }
-    const result = await searchFacetsService.find({ query })
-    const fetchedFacets = result.data || []
-
-    facets.value = fetchedFacets.map(f => FacetModel.fromSearchFacet(f)) as Facet[]
-    if (isLoggedIn.value) {
-      const collectionsFacet = await searchFacetsService.get('collection', {
-        query: {
-          filters
-          // group_by: 'articles',
-        }
-      })
-      facets.value = fetchedFacets
-        .concat(collectionsFacet)
-        .map(f => FacetModel.fromSearchFacet(f)) as Facet[]
-    }
-  },
-  { immediate: true, deep: true }
-)
+watch(fullFilters, filters => fetchNgramFacets(filters, Boolean(isLoggedIn.value)), {
+  immediate: true,
+  deep: true
+})
 
 const unigramsQueryParameters = computed(() => ({
   ngrams: validUnigrams.value,
@@ -538,11 +485,6 @@ function getTooltipScopeTime(scope: TooltipScope | undefined): Date | undefined 
     console.warn(`More than one time found in tooltip data. Using first time`, times)
 
   return times[0]
-}
-
-function getTotalArticlesAtTimestamp(timestamp: Date): number {
-  const fullYear = timestamp.getFullYear()
-  return getArticlesCountForYear(facets.value, fullYear)
 }
 
 function roundValueForDisplay(value: string | number, withSuffix = true): string {
@@ -589,13 +531,13 @@ function handleSuggestedTermSelected(term: string) {
         "unigramTitle": "Yearly unigram mentions (per million)",
         "unigramDescription": " "
       },
-      "seeArticles": "See articles",
       "noUnigram": "... look for a specific <em>unigram</em> in",
       "withTrends": "{trends} in",
       "availableFacets": "Available filters for ngram analysis",
-      "addSimilar": "add similar"
+      "addSimilar": "add similar words"
     },
     "loading": "Loading ...",
+    "noContentItems": "No content items match your filters.",
     "tooltipValueUnit": "per 1 million",
     "downloadVisualisationData": "download data as JSON",
     "tooltipAbsoluteValue": "{count} tokens",

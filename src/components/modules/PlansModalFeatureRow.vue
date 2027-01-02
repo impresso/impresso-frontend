@@ -8,8 +8,7 @@
         :key="ref"
         :class="{ ['border-right']: i === 0 }"
       >
-        <PlansModalFeatureCard v-if="getFeature(plan, ref)" :feature="getFeature(plan, ref)" />
-        <Icon v-else name="cross" />
+        <PlansModalFeatureCard :feature="getFeature(plan, ref)" :iconLabels="props.iconLabels" />
       </div>
     </div>
   </div>
@@ -21,7 +20,6 @@
 </style>
 <script lang="ts" setup>
 import PlansModalFeatureCard from './PlansModalFeatureCard.vue'
-import Icon from '../base/Icon.vue'
 
 type PlanFeature = {
   icon?: string
@@ -43,6 +41,8 @@ interface PlansModalFeatureRowProps {
   plans: Plan[]
   label: string
   featureIds?: string[]
+  /** Explanations of the icons of restricted features, by icon id. */
+  iconLabels?: Record<string, string>
   className?: string
 }
 

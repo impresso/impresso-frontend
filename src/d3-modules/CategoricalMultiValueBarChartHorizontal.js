@@ -120,15 +120,6 @@ export default class CategoricalMultiValueBarChartHorizontal {
         .attr('transform', `translate(${this.margin.left}, 0)`)
         .call(d3.axisLeft(y))
         .call(g => g.select('.domain').remove())
-        .call(g =>
-          g
-            .select('.tick:last-of-type text')
-            .clone()
-            .attr('x', 3)
-            .attr('text-anchor', 'start')
-            .attr('font-weight', 'bold')
-        )
-
         .selectAll('text')
         .attr('transform', transformLabels)
         // add esslipsis if text lenght is greater than 20

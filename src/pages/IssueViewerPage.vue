@@ -23,12 +23,15 @@
           :page="page"
         >
           <template v-slot:actions>
-            <CollectionAddTo
-              right
-              v-if="contentItem"
-              :items="contentItemAsCollectableItems"
-              :text="$t('add_to_collection')"
-          /></template>
+            <div class="d-flex justify-content-end align-items-center gap-2" v-if="contentItem">
+              <CollectionAddTo
+                right
+                :items="contentItemAsCollectableItems"
+                :text="$t('add_to_collection')"
+                @change="onCollectionChange"
+              />
+            </div>
+          </template>
         </IssueViewerPageHeading>
         <b-navbar-nav class="IssueViewerPage_tabs px-3 border-bottom pb-2">
           <b-tabs pills>
@@ -57,7 +60,6 @@
           :article="{ id: contentItemId }"
           :marginaliaSections="[]"
           @page-changed="changePageFromViewer"
-          class="show-outlines"
           @article-selected="handleContentItemUidSelected"
         />
         <ThumbnailNavigator
@@ -71,40 +73,43 @@
         <IssueViewerText
           v-if="viewMode === IIIFViewerTranscriptMode"
           :article_id="contentItemId"
-          v-model:content-item="contentItemOriginal"
+          :content-item="contentItemOriginal"
           withIIIFViewer
         />
-        <IssueViewerText v-if="viewMode === RegionTranscriptMode" :article_id="contentItemId" />
 
         <IssueViewerBookmarker
           :article="contentItem"
           :visible="viewMode === FacsimileMode"
-          @click-full-text="changeViewMode(RegionTranscriptMode)"
+          @click-full-text="changeViewMode(IIIFViewerTranscriptMode)"
         />
         <ListOfTextReusePassages
           v-if="contentItem && viewMode === TextReuseMode"
           :contentItem="contentItemOriginal"
         />
         <ListOfSimilarContentItems
-          class="w-100 p-3 row"
+          class="p-3 container-xxl ml-0"
           v-if="contentItemOriginal && viewMode === SimilarArticlesMode"
           :contentItem="contentItemOriginal"
+          :load-on-mount="true"
         >
           <template #default="{ items }">
-            <div class="col-md-6 col-lg-6 col-xxl-6" v-for="item in items" :key="item.id">
-              <ContentItem
-                :contentItem="item"
-                class="p-3 rounded-md border shadow mb-4"
-                showDate
-                showMediaSource
-                showProvider
-                showLink
-                showIcon
-                showMeta
-                showSpecs
-                showSnippet
-                showSemanticEnrichments
-              />
+            <div class="row py-3">
+              <div class="col-md-6 col-lg-6 col-xxl-6" v-for="item in items" :key="item.id">
+                <ContentItem
+                  :contentItem="item"
+                  class="p-3 rounded-md border shadow mb-4"
+                  showDate
+                  showMediaSource
+                  showProvider
+                  showLink
+                  showIcon
+                  showMeta
+                  showSpecs
+                  showSnippet
+                  showSemanticEnrichments
+                  showSimilarityScore
+                />
+              </div>
             </div>
           </template>
         </ListOfSimilarContentItems>
@@ -147,6 +152,7 @@ import IssueViewerBookmarker from '@/components/IssueViewerBookmarker.vue'
 import CollectionAddTo from '@/components/modules/CollectionAddTo.vue'
 import ListOfTextReusePassages from '@/components/ListOfContentItemTextReusePassages.vue'
 import ListOfSimilarContentItems from '@/components/ListOfSimilarContentItems.vue'
+import { applyCollectionChange, type CollectionChange } from '@/logic/contentItemCollections'
 import ContentItem from '@/components/modules/lists/ContentItem.vue'
 import ContentItemCard from '@/components/contentItem/ContentItemCard.vue'
 import { useUserStore } from '@/stores/user'
@@ -154,14 +160,13 @@ import { includes } from '@/util/fn'
 
 // Viewer modes
 const FacsimileMode = '0'
-const RegionTranscriptMode = '1'
+// '1' was the former region transcript, links to it open the transcript below
 const IIIFViewerTranscriptMode = '2'
 const TextReuseMode = '3'
 const SimilarArticlesMode = '4'
 const ContentItemCardMode = '5'
 const AvailableViewModes = [
   FacsimileMode,
-  // RegionTranscriptMode,
   IIIFViewerTranscriptMode,
   TextReuseMode,
   SimilarArticlesMode,
@@ -202,6 +207,7 @@ const viewMode = computed(() => {
   }
   return IIIFViewerTranscriptMode
 })
+const isTranscriptMode = computed(() => viewMode.value === IIIFViewerTranscriptMode)
 
 const contentItemId = computed(() => {
   const id =
@@ -234,7 +240,8 @@ const isViewerReady = computed(() => {
   return pagesIIIFUrls.value.length > 0 && tableOfContents.value
 })
 
-const AllowedFilterTypes = SupportedFiltersByContext.search
+// the sidebar always adds the filter for the issue being viewed
+const AllowedFilterTypes = SupportedFiltersByContext.search.filter(type => type !== 'issue')
 const ignoredFilters = computed<Filter[]>(() => {
   return props.filtersWithItems.filter(({ type }) => !includes(AllowedFilterTypes, type))
 })
@@ -251,6 +258,12 @@ const contentItemAsCollectableItems = computed(() => {
     }
   ]
 })
+
+function onCollectionChange(change: CollectionChange) {
+  if (!contentItemOriginal.value) return
+  contentItemOriginal.value = applyCollectionChange(contentItemOriginal.value, change)
+  contentItem.value = Article.fromContentItem(contentItemOriginal.value)
+}
 
 export interface IssueViewerPageProps {
   filtersWithItems: Filter[]
@@ -523,7 +536,6 @@ watch(
   "en": {
     "viewModes": {
       "0": "Facsimile",
-      "1": "Region Transcript",
       "2": "Content item transcript",
       "3": "Text Reuse",
       "4": "Similar Articles",

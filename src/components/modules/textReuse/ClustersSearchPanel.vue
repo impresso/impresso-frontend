@@ -32,30 +32,27 @@
 <script>
 import SearchInput from '@/components/modules/SearchInput.vue'
 import SearchPills from '@/components/SearchPills.vue'
-
-const SortingMethod = {
-  PassagesCount: 'passages-count',
-}
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 
 export default {
   data: () => ({}),
   props: {
     value: String,
     orderBy: {
-      type: String,
+      type: String
     },
     filters: {
       type: Array,
-      default: () => [],
+      default: () => []
     },
     supportedFilterTypes: {
       type: Array,
-      default: () => [],
-    },
+      default: () => []
+    }
   },
   components: {
     SearchInput,
-    SearchPills,
+    SearchPills
   },
   methods: {
     onSubmitted({ q }) {
@@ -63,7 +60,7 @@ export default {
     },
     handleFiltersChanged(filters) {
       this.$emit('filtersChanged', filters)
-    },
+    }
   },
   computed: {
     orderByModel: {
@@ -72,28 +69,15 @@ export default {
       },
       set(val) {
         this.$emit('orderByChanged', val === '' ? undefined : val)
-      },
+      }
     },
     orderByOptions() {
       return [
-        {
-          value: '',
-          text: this.$t('sort.default'),
-          disabled: false,
-        },
-        {
-          value: `-${SortingMethod.PassagesCount}`,
-          text: `${this.$t('sort.passagesCount')} ${this.$t('sort.desc')}`,
-          disabled: false,
-        },
-        {
-          value: SortingMethod.PassagesCount,
-          text: `${this.$t('sort.passagesCount')} ${this.$t('sort.asc')}`,
-          disabled: false,
-        },
+        { value: '', text: this.$t('sortDefault') },
+        ...toOrderByOptions(this.$t, ['-passages-count', 'passages-count'])
       ]
-    },
-  },
+    }
+  }
 }
 </script>
 
@@ -101,13 +85,7 @@ export default {
 {
   "en": {
     "searchInPatternsLabel": "search in text reuse patterns",
-    "placeholder": "search in text reuse patterns ...",
-    "sort": {
-      "default": "Default",
-      "passagesCount": "Number of passages",
-      "asc": "↑",
-      "desc": "↓"
-    }
+    "placeholder": "search in text reuse patterns ..."
   }
 }
 </i18n>

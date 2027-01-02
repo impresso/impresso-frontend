@@ -5,13 +5,19 @@
       <div class="container">
         <div class="row my-3">
           {{ content }}
-          <p>
+          <div class="mb-3">
             Explore the data available in the
             <LinkToModal class="text-decoration-underline d-inline" :view="ViewCorpusOverview"
               >Impresso Corpus Catalogue
             </LinkToModal>
             {{ ' ' }} for each plan.
-          </p>
+            <InfoButton
+              name="what-can-i-access-with-each-user-plan"
+              class="ml-1"
+              teleport
+              open-in-new-tab
+            />
+          </div>
         </div>
       </div>
       <slot name="terms-of-use-status"></slot>
@@ -49,6 +55,7 @@
             <h3 class="font-size-inherit font-weight-medium mt-2">{{ $t('Requirements') }}</h3>
           </div>
         </div>
+        <PlansLegend kind="requirements" />
         <div
           class="row PlansModal__hRow py-1"
           :key="requirementsLabels[key]"
@@ -86,13 +93,17 @@
         </div>
         <div class="row">
           <div class="col">
-            <h3 class="font-size-inherit font-weight-medium mt-2">Data Accessibility</h3>
+            <div class="d-flex align-items-center gap-1 mt-2">
+              <h3 class="font-size-inherit font-weight-medium m-0">Data Accessibility</h3>
+              <InfoButton name="how-can-i-get-access" teleport open-in-new-tab />
+            </div>
           </div>
           <div class="col d-flex" v-for="plan in plans" :key="plan.id">
             <div class="w-50 border-right very-small mt-2 text-center">Access</div>
             <div class="w-50 very-small mt-2 text-center">Export</div>
           </div>
         </div>
+        <PlansLegend />
         <div class="row">
           <div class="col pt-1 mb-1">
             <h4 class="font-size-inherit mt-2">&rarr; Metadata</h4>
@@ -103,50 +114,9 @@
           :plans="plans"
           :label="dataFeatureLabels.metadata"
           :featureIds="[values.DataFeatureMetadata, values.ExportFeatureMetadata]"
+          :iconLabels="planIconLabels"
           class="PlansModal__hRow"
         ></PlansModalFeatureRow>
-        <div class="row">
-          <div class="col pt-1 mb-1">
-            <h4 class="font-size-inherit mt-2">&rarr; Public Data Domain</h4>
-          </div>
-        </div>
-        <div
-          v-for="([keyData, keyExport], index) in [
-            [values.DataFeatureFacsimilesPublicDomain, values.ExportFeatureFacsimilesPublicDomain],
-            [values.DataFeatureAudioPublicDomain, values.ExportFeatureAudioPublicDomain],
-            [values.DataFeatureImagesPublicDomain, values.ExportFeatureImagesPublicDomain],
-            [values.DataFeatureTranscriptsPublicDomain, values.ExportFeatureTranscriptsPublicDomain]
-          ]"
-          :key="index"
-        >
-          <PlansModalFeatureRow
-            :plans="plans"
-            :label="dataFeatureLabels[keyData]"
-            :featureIds="[keyData, keyExport]"
-            class="PlansModal__hRow mb-2"
-          />
-        </div>
-        <div class="row">
-          <div class="col pt-1 mb-1">
-            <h4 class="font-size-inherit mt-2">&rarr; Protected Data Domain</h4>
-          </div>
-        </div>
-        <div
-          v-for="([keyData, keyExport], index) in [
-            [values.DataFeatureFacsimiles, values.ExportFeatureFacsimiles],
-            [values.DataFeatureAudio, values.ExportFeatureAudio],
-            [values.DataFeatureImages, values.ExportFeatureImages],
-            [values.DataFeatureTranscripts, values.ExportFeatureTranscripts]
-          ]"
-          :key="index"
-        >
-          <PlansModalFeatureRow
-            :plans="plans"
-            :label="dataFeatureLabels[keyData]"
-            :featureIds="[keyData, keyExport]"
-            class="PlansModal__hRow mb-2"
-          />
-        </div>
         <div class="row">
           <div class="col pt-1 mb-1">
             <h4 class="font-size-inherit mt-2">&rarr; Semantic Enrichments</h4>
@@ -162,6 +132,54 @@
             :plans="plans"
             :label="dataFeatureLabels[keyData]"
             :featureIds="[keyData, keyExport]"
+            :iconLabels="planIconLabels"
+            class="PlansModal__hRow mb-2"
+          />
+        </div>
+        <div class="row">
+          <div class="col pt-1 mb-1">
+            <h4 class="font-size-inherit mt-2">&rarr; Public Data Domain</h4>
+          </div>
+        </div>
+        <div
+          v-for="([keyData, keyExport], index) in [
+            [
+              values.DataFeatureTranscriptsPublicDomain,
+              values.ExportFeatureTranscriptsPublicDomain
+            ],
+            [values.DataFeatureImagesPublicDomain, values.ExportFeatureImagesPublicDomain],
+            [values.DataFeatureFacsimilesPublicDomain, values.ExportFeatureFacsimilesPublicDomain],
+            [values.DataFeatureAudioPublicDomain, values.ExportFeatureAudioPublicDomain]
+          ]"
+          :key="index"
+        >
+          <PlansModalFeatureRow
+            :plans="plans"
+            :label="dataFeatureLabels[keyData]"
+            :featureIds="[keyData, keyExport]"
+            :iconLabels="planIconLabels"
+            class="PlansModal__hRow mb-2"
+          />
+        </div>
+        <div class="row">
+          <div class="col pt-1 mb-1">
+            <h4 class="font-size-inherit mt-2">&rarr; Protected Data Domain</h4>
+          </div>
+        </div>
+        <div
+          v-for="([keyData, keyExport], index) in [
+            [values.DataFeatureTranscripts, values.ExportFeatureTranscripts],
+            [values.DataFeatureImages, values.ExportFeatureImages],
+            [values.DataFeatureFacsimiles, values.ExportFeatureFacsimiles],
+            [values.DataFeatureAudio, values.ExportFeatureAudio]
+          ]"
+          :key="index"
+        >
+          <PlansModalFeatureRow
+            :plans="plans"
+            :label="dataFeatureLabels[keyData]"
+            :featureIds="[keyData, keyExport]"
+            :iconLabels="planIconLabels"
             class="PlansModal__hRow mb-2"
           />
         </div>
@@ -171,9 +189,11 @@
 </template>
 
 <script setup lang="ts">
+import InfoButton from '@/components/base/InfoButton.vue'
 import Icon from '../base/Icon.vue'
 import PlansModalFeatureRow from './PlansModalFeatureRow.vue'
 import type { Plan } from './PlansModalFeatureRow.vue'
+import PlansLegend from './PlansLegend.vue'
 import LoadingBlock from '../LoadingBlock.vue'
 import LinkToModal from '../LinkToModal.vue'
 import { PlansJsonUrl, ViewCorpusOverview } from '@/constants'
@@ -212,6 +232,7 @@ const fetchPlansResponse = ref<{
     AvailablePlans: string[]
     DataFeatureLabels: Record<string, string>
     ExportFeatureLabels: Record<string, string>
+    PlanIconLabels?: Record<string, string>
     GenericFeatureLabels: Record<string, string>
     RequirementsLabels: Record<string, string>
     values: Record<string, string>
@@ -242,6 +263,9 @@ const isLoading = computed<boolean>(
 const values = computed<Record<string, string>>(() => fetchPlansResponse.value.data?.values || {})
 const dataFeatureLabels = computed<Record<string, string>>(
   () => fetchPlansResponse.value.data?.DataFeatureLabels || {}
+)
+const planIconLabels = computed<Record<string, string>>(
+  () => fetchPlansResponse.value.data?.PlanIconLabels || {}
 )
 const requirementsLabels = computed<Record<string, string>>(
   () => fetchPlansResponse.value.data?.RequirementsLabels || {}

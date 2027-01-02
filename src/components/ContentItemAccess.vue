@@ -1,10 +1,14 @@
 <template>
-  <div class="ContentItemAccess d-flex align-items-center gap-3">
+  <div class="ContentItemAccess d-flex gap-2 align-items-center">
     <ContentItemAccessDimensions
       :explore-granted="hasExploreAccess"
       :transcript-granted="hasTranscriptAccess"
       :facsimile-granted="hasFacsimileAccess"
-    />
+      :accessDimensions="props.accessDimensions"
+      compact
+    >
+    </ContentItemAccessDimensions>
+
     <template v-if="isSpecialMembershipsEnabled && contentItemRequiresSpecialMembershipAccess">
       <ContentItemAccessButton
         :currentAccessLevel="accessLevel"
@@ -13,24 +17,50 @@
         "
       />
     </template>
+    <template v-else-if="showPlanAccessInfo">
+      <button class="btn btn-link small" @click="isPlanInfoModalVisible = true">
+        {{ $t('noAccessPlan') }}
+      </button>
+      <Teleport to="body">
+        <InfoModal
+          :isVisible="isPlanInfoModalVisible"
+          :modal-title="$t('planInfoModalTitle')"
+          dialogClass="modal-md modal-dialog-centered"
+          @dismiss="isPlanInfoModalVisible = false"
+        >
+          <p class="m-0">
+            {{ $t('planInfoModalDescription') }}
+          </p>
+          <p v-if="featuresStore.isViewPlansEnabled" class="mt-3 mb-0">
+            <LinkToModal :view="ViewChangePlanRequest" @click="isPlanInfoModalVisible = false">
+              {{ $t('planInfoModalChangePlan') }}
+            </LinkToModal>
+          </p>
+        </InfoModal>
+      </Teleport>
+    </template>
   </div>
 </template>
 <script setup lang="ts">
 import { useFeaturesStore } from '@/stores/features'
 import { useUserStore } from '@/stores/user'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import ContentItemAccessButton from './ContentItemAccessButton.vue'
 import ContentItemAccessDimensions from './ContentItemAccessDimensions.vue'
-import { MaxPlanBitPosition } from '@/constants'
+import InfoModal from './InfoModal.vue'
+import LinkToModal from './LinkToModal.vue'
+import { MaxPlanBitPosition, ViewChangePlanRequest } from '@/constants'
 import {
   useContentItemAccess,
   type ContentItemAccessSource
 } from '@/composables/useContentItemAccess'
+import { bitmapToBitPositions } from '@/util/bigint'
 
 const FullAccessLevel = 3
 
 export interface ContentItemAccessProps {
   item: ContentItemAccessSource
+  accessDimensions?: Array<'explore' | 'transcript' | 'facsimile'>
 }
 
 const props = defineProps<ContentItemAccessProps>()
@@ -56,19 +86,11 @@ const isSpecialMembershipsEnabled = computed(() => {
  * the content item's access bitmaps (explore, transcript, facsimile).
  */
 const contentItemBitmapBitsPositions = computed<number[]>(() => {
-  const positions: number[] = []
-  let position = 0n
   const combinedBitmap =
     contentItemBitmapsAsBigInts.value.explore |
     contentItemBitmapsAsBigInts.value.transcript |
     (contentItemBitmapsAsBigInts.value.facsimile ?? 0n)
-  while (combinedBitmap >> position) {
-    if ((combinedBitmap >> position) & 1n) {
-      positions.push(Number(position))
-    }
-    position++
-  }
-  return positions
+  return bitmapToBitPositions(combinedBitmap)
 })
 const normalizedContentItemSpecialMembershipBitmapBitsPositions = computed(() => {
   return contentItemBitmapBitsPositions.value.filter(pos => pos > MaxPlanBitPosition)
@@ -94,6 +116,28 @@ const contentItemRequiresSpecialMembershipAccess = computed<boolean>(() => {
   )
 })
 
+/**
+ * True when the content item is protected by plan-level access, i.e. it has
+ * any access bit set.
+ */
+const contentItemRequiresPlanLevelAccess = computed<boolean>(() => {
+  return (
+    contentItemBitmapsAsBigInts.value.explore > 0n ||
+    contentItemBitmapsAsBigInts.value.transcript > 0n ||
+    (contentItemBitmapsAsBigInts.value.facsimile ?? 0n) > 0n
+  )
+})
+
+/** Show "no access" with an explanation when the user's plan does not grant full access. */
+const showPlanAccessInfo = computed<boolean>(
+  () =>
+    isLoggedIn.value &&
+    contentItemRequiresPlanLevelAccess.value &&
+    !contentItemRequiresSpecialMembershipAccess.value &&
+    accessLevel.value < FullAccessLevel
+)
+const isPlanInfoModalVisible = ref(false)
+
 const accessTranslationKey = computed(() => {
   let key = 'no_access'
   if (accessLevel.value === FullAccessLevel) {
@@ -118,11 +162,14 @@ const accessTranslationKey = computed(() => {
 const accessDescriptionTranslationKey = computed(() => {
   return accessTranslationKey.value + '_description'
 })
-
 </script>
 <i18n lang="json">
 {
   "en": {
+    "noAccessPlan": "No access",
+    "planInfoModalTitle": "Access to this content item",
+    "planInfoModalDescription": "Your current user plan does not give you full access to this content item. Access to this content depends on the plan you are subscribed to.",
+    "planInfoModalChangePlan": "Request a change of plan",
     "full_access": "Web App & Datalab access",
     "full_access_description": "Your current user plan provides access to all elements of this content item - metadata, digital surrogate, semantic enrichments, and transcript - in the Web App. In the Datalab, you can access and export all elements except the digital surrogate.",
     "full_access_guest": "Web App access (Public Domain)",
@@ -144,12 +191,11 @@ const accessDescriptionTranslationKey = computed(() => {
     "explore_transcript_guest_description": "You can view the complete content item (metadata, digital surrogate, semantic enrichments, and transcript) in the Web App. If you want to access this content in Datalab, please log in or create an account.",
 
     "explore_facsimile": "Web App & facsimile access",
-    "explore_facsimile_description": "Your current user plan allows you to view the complete content item (metadata, digital surrogate, semantic enrichments, and transcript) in the Web App. Additionally, you can access and export its metadata and facsimile images via CSV export and the Datalab (Impresso Python library).",
+    "explore_facsimile_description": "Your current user plan allows you to view the complete content item (metadata, digital surrogate, semantic enrichments, and transcript) in the Web App. You can view the facsimile in the Web App viewer and export metadata via CSV or the Datalab.",
     "explore_facsimile_guest": "Web App access",
     "explore_facsimile_guest_description": "You can view the complete content item (metadata, digital surrogate, semantic enrichments, and transcript) in the Web App. If you want to access this content in Datalab, please log in or create an account.",
     "other": "Limited Access",
-    "other_description": "With your current user plan, you have partial access to this content item. In the Impresso Web App you can view the transcript and all metadata. You can access associated metadata, transcripts and facsimile images via API and csv export but are not permitted to download the transcript."
-
+    "other_description": "With your current user plan, you have partial access to this content item. In the Impresso Web App you can view the transcript and all metadata. You can export metadata via CSV or the API. Check the access badges for details about viewing the facsimile and exporting the transcript."
   }
 }
 </i18n>

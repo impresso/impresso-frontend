@@ -324,6 +324,9 @@ function handleClick({ bucket }: { bucket: Bucket }) {
   emit('clicked', rangeFilter)
 }
 
+// Responses can arrive in a different order than their requests: only the latest one counts.
+let latestRequest = 0
+
 watch(
   statsApiQueryParameters,
   async ({ query, hash }, previousValue) => {
@@ -331,9 +334,14 @@ watch(
       return
     }
 
+    const request = ++latestRequest
+    const isOutdated = () => request !== latestRequest
+
     loading.value = true
     try {
       const response = await props.statsProvider(props.facetType, { query })
+      if (isOutdated()) return
+
       const min = clampDecimal(parseFloat(String(response.statistics.min)))
       const max = clampDecimal(parseFloat(String(response.statistics.max)))
       total.value = parseInt(String(response.total), 10)
@@ -367,6 +375,7 @@ watch(
       const facetResponse = await facetSearchService(props.facetType, {
         query: facetSearchServiceQuery
       })
+      if (isOutdated()) return
 
       buckets.value = facetResponse.buckets
         .sort((a, b) => {
@@ -392,8 +401,10 @@ watch(
     } catch (error) {
       console.error('[FilterDecimalRange] error', error)
     } finally {
-      loading.value = false
-      loaded.value = true
+      if (!isOutdated()) {
+        loading.value = false
+        loaded.value = true
+      }
     }
   },
   { immediate: true }

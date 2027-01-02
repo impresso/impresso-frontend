@@ -1,3 +1,4 @@
+import { expect } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { http, HttpResponse } from 'msw'
@@ -154,10 +155,7 @@ const loadMorePartialBucketsHandler = http.get(
   }
 )
 
-const generateSimpleFacet = (
-  numBuckets: number,
-  totalBuckets?: number
-): Facet => ({
+const generateSimpleFacet = (numBuckets: number, totalBuckets?: number): Facet => ({
   buckets: Array.from({ length: numBuckets }, (_, i) => ({
     value: `bucket-${i}`,
     item: {
@@ -413,5 +411,140 @@ export const MultipleBucketsPartiallyLoaded: Story = {
     ...Default.args,
     collapsible: false,
     facet: new FacetModel(generateSimpleFacet(9, 29))
+  }
+}
+
+const availabilityFacet = (
+  type: 'permissionExplore' | 'permissionGetTranscript' | 'permissionGetImage'
+): Facet => ({
+  type,
+  numBuckets: 3,
+  buckets: [
+    { value: '1', label: 'Basic User Plan', count: 43260695 },
+    { value: '0', label: 'Public Domain', count: 23621445 },
+    { value: '3', label: 'Academic User Plan', count: 22690303 }
+  ].map(({ value, label, count }) => ({
+    value,
+    count,
+    label,
+    item: { id: value, label, title: label }
+  }))
+})
+
+export const WebAppAvailability: Story = {
+  render: Default.render,
+  args: { facet: availabilityFacet('permissionExplore') }
+}
+
+const checkAvailability: Story['play'] = async ({ canvas, userEvent }) => {
+  const toggle = canvas.getByTestId('expand-collapse-button')
+  const hint = /Select each category you want to include/
+  await expect(canvas.queryByText(hint)).not.toBeInTheDocument()
+  await userEvent.click(toggle)
+  await expect(canvas.getByText(hint)).toBeVisible()
+
+  const [basic, , academic] = canvas.getAllByRole('checkbox')
+  await userEvent.click(academic)
+  await expect(canvas.getByText(/Only this category will be included/)).toBeVisible()
+  await userEvent.click(basic)
+  await expect(canvas.getByText(/any of the 2 selected categories/)).toBeVisible()
+  await userEvent.click(canvas.getByRole('button', { name: /apply/i }))
+  await expect(canvas.getByText('Selected access categories')).toBeVisible()
+  await userEvent.click(canvas.getByRole('button', { name: /reset/i }))
+  await expect(canvas.queryByText('Selected access categories')).not.toBeInTheDocument()
+}
+
+export const WebAppSelection: Story = {
+  render: Default.render,
+  args: { facet: availabilityFacet('permissionExplore'), collapsible: true },
+  play: checkAvailability
+}
+
+export const TranscriptSelection: Story = {
+  render: Default.render,
+  args: { facet: availabilityFacet('permissionGetTranscript'), collapsible: true },
+  play: checkAvailability
+}
+
+export const FacsimileSelection: Story = {
+  render: Default.render,
+  args: { facet: availabilityFacet('permissionGetImage'), collapsible: true },
+  play: checkAvailability
+}
+
+/**
+ * The filter is removed before new buckets arrive: its row comes back without the old tick.
+ */
+export const FilterRemovedWhileLoading: Story = {
+  render: Default.render,
+  args: { ...LanguageFacet.args, collapsible: false },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getAllByRole('checkbox')[0])
+    await expect(canvas.getAllByRole('checkbox')[0]).toBeChecked()
+    await userEvent.click(canvas.getByRole('button', { name: /apply/i }))
+    await userEvent.click(canvas.getByRole('button', { name: /reset/i }))
+    await expect(canvas.queryByRole('button', { name: /apply/i })).not.toBeInTheDocument()
+    for (const checkbox of canvas.getAllByRole('checkbox')) {
+      await expect(checkbox).not.toBeChecked()
+    }
+  }
+}
+
+/**
+ * The label "Possible non-image region" has a tooltip that explains it.
+ */
+export const VisualContentFacet: Story = {
+  render: Default.render,
+  args: {
+    facet: {
+      type: 'imageVisualContent',
+      numBuckets: 2,
+      buckets: [
+        { value: 'image', label: 'Image', count: 3120 },
+        { value: 'not_image', label: 'Possible non-image region', count: 480 }
+      ].map(({ value, label, count }) => ({ value, label, count, item: { id: value, label } }))
+    },
+    searchIndex: 'images'
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/^image detection/i)).toBeVisible()
+    await expect(canvas.getByText('Image')).toBeVisible()
+    await expect(canvas.getByText('Possible non-image region')).toHaveAttribute(
+      'title',
+      expect.stringContaining('classified as non-image content')
+    )
+  }
+}
+
+/**
+ * Language names come from the translations, not from the API. Rare languages are often
+ * mistakes of the language identification, but they need a name too.
+ */
+export const RareLanguages: Story = {
+  render: Default.render,
+  args: {
+    facet: {
+      type: 'language',
+      numBuckets: 10,
+      buckets: Object.entries({
+        eo: 22,
+        tl: 20,
+        sv: 12,
+        bs: 5,
+        vi: 4,
+        id: 2,
+        sk: 2,
+        sw: 2,
+        ms: 1,
+        nb: 1
+      }).map(([value, count]) => ({ value, count, item: { id: value, label: value } }))
+    },
+    collapsible: false
+  },
+  play: async ({ canvas }) => {
+    const row = (name: string) => canvas.getByText(name).closest('.FilterFacetBucket')
+    await expect(row('Swedish')).toHaveTextContent('Swedish (12 results)')
+    await expect(row('Swahili')).toHaveTextContent('Swahili (2 results)')
+    await expect(canvas.queryByText(/buckets\.language/)).toBeNull()
   }
 }

@@ -40,6 +40,24 @@ export const bitStringToBigInt = (bitString: string): bigint => {
   return BigInt(`0b${bitString}`)
 }
 
+/** Returns the positions of set bits, counting from zero at the least significant bit. */
+export const bitmapToBitPositions = (bitmap: bigint): number[] => {
+  if (bitmap < 0n) {
+    throw new RangeError('Bitmap must be non-negative')
+  }
+
+  const positions: number[] = []
+  let position = 0
+  while (bitmap > 0n) {
+    if (bitmap & 1n) {
+      positions.push(position)
+    }
+    position++
+    bitmap >>= 1n
+  }
+  return positions
+}
+
 const Zero = BigInt(0)
 export const bitmapsAlign = (bitmap: bigint, mask: bigint): boolean => {
   return (bitmap & mask) != Zero

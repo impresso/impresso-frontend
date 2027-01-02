@@ -18,7 +18,7 @@ export interface State {
   visualizedItems: any[]
 }
 
-interface LoadTopicsArgs {
+export interface LoadTopicsArgs {
   page?: number
   limit?: number
   q?: string

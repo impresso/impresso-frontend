@@ -6,6 +6,7 @@
       :facets="facets"
       contextTag="search"
       :ignored-filter-types="ignoredFilters.map(({ type }) => type)"
+      with-section-labels
       @changed="handleFiltersChanged"
     >
       <template v-slot:header="{ focusHandler }">
@@ -101,21 +102,31 @@
             >
               <BDropdownItem
                 v-if="selectedItems.length > 0"
-                @click="showModal('nameSelectionCollection')"
+                @click="showCollectionModal('nameSelectionCollection')"
               >
                 <span class="dripicons-checklist pr-1"></span>
-                {{ $t('add_n_to_collection', selectedItems.length) }}
+                <span
+                  :class="{
+                    'text-decoration-line-through': !featuresStore.isUserCollectionEnabled
+                  }"
+                  >{{ $t('add_n_to_collection', selectedItems.length) }}</span
+                >
               </BDropdownItem>
               <BDropdownItem v-if="selectedItems.length > 0" @click="exportSelectedCsv">
                 <span class="dripicons-export pr-1"></span>
                 {{ $t('selected_export_csv') }}
               </BDropdownItem>
-              <BDropdownItem @click="showModal('nameCollection')">
+              <BDropdownItem @click="showCollectionModal('nameCollection')">
                 <span class="dripicons-archive pr-1"></span>
-                {{ $t('query_add_to_collection') }}
+                <span
+                  :class="{
+                    'text-decoration-line-through': !featuresStore.isUserCollectionEnabled
+                  }"
+                  >{{ $t('query_add_to_collection') }}</span
+                >
               </BDropdownItem>
               <BDropdownItem @click="exportQueryCsv">
-                <span class="dripicons-export pr-1"></span>
+                <Icon name="cloudDownload" class="mr-1" :scale="0.75" :stroke-width="2" />
                 {{ $t('query_export_csv') }}
                 <InfoButton
                   placement="left"
@@ -140,10 +151,10 @@
           </template>
           <template #summaryActions>
             <div class="d-flex align-items-center">
-              <label class="mr-2 text-nowrap">{{ $t('label_order') }}</label>
+              <label class="mr-2 text-nowrap">{{ $t('sortBy') }}</label>
               <i-dropdown
                 v-model="orderBy"
-                :options="orderByOptions.map(o => ({ value: o.value, text: $t(o.labelKey) }))"
+                :options="toOrderByOptions($t, orderByOptions)"
                 size="sm"
                 variant="outline-primary"
                 right
@@ -201,6 +212,8 @@
         />
       </InfoModal>
 
+      <ExportErrorModal :errorKind="exportErrorKind" @dismiss="dismissExportError" />
+
       <div class="p-1">
         <div class="container-fluid">
           <div ref="searchResultsFirstElementRef" />
@@ -211,7 +224,7 @@
                 <AudioContentItem
                   v-if="searchResult.meta?.sourceMedium === 'audio'"
                   :contentItem="searchResult"
-                  :enable-player="true"
+                  showPlayer
                   :is-playing="isAudioItemPlaying(searchResult.id)"
                   :current-time="getAudioItemReadingTime(searchResult.id)"
                   @update:is-playing="
@@ -231,14 +244,17 @@
                   showMediaSource
                   showDate
                   showTopics
+                  compactTopics
                   showType
                   showSnippet
                   showMatches
                   showOcrQuality
                   showContentItemAccess
                   showSemanticEnrichments
+                  :showSimilarityScore="hasSimilarityScores"
                   enableAddToCollection
                 />
+
                 <ContentItemComponent
                   v-else
                   :contentItem="searchResult"
@@ -252,6 +268,7 @@
                   showMediaSource
                   showDate
                   showTopics
+                  compactTopics
                   showType
                   showSnippet
                   showMatches
@@ -259,9 +276,12 @@
                   showOcrQuality
                   showIIIFThumbnail
                   showSemanticEnrichments
+                  :showSimilarityScore="hasSimilarityScores"
                   enableAddToCollection
+                  enableShare
                   contentItemTopicClasses="col-12 col-xxl-6"
-                />
+                >
+                </ContentItemComponent>
               </div>
             </div>
           </div>
@@ -299,12 +319,14 @@ import Ellipsis from '@/components/modules/Ellipsis.vue'
 import EmbeddingsSearch from '@/components/modules/EmbeddingsSearch.vue'
 import SearchSidebar from '@/components/modules/SearchSidebar.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
+import ExportErrorModal from '@/components/ExportErrorModal.vue'
 import InfoModal from '@/components/InfoModal.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import PageNavbarHeading from '@/components/PageNavbarHeading.vue'
 import CreateCollectionModal from '@/components/CreateCollectionModal.vue'
 import CopyToDatalabButton from '@/components/modules/datalab/CopyToDatalabButton.vue'
 import AudioContentItem from '@/components/audio/AudioContentItem.vue'
+import AddContentItemToSearchButton from '@/components/contentItem/AddContentItemToSearchButton.vue'
 import ContentItemComponent from '@/components/modules/lists/ContentItem.vue'
 import Modal from 'impresso-ui-components/components/legacy/BModal.vue'
 
@@ -313,25 +335,27 @@ import FacetModel from '@/models/Facet'
 import FilterFactory from '@/models/FilterFactory'
 import { buildEmptyFacets, SearchDynamicFacetTypes, SearchDecimalFacetTypes } from '@/logic/facets'
 import { buildExportDescription } from '@/logic/exportDescription'
-import { buildExportSignature, isDuplicateExport } from '@/logic/exportGuard'
-import { SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
+import { appendFilters, SupportedFiltersByContext, TextContentItemFacets } from '@/logic/filters'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 import { searchQueryGetter, searchQuerySetter } from '@/logic/queryParams'
 import {
   contentItems as contentItemsService,
-  searchFacets as searchFacetsService,
-  exporter as exporterService
+  searchFacets as searchFacetsService
 } from '@/services'
 import { useCollectionsStore } from '@/stores/collections'
 import { useAudioStore } from '@/stores/audio'
 import { useFeaturesStore } from '@/stores/features'
 import { useNotificationsStore } from '@/stores/notifications'
+import { useCsvExport } from '@/composables/useCsvExport'
 import { useSearchQueriesStore } from '@/stores/searchQueries'
 import { useUserStore } from '@/stores/user'
-import { DatalabPublicApiUrl } from '@/constants'
-import { includes } from '@/util/fn'
+import { DatalabPublicApiUrl, ViewUserCollectionDisabled } from '@/constants'
+import { useViewsStore } from '@/stores/views'
+import { includes, truncateMiddle } from '@/util/fn'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import type { FacetType, Filter, Facet } from '@/models'
 import type { FindQuery } from '@/services/types/contentItems'
+import Icon from '@/components/base/Icon.vue'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -364,6 +388,7 @@ const collectionsStore = useCollectionsStore()
 const audioStore = useAudioStore()
 const featuresStore = useFeaturesStore()
 const notificationsStore = useNotificationsStore()
+const { exportErrorKind, requestCsvExport, dismissExportError } = useCsvExport()
 const searchQueriesStore = useSearchQueriesStore()
 const userStore = useUserStore()
 
@@ -385,6 +410,8 @@ const inputName = ref('')
 const inputDescription = 'All of Impresso'
 const searchQueryDescription = ref<string | null>(null)
 const searchResults = ref<ContentItem[]>([])
+// Set with the results, so that the previous ones keep their state while a new search loads.
+const hasSimilarityScores = ref(false)
 const paginationTotalRows = ref(0)
 const visibleModal = ref<string | undefined>(undefined)
 const isLoading = ref(false)
@@ -457,13 +484,7 @@ const selectedCollectableItems = computed<ItemWithCollections[]>(() =>
   }))
 )
 
-const orderByOptions = computed(() =>
-  ['-ocrQuality', '-relevance', 'date', '-date'].map(value => {
-    const label = value.replace(/^-/, '')
-    const direction = value.startsWith('-') ? 'desc' : 'asc'
-    return { value, labelKey: `sort.${label}.${direction}` }
-  })
-)
+const orderByOptions = ['-ocrQuality', '-relevance', '-date', 'date'] as const
 
 const orderBy = computed<FindQuery['order_by']>({
   get: () => {
@@ -552,6 +573,13 @@ const isModalVisible = (name: string) => visibleModal.value === name
 const showModal = (name: string) => {
   visibleModal.value = name
 }
+const showCollectionModal = (name: string) => {
+  if (!featuresStore.isUserCollectionEnabled) {
+    useViewsStore().setView(ViewUserCollectionDisabled)
+    return
+  }
+  showModal(name)
+}
 const hideModal = (name: string | undefined = undefined) => {
   visibleModal.value = name
 }
@@ -571,19 +599,21 @@ function handleFiltersChanged(newFilters: Filter[]) {
   })
 }
 
-function onSuggestion(filter: Filter) {
-  handleFiltersChanged(filters.value.concat([filter]))
+function onSuggestion(filter: Filter | Filter[]) {
+  handleFiltersChanged(appendFilters(filters.value, filter))
 }
 
 function handleSemanticSearch({ text, embedding }: { text: string; embedding: string }) {
   if (text && embedding) {
-    onSuggestion(FilterFactory.create({ type: 'embedding', q: [embedding] }))
+    onSuggestion(
+      FilterFactory.create({ type: 'embedding', label: truncateMiddle(text), q: [embedding] })
+    )
   }
 }
 
 function onSummary(msg: string, basedOnLabel: string) {
   const description = msg
-    .replace(/<(?:.|\n)*?>/gm, '') // strip html tags
+    .replace(/[<>]/g, '') // strip HTML tag delimiters safely
     .replace('Found', basedOnLabel)
   searchQueriesStore.recordHash(searchQueryHash.value, description)
   searchQueryDescription.value = description
@@ -608,26 +638,6 @@ const onAudioItemPlayingChanged = (id: string, isPlaying: boolean) => {
 // ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
-function notifyExportPreparing() {
-  notificationsStore.addNotification({
-    type: 'success',
-    title: 'Export is being prepared',
-    message: 'You can track its progress in Tasks.'
-  })
-}
-
-function requestCsvExport(description: string, queryFilters: unknown[]) {
-  const payload = { description: description.slice(0, 1000) }
-  const params = {
-    query: { group_by: 'articles', filters: queryFilters, format: 'csv' }
-  }
-  // The service hook is the authority that blocks the real create; this
-  // only skips a second toast if we already claimed the same export.
-  if (isDuplicateExport(buildExportSignature(payload, params))) return
-  exporterService.create(payload, params)
-  notifyExportPreparing()
-}
-
 function exportQueryCsv() {
   requestCsvExport(
     buildExportDescription({
@@ -676,6 +686,7 @@ async function fetchSearchResults({
     const total = response.pagination.total
     paginationTotalRows.value = total
     searchResults.value = response.data
+    hasSimilarityScores.value = queryFilters.some(({ type }) => type === 'embedding')
 
     const [timeline, range, common, user] = await Promise.all([
       searchFacetsService
@@ -804,7 +815,6 @@ onBeforeUnmount(() => {
     "pageTitle": "Search Text",
     "pageLabel": "Search ",
     "label_display": "Display As",
-    "label_order": "Order By",
     "label_group": "Group By",
     "label_isFront": "Frontpage",
     "label_embeddings": "add similar words",
@@ -823,7 +833,7 @@ onBeforeUnmount(() => {
     "query_actions": "Save / Export",
     "query_add_to_collection": "Create Collection from Search Results",
     "query_add_to_collection_success_title": "Collection Created",
-    "query_add_to_collection_success_message": "The collection has been created and the items are being added.",
+    "query_add_to_collection_success_message": "The collection has been created.",
     "Collection_Name": "Collection Name",
     "Collection_Description": "Collection Description",
     "query_export": "Export result list as ...",

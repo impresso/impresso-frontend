@@ -1,10 +1,15 @@
 <template>
-  <div class="ContentItemCitation d-flex align-items-end gap-2" v-if="citationHtml.length">
-    <div v-html="citationHtml" class="flex-grow-1"></div>
+  <div class="ContentItemCitation d-flex flex-column align-items-end gap-2" v-if="contentItem">
+    <div v-if="citation === undefined" class="align-self-stretch">...</div>
+    <pre v-else-if="format === 'bibtex'" class="ContentItemCitation__bibtex mb-0">{{
+      citation
+    }}</pre>
+    <div v-else v-html="citation" class="ContentItemCitation__html"></div>
     <button
       v-if="showCopyButton"
       type="button"
       class="btn btn-sm btn-outline-secondary"
+      :disabled="citation === undefined"
       @click="copyToClipboard"
       :title="copied ? $t('copied') : $t('copyToClipboard')"
     >
@@ -15,40 +20,83 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import * as Cite from '@citation-js/core'
-import type { CSLJSON } from '@citation-js/core'
+import { computed, ref, watch } from 'vue'
 import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
-import '@citation-js/plugin-csl'
-import '@citation-js/plugin-bibtex'
-import {
-  dataProviders as dataProvidersService,
-  mediaSources as mediaSourceService
-} from '@/services'
+import { mediaSources as mediaSourceService } from '@/services'
+import { getDataProviderLabel } from '@/services/local/dataProviders'
+import { formatCitationBibtex, formatCitationHtml, getCitationData } from '@/logic/citation'
 import { getContentItemPermalink } from '@/logic/ids'
 
 export interface ContentItemCitationProps {
   contentItem?: ContentItemType
   showCopyButton?: boolean
   format?: 'html' | 'bibtex'
+  /** Add today as the date of access. Not for captions, which stay the same for years. */
+  showAccessDate?: boolean
 }
 
 const props = withDefaults(defineProps<ContentItemCitationProps>(), {
   showCopyButton: false,
-  format: 'html'
+  format: 'html',
+  showAccessDate: false
 })
 const emit = defineEmits<{
   (e: 'citationGenerated', citation: string): void
 }>()
 
-const citationHtml = ref<string>('...')
+/** Name of the media source, undefined while it is loading. */
+const mediaName = ref<string>()
 const copied = ref<boolean>(false)
 
+watch(
+  () => props.contentItem?.meta?.mediaId,
+  async (mediaId, _, onCleanup) => {
+    let isOutdated = false
+    onCleanup(() => (isOutdated = true))
+    mediaName.value = mediaId ? undefined : ''
+    if (!mediaId) return
+
+    let name: string | undefined
+    try {
+      name = (await mediaSourceService.get(mediaId))?.name
+    } catch (error) {
+      console.warn('Failed to load the media source of a citation:', error)
+    }
+    if (!isOutdated) mediaName.value = name ?? props.contentItem?.meta?.mediaTitle ?? mediaId
+  },
+  { immediate: true }
+)
+
+/** The citation in the chosen format, undefined while the media source is loading. */
+const citation = computed(() => {
+  if (!props.contentItem || mediaName.value === undefined) return undefined
+
+  const partnerId = props.contentItem.meta?.partnerId
+  const data = {
+    ...getCitationData(props.contentItem, {
+      mediaName: mediaName.value,
+      providerName: partnerId ? getDataProviderLabel({ id: partnerId }) : '',
+      url: getContentItemPermalink(props.contentItem.id)
+    }),
+    accessedOn: props.showAccessDate ? new Date() : undefined
+  }
+  return props.format === 'bibtex' ? formatCitationBibtex(data) : formatCitationHtml(data)
+})
+
+watch(
+  citation,
+  value => {
+    if (value !== undefined) emit('citationGenerated', value)
+  },
+  { immediate: true }
+)
+
 const copyToClipboard = async () => {
-  // Extract plain text from HTML
-  const parser = new DOMParser()
-  const doc = parser.parseFromString(citationHtml.value, 'text/html')
-  const plainText = doc.body.textContent || ''
+  if (citation.value === undefined) return
+  const plainText =
+    props.format === 'bibtex'
+      ? citation.value
+      : (new DOMParser().parseFromString(citation.value, 'text/html').body.textContent ?? '')
 
   try {
     await navigator.clipboard.writeText(plainText)
@@ -60,68 +108,19 @@ const copyToClipboard = async () => {
     console.warn('Failed to copy to clipboard:', error)
   }
 }
-
-const generateCitation = async () => {
-  if (!props.contentItem) {
-    citationHtml.value = ''
-    return
-  }
-
-  const contentItem = props.contentItem
-  const partnerId = contentItem.meta.partnerId ?? ''
-  const mediaId = contentItem.meta.mediaId ?? ''
-
-  // Prepare CSL data
-  const date = new Date(contentItem.meta.date)
-  const dateParts = date.getTime()
-    ? [[date.getFullYear(), date.getMonth() + 1, date.getDate()]]
-    : [0]
-
-  const archive: string = dataProvidersService.getDataProviderNameById(partnerId) ?? partnerId
-
-  const mediaName: string = mediaId
-    ? await mediaSourceService.get(mediaId).then(media => media?.name ?? mediaId)
-    : ''
-
-  try {
-    const cslData: CSLJSON & { id: string } = {
-      id: contentItem.id,
-      type: 'article-newspaper',
-      title: contentItem.text?.title,
-      'container-title': mediaName,
-      publisher: archive,
-      archive: archive,
-      page: contentItem.facsimile?.pages?.map(page => page.number).join(', ') ?? '',
-      URL: getContentItemPermalink(contentItem.id),
-      issued: {
-        'date-parts': dateParts
-      }
-    }
-
-    const cite = new Cite.Cite(cslData)
-    if (props.format === 'html') {
-      citationHtml.value = cite.format('bibliography', {
-        format: 'html',
-        template: 'chicago-fullnote-bibliography',
-        lang: 'en-GB'
-      })
-    } else if (props.format === 'bibtex') {
-      citationHtml.value = cite.format('bibtex')
-    } else {
-      citationHtml.value = 'Unsupported citation format.'
-    }
-    emit('citationGenerated', citationHtml.value)
-  } catch (error) {
-    citationHtml.value = 'Invalid citation data.'
-    console.warn('Error generating citation:', error)
-  }
-}
-
-// Only re-run the logic when the ID changes, or text.title changes.
-watch(() => [props.contentItem?.id, props.contentItem?.text?.title], generateCitation)
-
-onMounted(generateCitation)
 </script>
+
+<style>
+.ContentItemCitation__html,
+.ContentItemCitation__bibtex {
+  align-self: stretch;
+  overflow-wrap: anywhere;
+}
+.ContentItemCitation__bibtex {
+  font-size: inherit;
+  white-space: pre-wrap;
+}
+</style>
 
 <i18n lang="json">
 {

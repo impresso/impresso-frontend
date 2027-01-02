@@ -91,6 +91,7 @@ async function mountPage({ id = 'topic-1', routeName = 'topicOverview', query = 
       ],
       stubs: {
         'i-layout-section': { template: '<div><slot name="header" /><slot /></div>' },
+        InfoButton: true,
         PageNavbarHeading: {
           name: 'PageNavbarHeading',
           template:
@@ -162,6 +163,16 @@ describe('TopicDetailPage', () => {
     expect(wrapper.findComponent({ name: 'OpenInSearchButton' }).props('filters')).toEqual([
       { type: 'topic', q: 'topic-1' }
     ])
+  })
+
+  it('only offers label help when the topic has a label', async () => {
+    getTopic.mockResolvedValueOnce({ ...topic(), label: undefined })
+    const { wrapper, router } = await setup()
+    await flushPromises()
+    expect(wrapper.find('info-button-stub').exists()).toBe(false)
+    await router.push({ name: 'topicMetadata', params: { topic_id: 'topic-2' } })
+    await flushPromises()
+    expect(wrapper.get('info-button-stub').attributes('name')).toBe('how-are-topic-labels-generated')
   })
 
   it('refetches when navigating to a different topic', async () => {

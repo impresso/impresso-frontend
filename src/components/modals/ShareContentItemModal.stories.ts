@@ -1,3 +1,5 @@
+import { accessHelp } from '.storybook/mockData/accessHelp'
+import { installHelpRouter } from '.storybook/mockData/textAnalysisHelp'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import ShareContentItemModal from './ShareContentItemModal.vue'
 import type { ShareContentItemModalProps } from './ShareContentItemModal.vue'
@@ -15,6 +17,7 @@ const meta: Meta<typeof ShareContentItemModal> = {
   render: args => {
     return {
       setup() {
+        installHelpRouter()
         const viewStore = useViewsStore()
         viewStore.resetView()
 
@@ -41,7 +44,7 @@ const meta: Meta<typeof ShareContentItemModal> = {
 
   parameters: {
     msw: {
-      handlers: [getMediaSourceHandler]
+      handlers: [getMediaSourceHandler, accessHelp]
     }
   }
 }

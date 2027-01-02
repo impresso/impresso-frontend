@@ -34,6 +34,14 @@
       </div>
       <div class="row border-bottom py-2">
         <div class="col-5 pl-2">
+          {{ $t('userBitmapPositionsLabel') }}
+        </div>
+        <div class="col-7 pr-2">
+          {{ bitmapPositions }}
+        </div>
+      </div>
+      <div class="row border-bottom py-2">
+        <div class="col-5 pl-2">
           {{ $t('userAcceptTermsDateLocalLabel') }}
         </div>
         <div class="col-7 pr-2" v-if="props.acceptTermsDateOnLocalStorage">
@@ -67,6 +75,7 @@ import InfoModal from '../InfoModal.vue'
 import TermsOfUseStatus from '../TermsOfUseStatus.vue'
 import Alert from 'impresso-ui-components/components/Alert.vue'
 
+import { base64BytesToBigInt, bigIntToBitString, bitmapToBitPositions } from '@/util/bigint'
 interface UserSettingsProps {
   isVisible: boolean
   userPlan: string
@@ -88,22 +97,20 @@ const props = withDefaults(defineProps<UserSettingsProps>(), {
 const emit = defineEmits<{
   dismiss: []
 }>()
-
-const bitmapAsBitstring = computed(() => {
+const userBitmapAsBigInt = computed(() => {
   if (!props.userBitmapBase64) {
-    return ''
+    return 1n // Default to basic access
   }
-  try {
-    const binaryString = atob(props.userBitmapBase64)
-    let bitstring = ''
-    for (let i = 0; i < binaryString.length; i++) {
-      const byte = binaryString.charCodeAt(i)
-      bitstring += byte.toString(2).padStart(8, '0')
-    }
-    return bitstring
-  } catch (e) {
-    return ''
+  return base64BytesToBigInt(props.userBitmapBase64)
+})
+const bitmapAsBitstring = computed(() => {
+  return bigIntToBitString(userBitmapAsBigInt.value)
+})
+const bitmapPositions = computed(() => {
+  if (!props.userBitmapBase64) {
+    return []
   }
+  return bitmapToBitPositions(userBitmapAsBigInt.value)
 })
 </script>
 <i18n lang="json">
@@ -116,7 +123,8 @@ const bitmapAsBitstring = computed(() => {
     "userAcceptTermsDateLocalLabel": "Terms of Use accepted on (local):",
     "userAcceptTermsDateOnDbLabel": "Terms of Use accepted on (database):",
     "notAcceptedLocalLabel": "Not accepted (local)",
-    "notAcceptedOnDbLabel": "Not accepted (database)"
+    "notAcceptedOnDbLabel": "Not accepted (database)",
+    "userBitmapPositionsLabel": "User bitmap (positions):"
   }
 }
 </i18n>

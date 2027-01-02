@@ -73,6 +73,8 @@ export interface SearchFacet extends Omit<SearchFacetBase, 'type'> {
 
 export interface Filter<T extends FilterType = FilterType> extends Omit<BaseFilter, 'type'> {
   type: T
+  /** Optional human readable label for the filter, used for display only. */
+  label?: string
 }
 
 export type Entity = FacetWithLabel
@@ -130,8 +132,7 @@ export interface FilterWithItemsInterface<I = Entity> extends FilterWithItems<I>
  * @deprecated New code should use either BucketWithItem, SearchFacetBucket or SearchFacetRangeBucket
  */
 export type TermOrRangeBucketWithItem<T = Entity> = (
-  | Omit<SearchFacetBucket, 'value' | 'item'>
-  | SearchFacetRangeBucket
+  Omit<SearchFacetBucket, 'value' | 'item'> | SearchFacetRangeBucket
 ) & {
   item?: T
   value?: string | number
@@ -187,6 +188,12 @@ export interface IImage {
   imageTypes?: {
     [key: string]: string
   }
+  /** The original category names in the data behind the labels in `imageTypes`. */
+  imageTypeValues?: {
+    [key: string]: string
+  }
+  /** Embeddings in the format `<model>:<base64 vector>`, only included on request. */
+  embeddings?: string[]
   access: {
     copyright?: string
     accessBitmaps?: ContentItemAccessBitmaps

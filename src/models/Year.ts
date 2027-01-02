@@ -26,7 +26,7 @@ export default class Year implements IEntity {
    * @return {float}                            normalized values
    */
   normalize(value, k = NUMBER_OF_CONTENTITEMS) {
-    if (this.refs == null || this.refs[k] === null || this.refs[k] === 0) {
+    if (this.refs?.[k] == null || this.refs[k] === 0) {
       return 0
     }
     return value / this.refs[k]

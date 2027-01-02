@@ -13,7 +13,11 @@
     <!-- generic message Modal -->
     <InfoModal
       :isVisible="
-        [ViewChangePasswordSuccess, ViewCreateSpecialMembershipRequestSuccess].includes(view as any)
+        [
+          ViewChangePasswordSuccess,
+          ViewCreateSpecialMembershipRequestSuccess,
+          ViewUserCollectionDisabled
+        ].includes(view as any)
       "
       :modalTitle="$t('view_' + view + '_modalTitle')"
       :title="$t('view_' + view + '_title')"
@@ -35,10 +39,9 @@
         <p class="m-0">{{ announcement.title }}</p>
       </Alert>
       <div class="mt-2 p-1">
-        <MarkdownContent class="p-2" :url="announcement?.url" />
+        <MarkdownContent class="p-2" :markdown="announcement?.body" />
       </div>
     </InfoModal>
-
     <SpecialMembershipModal
       :isVisible="view === ViewSpecialMembership"
       @dismiss="resetView"
@@ -124,6 +127,7 @@
         fetchCorpusOverviewResponse.status === 'idle'
       "
     />
+    <RecentSearchesModal :isVisible="view === ViewRecentSearches" @dismiss="resetView" />
     <FeedbackButton />
   </div>
 </template>
@@ -146,7 +150,9 @@ import {
   PlanNone,
   ViewSpecialMembership,
   ViewCreateSpecialMembershipRequest,
-  ViewCreateSpecialMembershipRequestSuccess
+  ViewCreateSpecialMembershipRequestSuccess,
+  ViewUserCollectionDisabled,
+  ViewRecentSearches
 } from '@/constants'
 import { useViewsStore } from '@/stores/views'
 import { feedback as feedbackService } from '@/services'
@@ -166,6 +172,7 @@ import SpecialMembershipRequestModal from './specialMembership/SpecialMembership
 import SpecialMembershipModal from './specialMembership/SpecialMembershipModal.vue'
 import UserSettingsModal from './modals/UserSettingsModal.vue'
 import FeedbackButton from './feedback/FeedbackButton.vue'
+import RecentSearchesModal from './recentSearches/RecentSearchesModal.vue'
 import { Filter } from '@/models'
 import Alert from './Alert.vue'
 import MarkdownContent from './MarkdownContent.vue'
@@ -274,6 +281,9 @@ watch(
     "view_create-special-membership-request-success_modalTitle": "Special Membership Request Submitted",
     "view_create-special-membership-request-success_title": "Special Membership request submitted successfully",
     "view_create-special-membership-request-success_content": "Your special membership access request has been submitted successfully. We will notify you via email once your request has been processed.",
+    "view_user-collection-disabled_modalTitle": "Collections unavailable",
+    "view_user-collection-disabled_title": "Collections are temporarily unavailable",
+    "view_user-collection-disabled_content": "The collections feature is temporarily disabled while we work on it. It will be back soon.",
     "corpusCatalogueModalTitle": "Impresso Corpus Catalogue"
   }
 }

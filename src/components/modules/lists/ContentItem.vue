@@ -14,6 +14,7 @@
         v-if="props.contentItem"
         :contentItem="props.contentItem"
         :enableAddToCollection="props.enableAddToCollection"
+        :enableShare="props.enableShare"
         :showCollections="props.showCollections"
         :showDate="props.showDate"
         :showId="props.showId"
@@ -28,10 +29,13 @@
         :showProvider="props.showProvider"
         :showType="props.showType"
         :showTopics="props.showTopics"
+        :compactTopics="props.compactTopics"
         :showSpecs="props.showSpecs"
         :showContentItemAccess="props.showContentItemAccess"
         :showSemanticEnrichments="props.showSemanticEnrichments"
+        :showSimilarityScore="props.showSimilarityScore"
         :contentItemTopicClasses="props.contentItemTopicClasses"
+        @update:content-item="item => emit('update:contentItem', item)"
       ></ContentItemCommon>
 
       <slot name="actions"></slot>
@@ -49,6 +53,7 @@ import ContentItemCommon, {
 
 export interface ContentItemProps extends ContentItemCommonProps {
   showIIIFThumbnail?: boolean
+  enableShare?: boolean
   contentItemTopicClasses?: string
 }
 
@@ -58,6 +63,7 @@ const props = withDefaults(defineProps<ContentItemProps>(), {
 })
 const emit = defineEmits<{
   click: [item: ContentItem]
+  'update:contentItem': [item: ContentItem]
 }>()
 
 const isThumbnailAvailable = computed(() => {

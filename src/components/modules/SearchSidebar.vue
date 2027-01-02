@@ -6,37 +6,28 @@
         <slot name="tabs">
           <SearchTabs />
         </slot>
-        <div class="my-3 mx-3" :class="{ focus: hasFocus }">
+        <div
+          class="mx-3"
+          :class="{
+            focus: hasFocus,
+            ['my-2']: areSectionsLabelled,
+            ['my-3']: !areSectionsLabelled
+          }"
+        >
+          <div v-if="areSectionsLabelled" class="very-small text-muted ml-2 mb-1">
+            {{ $t('addToSearch') }}
+          </div>
           <slot name="header" :focusHandler="focusHandler">
             <!-- extra header -->
           </slot>
+          <div v-if="areSectionsLabelled" class="very-small text-muted ml-2 mb-1">
+            {{ $t('currentSearch') }}
+          </div>
           <SearchPills :filters="filters" @changed="handleFiltersChanged" />
-          <span class="d-block mb-2" v-if="filters.length && ignoredFilterTypes.length">
-            <i
-              class="small"
-              v-html="
-                $t(
-                  'numbers.ignoredFilters',
-                  {
-                    n: $n(ignoredFilterTypes.length)
-                  },
-                  ignoredFilterTypes.length
-                )
-              "
-            />{{ ' '
-            }}<InfoButton :name="infoButtonName">
-              <template #details>
-                <details class="text-left border-top pt-2 mt-2">
-                  <summary>{{ $t('Details') }}</summary>
-                  <ul class="p-0 pl-3 m-0">
-                    <li v-for="(filterType, index) in ignoredFilterTypes" :key="index">
-                      {{ $t(`label.${filterType}.filterTitle`) }}
-                    </li>
-                  </ul>
-                </details>
-              </template>
-            </InfoButton>
-          </span>
+          <InfoIgnoredFilters
+            :ignored-filter-types="ignoredFilterTypes"
+            :info-button-name="infoButtonName"
+          />
         </div>
       </div>
     </template>
@@ -69,7 +60,7 @@
 import { computed, ref } from 'vue'
 import SearchPills from '@/components/SearchPills.vue'
 import SearchTabs from '@/components/modules/SearchTabs.vue'
-import InfoButton from '@/components/base/InfoButton.vue'
+import InfoIgnoredFilters from '@/components/base/InfoIgnoredFilters.vue'
 import SearchFacets from '@/components/SearchFacets.vue'
 import type { Facet, Filter, FacetType, FilterType } from '@/models'
 import { getImpressoMetadata } from '@/models/ImpressoMetadata'
@@ -88,6 +79,8 @@ export interface SearchSidebarProps {
   ignoredFilterTypes?: FilterType[]
   /** facet types to ignore (this could be a subset of Facets)*/
   ignoredFacetTypes?: FacetType[]
+  /** Once there are filters, tell the search field (next input) from the filters (current search) */
+  withSectionLabels?: boolean
 }
 
 const props = withDefaults(defineProps<SearchSidebarProps>(), {
@@ -97,7 +90,8 @@ const props = withDefaults(defineProps<SearchSidebarProps>(), {
   ignoredFilterTypes: () => [],
   ignoredFacetTypes: () => [],
   searchIndex: 'search',
-  contextTag: 'search'
+  contextTag: 'search',
+  withSectionLabels: false
 })
 
 const emit = defineEmits<{
@@ -105,6 +99,10 @@ const emit = defineEmits<{
 }>()
 
 const hasFocus = ref(false)
+// `hasTextContents` is added to every text search and has no pill.
+const areSectionsLabelled = computed(
+  () => props.withSectionLabels && props.filters.some(({ type }) => type !== 'hasTextContents')
+)
 /**
  * Included facets are the ones that will be rendered in the sidebar. They are the ones that are not ignored (by filter type) and not explicitly excluded by facet type.
  */
@@ -125,10 +123,11 @@ const focusHandler = (value: boolean) => {
 }
 
 const infoButtonName = computed(() => {
-  if (props.contextTag === 'search-images') {
+  if (props.contextTag === 'images' || props.contextTag === 'search-images') {
     return 'why-does-the-image-search-have-limited-filters'
   }
-  return `how-${props.contextTag}-work-with-search-filters`
+  if (props.contextTag === 'search-ngrams') return 'how-search-ngrams-work-with-search-filters'
+  return undefined
 })
 
 const startYear = computed(() => {
@@ -154,3 +153,12 @@ const endYear = computed(() => {
   border-color: white;
 }
 </style>
+
+<i18n lang="json">
+{
+  "en": {
+    "addToSearch": "Add to your search",
+    "currentSearch": "Your current search"
+  }
+}
+</i18n>

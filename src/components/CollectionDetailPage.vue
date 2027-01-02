@@ -55,7 +55,7 @@
             "
             class="m-1"
           >
-            <button type="button" class="btn btn-outline-info btn-sm">
+            <button type="button" class="btn btn-outline-primary btn-sm">
               {{ $t('compare_collection') }}
             </button>
           </router-link>
@@ -127,7 +127,7 @@
 
         <Modal
           id="confirmDelete"
-          :title="$t('delete_collection_no_option')"
+          :title="$t('delete_collection')"
           centered
           :show="isConfirmDeleteModalVisible"
           @ok="
@@ -141,6 +141,8 @@
         >
           {{ $t('confirm_delete', [collection.name]) }}
         </Modal>
+
+        <ExportErrorModal :errorKind="exportErrorKind" @dismiss="dismissExportError" />
       </b-navbar>
 
       <b-navbar v-else>
@@ -186,28 +188,13 @@
             variant="outline-primary"
             class="d-flex align-items-center"
           >
-            <div>{{ $t('label_export_csv') }}</div>
-            <div class="dripicons-export ml-1"></div>
+            <Icon name="cloudDownload" class="mr-1" :scale="0.75" :stroke-width="2" />
+            {{ $t('label_export_csv') }}
           </b-button>
           <info-button
             name="am-i-allowed-to-automatically-mass-download-newspaper-images-and-texts"
             class="float-right ml-2"
           />
-        </b-navbar-nav>
-        <b-navbar-nav v-if="tab.name === TAB_ARTICLES" class="ml-auto mr-2">
-          <!-- <b-navbar-form class="p-2 border-right">
-            <label class="mr-1">{{ $t('label_order') }}</label>
-            <i-dropdown v-model="orderBy" v-bind:options="orderByOptions" size="sm" variant="outline-primary"></i-dropdown>
-          </b-navbar-form> -->
-          <div class="p-2 m-auto">
-            <label class="mr-1">{{ $t('label_display') }}</label>
-            <radio-group
-              :modelValue="displayStyle"
-              @update:modelValue="displayStyle = $event"
-              :options="displayStyleOptions"
-              type="button"
-            />
-          </div>
         </b-navbar-nav>
       </b-navbar>
     </template>
@@ -218,39 +205,40 @@
       </div>
 
       <b-container v-else-if="paginationTotalRows > 0" fluid>
-        <b-row v-if="displayStyle === 'list'">
+        <b-row>
           <b-col
             cols="12"
             v-for="(contentItem, index) in contentItems"
             v-bind:key="`${index}-${contentItem.id}`"
           >
-            <search-results-list-item v-model="contentItems[index]" />
+            <div class="p-3 border rounded my-2 shadow-sm">
+              <ContentItemListItem
+                :contentItem="contentItem"
+                showCollections
+                showProvider
+                showSpecs
+                showMeta
+                showIcon
+                showLink
+                showTitle
+                showMediaSource
+                showDate
+                showTopics
+                compactTopics
+                showType
+                showSnippet
+                showMatches
+                showContentItemAccess
+                showOcrQuality
+                showIIIFThumbnail
+                showSemanticEnrichments
+                enableAddToCollection
+                contentItemTopicClasses="col-12 col-xxl-6"
+              />
+            </div>
           </b-col>
         </b-row>
 
-        <b-row class="pb-5" v-if="displayStyle === 'tiles'">
-          <b-col
-            cols="6"
-            sm="12"
-            md="4"
-            lg="3"
-            v-for="(contentItem, index) in contentItems"
-            v-bind:key="`${index}-${contentItem.id}`"
-          >
-            <search-results-tiles-item v-model="contentItems[index]" />
-            <!-- 
-              v-if="contentItem.text?.itemType === 'ar'"
-
-            TODO: add support for other content types.
-              The image type below does not work.
-             -->
-            <!-- <search-results-image-item
-              v-if="article.type !== 'ar'"
-              v-bind:searchResult="article"
-              v-model="articles[index]"
-            /> -->
-          </b-col>
-        </b-row>
       </b-container>
 
       <div v-else class="p-4">
@@ -322,26 +310,10 @@
     <div v-else-if="tab.name === TAB_RECOMMENDATIONS" class="collection-recommendations h-100">
       <collection-recommendations-panel
         :collection-id="$route.params.collection_id"
-        :display-style="displayStyle"
         :collection="collection"
         :collection-recommenders-settings="recommendersSettings"
         @settings-updated="handleRecommendersSettingsUpdated"
       >
-        <template v-slot:additional-navbar>
-          <b-navbar-nav class="ml-auto">
-            <li class="p-2 form-inline">
-              <form class="form-inline">
-                <label class="mr-1">{{ $t('label_display') }}</label>
-                <radio-group
-                  :modelValue="displayStyle"
-                  @update:modelValue="displayStyle = $event"
-                  :options="displayStyleOptions"
-                  type="button"
-                />
-              </form>
-            </li>
-          </b-navbar-nav>
-        </template>
       </collection-recommendations-panel>
     </div>
   </i-layout-section>
@@ -353,8 +325,7 @@ import { Filter, Facet, FacetType } from '@/models'
 import FacetModel from '@/models/Facet'
 
 import Collection from '@/models/Collection'
-import SearchResultsListItem from '@/components/modules/SearchResultsListItem.vue'
-import SearchResultsTilesItem from '@/components/modules/SearchResultsTilesItem.vue'
+import ContentItemListItem from '@/components/modules/lists/ContentItem.vue'
 // import SearchResultsImageItem from '@/components/modules/SearchResultsImageItem.vue'
 // import Article from '@/models/Article'
 import Pagination from '@/components/modules/Pagination.vue'
@@ -362,26 +333,26 @@ import SearchQuery from '@/models/SearchQuery'
 import Timeline from '@/components/modules/Timeline.vue'
 import StackedBarsPanel from '@/components/modules/vis/StackedBarsPanel.vue'
 import { mapFilters } from '@/logic/queryParams'
-import { containsFilter } from '@/logic/filters'
+import { containsFilter, serializeFilters } from '@/logic/filters'
 import CollectionRecommendationsPanel from '@/components/modules/collections/CollectionRecommendationsPanel.vue'
+import Icon from '@/components/base/Icon.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
+import ExportErrorModal from '@/components/ExportErrorModal.vue'
 import ContentItemIdLabel from '@/components/ContentItemIdLabel.vue'
 import CopyToDatalabButton from '@/components/modules/datalab/CopyToDatalabButton.vue'
 import { DatalabPublicApiUrl } from '@/constants'
-import { getQueryParameter } from '../router/util'
+import { CommonQueryParameters, getQueryParameter } from '../router/util'
 import {
-  exporter as exporterService,
   collections as collectionsService,
   searchFacets as searchFacetsService,
   contentItems as contentItemsService
 } from '@/services'
-import RadioGroup from '@/components/layout/RadioGroup.vue'
 import Modal from 'impresso-ui-components/components/legacy/BModal.vue'
 import { useCollectionsStore } from '@/stores/collections'
 import { useSettingsStore } from '@/stores/settings'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useUserStore } from '@/stores/user'
-import { buildExportSignature, isDuplicateExport } from '@/logic/exportGuard'
+import { useCsvExport } from '@/composables/useCsvExport'
 import { Navigation } from '@/plugins/Navigation'
 import { defineComponent } from 'vue'
 import { ContentItem } from '@/models/generated/canonical/contentItem'
@@ -419,6 +390,7 @@ export interface IData {
 }
 
 export default defineComponent({
+  setup: () => useCsvExport(),
   inject: ['updateCollectionsListItem'],
   data: () =>
     ({
@@ -449,29 +421,23 @@ export default defineComponent({
       shareLinkCopied: false
     }) as IData,
   components: {
-    SearchResultsListItem,
-    SearchResultsTilesItem,
+    ContentItemListItem,
     // SearchResultsImageItem,
     Pagination,
     Timeline,
     StackedBarsPanel,
     CollectionRecommendationsPanel,
+    Icon,
     InfoButton,
+    ExportErrorModal,
     ContentItemIdLabel,
     CopyToDatalabButton,
-    RadioGroup,
     Modal
   },
   computed: {
     ...mapStores(useCollectionsStore, useSettingsStore, useNotificationsStore, useUserStore),
     $navigation() {
       return new Navigation(this)
-    },
-    displayStyleOptions() {
-      return [
-        { value: 'list', text: this.$t('display_button_list') },
-        { value: 'tiles', text: this.$t('display_button_tiles') }
-      ]
     },
     publicApiUrl() {
       return DatalabPublicApiUrl
@@ -509,35 +475,17 @@ export default defineComponent({
     },
     filters: mapFilters(),
     searchPageLink() {
-      if (!this.collection) {
-        return {
-          name: 'search',
-          query: SearchQuery.serialize({
-            filters: [{ type: 'collection', q: 'local-dg-*' }]
-          }) as Record<string, string>
-        }
-      }
       return {
         name: 'search',
-        query: SearchQuery.serialize({
-          filters: [{ type: 'collection', q: this.collection.id }]
-        }) as Record<string, string>
+        query: {
+          [CommonQueryParameters.SearchFilters]: serializeFilters([
+            { type: 'collection', q: this.collectionId }
+          ])
+        }
       }
     },
     collections() {
       return this.collectionsStore.collections
-    },
-    displayStyle: {
-      get() {
-        const style = this.settingsStore.searchDisplayStyle
-        if (['list', 'tiles'].includes(style)) {
-          return style
-        }
-        return 'list'
-      },
-      set(displayStyle) {
-        this.settingsStore.updateSearchDisplayStyle(displayStyle)
-      }
     },
     tabs() {
       const mainTabs = [
@@ -647,27 +595,7 @@ export default defineComponent({
       const collectionName =
         (this.collection && (this.collection.name as string)) || this.collectionId
       const description = `Export of collection "${collectionName}" (${this.collectionId})`
-      const payload = { description: description.slice(0, 1000) }
-      const params = {
-        query: {
-          group_by: 'articles',
-          filters: [
-            {
-              type: 'collection',
-              q: [this.collectionId]
-            }
-          ],
-          format: 'csv'
-        }
-      }
-      if (isDuplicateExport(buildExportSignature(payload, params))) return
-
-      exporterService.create(payload, params)
-      this.notificationsStore.addNotification({
-        type: 'success',
-        title: 'Export is being prepared',
-        message: 'You can track its progress in Tasks.'
-      })
+      this.requestCsvExport(description, [{ type: 'collection', q: [this.collectionId] }])
     },
     handleRecommendersSettingsUpdated(settings) {
       this.recommendersSettings = settings
@@ -874,18 +802,14 @@ export default defineComponent({
     "collections": "collections",
     "all_collections_title": "All items in my collections",
     "label_order": "Order By",
-    "label_export_csv": "export collection...",
+    "label_export_csv": "Export collection as CSV",
     "sort_date": "Item Date",
     "sort_dateAdded": "Date Added",
     "sort_asc": "Ascending",
     "sort_desc": "Descending",
-    "label_display": "Display As",
-    "display_button_list": "List",
-    "display_button_tiles": "Tiles",
     "edit_collection": "Edit collection",
-    "update_collection": "Update Collection Note",
-    "delete_collection": "Delete Collection [alt/option to bypass confirmation]",
-    "delete_collection_no_option": "Delete Collection",
+    "update_collection": "Update Collection Description",
+    "delete_collection": "Delete Collection",
     "compare_collection": "Compare with ...",
     "share_link": "Share link",
     "share_link_copied": "Link copied!",

@@ -51,12 +51,7 @@
           </b-nav-item>
           <i-dropdown
             v-model="orderBy"
-            :options="
-              orderByOptions.map(value => ({
-                value,
-                text: $t(`label_sort_${value}`)
-              }))
-            "
+            :options="toOrderByOptions($t, orderByOptions)"
             class="mr-auto"
             size="sm"
             variant="outline-tertiary"
@@ -71,7 +66,19 @@
             v-for="(ci, index) in contentItemsResponse.data"
             v-bind:key="`${index}-${ci.id}`"
           >
-            <SearchResultsListItem v-model="contentItemsResponse.data[index]" />
+            <ContentItemListItem
+              :contentItem="ci"
+              class="py-3 border-bottom"
+              show-iiif-thumbnail
+              show-meta
+              show-snippet
+              show-semantic-enrichments
+              show-matches
+              show-link
+              show-collections
+              show-content-item-access
+              enable-add-to-collection
+            />
           </b-col>
         </div>
       </div>
@@ -157,10 +164,11 @@ import { watch } from 'vue'
 import FacetModel from '@/models/Facet'
 import type { Filter } from '@/models'
 import List from './modules/lists/List.vue'
-import SearchResultsListItem from './modules/SearchResultsListItem.vue'
+import ContentItemListItem from './modules/lists/ContentItem.vue'
 import { FindQuery } from '@/services/types/contentItems'
 import { ContentItem } from '@/models/generated/canonical/contentItem'
 import { TextContentItemFacets } from '@/logic/filters.js'
+import { orderByOptions as toOrderByOptions } from '@/logic/orderBy'
 
 const userStore = useUserStore()
 
@@ -390,9 +398,7 @@ watch(
     "label_all_overview": "Overview of my collected items",
     "label_all_ci": "List of my collected Items",
     "label_TabOverview": "Overview",
-    "label_TabContentItems": "Content Items",
-    "label_sort_-date": "publication date, most recent first",
-    "label_sort_date": "publication date, oldest first"
+    "label_TabContentItems": "Content Items"
   }
 }
 </i18n>

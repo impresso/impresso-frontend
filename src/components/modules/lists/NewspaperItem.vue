@@ -60,7 +60,7 @@ interface NewspaperItem {
 }
 
 // Props definition
-interface Props {
+export interface Props {
   active?: boolean
   showLink?: boolean
   item: NewspaperItem

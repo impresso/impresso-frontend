@@ -1,7 +1,7 @@
 /**
  * Authoritative client-side guard against duplicate search-exporter creates.
  *
- * The feathers before-hook on `search-exporter.create` is the source of truth:
+ * The feathers around-hook on `search-exporter.create` is the source of truth:
  * it claims the signature and skips the real server call on duplicates.
  * UI handlers may use `isDuplicateExport` (read-only) to skip a second toast.
  */
@@ -37,11 +37,12 @@ export function isDuplicateExport(signature: string, now: number = Date.now()): 
 }
 
 /**
- * Claim an export signature. Returns true if this call should proceed,
- * false if an identical export was just started. Only the service hook
- * should claim - UI code should use `isDuplicateExport` instead.
+ * Claim an export signature. Returns null if an identical export was just
+ * started. Otherwise the call should proceed, and the returned function
+ * releases the claim if it fails, so that the user can try again at once.
+ * Only the service hook should claim - UI code should use `isDuplicateExport`.
  */
-export function claimExport(signature: string, now: number = Date.now()): boolean {
+export function claimExport(signature: string, now: number = Date.now()): (() => void) | null {
   if (isDuplicateExport(signature, now)) {
     console.warn(
       '[exportGuard] blocked duplicate search-exporter.create',
@@ -49,8 +50,16 @@ export function claimExport(signature: string, now: number = Date.now()): boolea
       '\n',
       new Error('duplicate export').stack
     )
-    return false
+    return null
   }
   recentExports.set(signature, now)
-  return true
+  return () => {
+    // After the cooldown, a newer export can hold the claim: leave that one alone.
+    if (recentExports.get(signature) === now) recentExports.delete(signature)
+  }
+}
+
+/** Forget all claims, so that stories and tests do not influence each other. */
+export function resetExportClaims(): void {
+  recentExports.clear()
 }

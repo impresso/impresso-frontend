@@ -71,3 +71,11 @@ export const Default: Story = {
     listFilters: [{ type: 'newspaper', q: MockMediaSources[0].id }]
   } as ItemOverviewProps
 }
+
+export const CollectionFacets: Story = {
+  args: {
+    item: { id: 'user-collection-123' },
+    listFilters: [{ type: 'collection', q: 'user-collection-123' }],
+    facetTypes: ['country', 'language', 'type']
+  }
+}

@@ -31,11 +31,6 @@
           }"
           class="d-inline-block"
         />
-        <item-selector
-          :id="item?.mediaSourceRef?.id"
-          :item="item?.mediaSourceRef"
-          type="newspaper"
-        />
         &nbsp;
         <span class="date">{{ $d(item?.date ?? 0, 'long') }}</span>
         <span> – {{ pageNumbers }}</span>
@@ -47,7 +42,6 @@
 
 <script lang="ts">
 import ImgAuthentified from '@/components/base/ImgAuthentified.vue'
-import ItemSelector from '@/components/modules/ItemSelector.vue'
 import LoadingIndicator from '@/components/modules/LoadingIndicator.vue'
 import MediaSourceLabel from './MediaSourceLabel.vue'
 import { IImage } from '@/models'
@@ -122,7 +116,6 @@ export default defineComponent({
     }
   },
   components: {
-    ItemSelector,
     ImgAuthentified,
     LoadingIndicator,
     MediaSourceLabel

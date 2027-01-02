@@ -21,13 +21,15 @@
           </h2>
           <!-- TODO: extract this and same code in ArticleItem into a separate component -->
           <div class="article-meta">
-            <router-link
-              :to="{ name: 'newspaper', params: { newspaper_id: newspaper.id } }"
+            <item-selector
+              hide-icon
               class="article-newspaper"
-            >
-              {{ newspaper.name }}
-            </router-link>
-            <item-selector :id="newspaper.id" :item="newspaper" type="newspaper" /> &nbsp;
+              :id="newspaper.id"
+              :label="newspaper.label"
+              :item="newspaper"
+              type="newspaper"
+            />
+            &nbsp;
             <span class="date">{{ $d(new Date(passage.date), 'long') }}</span>
             <span>{{ pages }}</span>
           </div>
@@ -44,6 +46,8 @@
 <script>
 import ItemSelector from '../ItemSelector.vue'
 import { getShortArticleId } from '@/logic/ids'
+import { Routes } from '@/router/routes'
+import { CommonQueryParameters } from '@/router/util'
 import LazyOpenSeadragonArticlePageViewer from '../vis/LazyOpenSeadragonArticlePageViewer.vue'
 
 const RegionOverlayClass = 'overlay-region selected'
@@ -71,20 +75,24 @@ export default {
       const issueid = articleId.match(/(^.+)-i/)[1]
       const pageNum = pageNumbers[0]
       return {
-        name: 'issue-viewer',
+        name: Routes.issuePage.children.viewer.name,
         params: {
           issue_id: issueid
         },
         query: {
-          articleId: getShortArticleId(articleId),
-          p: pageNum
+          [CommonQueryParameters.ContentItemId]: getShortArticleId(articleId),
+          [CommonQueryParameters.PageNumber]: pageNum
         }
       }
     },
     pages() {
-      return this.$t('pp', {
-        pages: this.passage.pageNumbers.join(',')
-      }, this.passage.pageNumbers.length)
+      return this.$t(
+        'pp',
+        {
+          pages: this.passage.pageNumbers.join(',')
+        },
+        this.passage.pageNumbers.length
+      )
     },
     pageViewerOptions() {
       return {

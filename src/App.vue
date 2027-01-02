@@ -25,7 +25,6 @@
       <status-indicator />
     </div>
     <cookie-disclaimer />
-    <TroublesAhead v-if="enableTroublesAhead" />
     <Toaster />
     <Modals :filters="filters" />
   </div>
@@ -38,7 +37,6 @@ import Monitor from '@/components/Monitor.vue'
 import SelectionMonitor from '@/components/SelectionMonitor.vue'
 import StatusIndicator from '@/components/modals/StatusIndicator.vue'
 import CookieDisclaimer from '@/components/modals/CookieDisclaimer.vue'
-import TroublesAhead from '@/components/modals/TroublesAhead.vue'
 import Toaster from '@/components/base/Toaster.vue'
 import { CommonQueryParameters } from './router/util'
 import { joinFiltersWithItems, optimizeFilters, serializeFilters } from './logic/filters'
@@ -59,13 +57,11 @@ export default {
     SelectionMonitor,
     StatusIndicator,
     CookieDisclaimer,
-    TroublesAhead,
     Toaster,
     Modals
   },
   data: () => ({
-    filtersWithItems: [],
-    enableTroublesAhead: import.meta.env.VITE_MAINTENANCE.length > 0
+    filtersWithItems: []
   }),
   props: {
     startYear: {
@@ -97,7 +93,6 @@ export default {
   },
   methods: {
     handleChangeFilters(filters) {
-       
       console.debug('[App] handleChangeFilters', serializeFilters(optimizeFilters(filters)))
       this.$navigation.updateQueryParameters({
         [CommonQueryParameters.SearchFilters]: serializeFilters(optimizeFilters(filters))
@@ -108,7 +103,7 @@ export default {
         .find({ query: { filters: serializeFilters(this.filters) } })
         .then(joinFiltersWithItems)
       this.filtersWithItems = filtersWithItems
-       
+
       console.debug('[App] loadFilterItems', filtersWithItems)
     }
   },
@@ -125,7 +120,6 @@ export default {
         id: import.meta.env.VITE_TYPEKIT_ID
       }
     })
-    console.info('enable MAINTENANCE:', import.meta.env.VITE_MAINTENANCE.length)
   },
   watch: {
     filters() {

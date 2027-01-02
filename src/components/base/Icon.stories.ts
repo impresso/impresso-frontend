@@ -46,20 +46,16 @@ const meta: Meta<typeof Icon> = {
       ]
     },
     scale: {
-      control: 'number',
-      defaultValue: 1
+      control: 'number'
     },
     width: {
-      control: 'number',
-      defaultValue: 24
+      control: 'number'
     },
     height: {
-      control: 'number',
-      defaultValue: 24
+      control: 'number'
     },
     strokeWidth: {
-      control: 'number',
-      defaultValue: 1
+      control: 'number'
     }
   }
 }

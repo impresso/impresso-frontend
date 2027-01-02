@@ -77,25 +77,10 @@
       <ContentItemIdLabel v-if="showId" :id="image.id" />
     </div>
 
+    <ImageTypes v-if="showImageTypes" :image="image" :filters="filters" />
+
     <div class="d-flex align-items-center gap-2 flex-wrap">
-      <template v-if="shouldShowImageTypes">
-        <div
-          v-for="(imageType, index) in image.imageTypes"
-          :key="index"
-          class="small-caps"
-          style="margin-top: 2px"
-        >
-          {{ imageType }}
-        </div>
-      </template>
-      {{ '  ' }}
-      <!-- copyright and provider -->
-      <template v-if="image.access.copyright">
-        <span>
-          &mdash;
-          <span>{{ $t(`buckets.copyright.${image.access.copyright}`) }}</span>
-        </span>
-      </template>
+      <RightsLabel v-if="image.access.copyright" :copyright="image.access.copyright" />
       <ContentItemAccess v-if="props.showContentItemAccess" :item="accessItem"> </ContentItemAccess>
     </div>
     <slot></slot>
@@ -105,9 +90,11 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { IImage } from '@/models'
+import type { Filter, IImage } from '@/models'
 import type { ContentItem } from '@/models/generated/canonical/contentItem'
 import Icon from '@/components/base/Icon.vue'
+import RightsLabel from '@/components/contentItem/RightsLabel.vue'
+import ImageTypes from './ImageTypes.vue'
 import MediaSourceLabel from '@/components/modules/lists/MediaSourceLabel.vue'
 import ContentItemIdLabel from '@/components/ContentItemIdLabel.vue'
 import ContentItemAccess from '../ContentItemAccess.vue'
@@ -132,6 +119,8 @@ export interface ImageContentItemProps {
   showPages?: boolean
   showContentItemAccess?: boolean
   showImageTypes?: boolean
+  /** Active filters of the search that found the image. */
+  filters?: Filter[]
   showId?: boolean
   showLink?: boolean
   showPreview?: boolean
@@ -208,10 +197,6 @@ const shouldShowMediaSource = computed(
 const shouldShowDate = computed(() => props.showDate && !!props.image.date)
 
 const shouldShowPages = computed(() => props.showPages && !!props.image.pageNumbers?.length)
-
-const shouldShowImageTypes = computed(
-  () => props.showImageTypes && !!Object.keys(props.image.imageTypes || {}).length
-)
 
 const shouldShowPreview = computed(
   () => props.showPreview && !!props.image.previewUrl && accessType.value !== 'none'

@@ -11,7 +11,7 @@ import imagesHooks from './hooks/images'
 import uploadedImagesHooks from './hooks/uploadedImages'
 import { configureRestTransport, configureSocketIoTransport } from './transport'
 import type { EmailVerificationService, EmailVerificationResendService, Services } from './types'
-import { DataProvidersService } from './local/dataProviders'
+import { DataProvidersService as LocalDataProvidersService } from './local/dataProviders'
 
 export const app = feathers<Services>()
 
@@ -156,18 +156,23 @@ export const topics = app.service('topics')
 export const topicsGraph = app.service('topics-graph')
 export const jobs = app.service('jobs')
 export const exporter = app.service('search-exporter').hooks({
-  before: {
+  around: {
     create: [
-      context => {
+      async (context, next) => {
         const signature = buildExportSignature(context.data, context.params)
-        if (!claimExport(signature)) {
-          // Skip the real backend call. Setting result in a before hook
-          // short-circuits the service method (Feathers).
+        const release = claimExport(signature)
+        if (!release) {
+          // Without `next()`, the real backend call is skipped.
           context.result = { skipped: true, reason: 'duplicate-export' }
-        } else {
-          console.info('[search-exporter.create]', signature.slice(0, 160))
+          return
         }
-        return context
+        console.info('[search-exporter.create]', signature.slice(0, 160))
+        try {
+          await next()
+        } catch (error) {
+          release()
+          throw error
+        }
       }
     ]
   }
@@ -201,6 +206,7 @@ export const tableOfContents = app.service('table-of-contents')
 export const searchQueriesComparison = app.service('search-queries-comparison')
 export const errorCollector = app.service('errors-collector')
 export const me = app.service('me')
+export const quota = app.service('quota')
 export const users = app.service('users')
 export const articleTextReusePassages = app.service('articles/:id/text-reuse-passages')
 export const textReuseClusters = app.service('text-reuse-clusters')
@@ -231,7 +237,13 @@ export const datalabSupport = app.service('datalab-support')
 export const barista = app.service('barista-proxy')
 export const baristaConversations = app.service('barista-conversations')
 export const mediaSources = app.service('media-sources')
-export const dataProviders = new DataProvidersService()
+export const dataProviders = app.service('data-providers')
+/**
+ * @deprecated Reads the data providers from `window.impressoDataProviders`.
+ * Use the `dataProviders` API service above, or `getDataProviderLabel` when you
+ * only need the name to display.
+ */
+export const dataProvidersLocal = new LocalDataProvidersService()
 
 export const embedderTextTool = app.service('/tools/embedder/text')
 

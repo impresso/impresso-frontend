@@ -14,10 +14,7 @@
     <section v-else-if="latestRelease">
       <div class="container">
         <div class="row my-3">
-          <p>
-            The current Impresso data rundown is available for download. It contains the latest
-            version of the Impresso corpus and enrichments.
-          </p>
+          <p>This is the latest version of the Impresso corpus and enrichments.</p>
           <DataReleaseCard
             :dataRelease="latestRelease"
             v-if="latestRelease"
@@ -111,7 +108,7 @@ const dataReleaseResponse = ref<{
 
 const latestRelease = computed<DataReleaseExtended | null>(() => {
   if (dataReleaseResponse.value.data && dataReleaseResponse.value.data.length > 0) {
-    return dataReleaseResponse.value.data[0]
+    return dataReleaseResponse.value.data[dataReleaseResponse.value.data.length - 1]
   }
   return null
 })

@@ -1,9 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
+import { http, HttpResponse } from 'msw'
+import { getCurrentInstance } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import SearchFacets from './SearchFacets.vue'
 import type { Facet } from '@/models'
 import FacetModel from '@/models/Facet'
 import BucketModel from '@/models/Bucket'
 import FilterFactory from '@/models/FilterFactory'
+import { useSettingsStore } from '@/stores/settings'
 
 // Define the component metadata
 const meta: Meta<typeof SearchFacets> = {
@@ -218,5 +223,137 @@ export const Loading: Story = {
       ...facet,
       buckets: []
     }))
+  }
+}
+
+const answers = [
+  [
+    'how-do-i-restrict-a-search-to-a-date-range',
+    'How do I restrict a search to a date range?',
+    'Select a day, month, year or longer period.'
+  ],
+  [
+    'what-do-person-location-and-organisation-filters-match',
+    'Which entities match?',
+    'Find items mentioning a person, place or organisation.'
+  ],
+  [
+    'how-do-media-source-provider-media-type-and-source-medium-differ',
+    'What is a media source?',
+    'Select a newspaper or radio programme.'
+  ],
+  [
+    'set-collection-as-filter',
+    'How can I use a collection as a search filter?',
+    'Restrict your results to a personal collection.'
+  ],
+  [
+    'what-are-the-copyrights',
+    'Which rights apply?',
+    'Check the copyright status of each item.'
+  ],
+  [
+    'relative-vs-absolute-year-graph',
+    'What do SUM and % mean?',
+    'Switch between counts and percentages.'
+  ],
+  [
+    'linear-vs-power-scale-year-graph',
+    'How do the scales differ?',
+    'Change the scale of the timeline.'
+  ]
+].map(([id, title, summary]) => ({ id, title, summary, description: ['Full answer'] }))
+
+export const FilterHelp: Story = {
+  args: {
+    facets: [
+      createYearFacet(),
+      new FacetModel({ type: 'organisation' }),
+      new FacetModel({ type: 'mediaSource' }),
+      new FacetModel({ type: 'collection' }),
+      new FacetModel({ type: 'copyright' })
+    ],
+    startYear: 1950,
+    endYear: 2000
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(import.meta.env.VITE_FAQ_JSON_URL, () =>
+          HttpResponse.json({ en: { groups: [{ title: 'Search', faq: answers }] } })
+        )
+      ]
+    }
+  },
+  decorators: [
+    story => ({
+      components: { Story: story() },
+      setup() {
+        const router = createRouter({
+          history: createMemoryHistory(),
+          routes: [{ path: '/faq', name: 'faq', component: { template: '<div />' } }]
+        })
+        getCurrentInstance()!.appContext.app.use(router)
+      },
+      template: '<div style="max-width: 400px"><Story /></div>'
+    })
+  ],
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const rows = [
+      canvasElement.querySelector('.FilterTimeline')!,
+      canvas.getByTestId('facet-filter-organisation'),
+      canvas.getByTestId('facet-filter-mediaSource'),
+      canvas.getByTestId('facet-filter-collection'),
+      canvas.getByTestId('facet-filter-copyright')
+    ]
+    for (const [index, row] of rows.entries()) {
+      const triggers = row.querySelectorAll<HTMLElement>('.info-button-trigger')
+      // The timeline also has the SUM/% and Linear/Power controls.
+      await expect(triggers).toHaveLength(index === 0 ? 3 : 1)
+      await userEvent.click(triggers[0])
+      await expect(await canvas.findByRole('heading', { name: answers[index].title })).toBeVisible()
+      await expect(canvas.getByText(answers[index].summary)).toBeVisible()
+      await expect(canvas.getByRole('link', { name: /more info/i })).toHaveAttribute(
+        'href',
+        '/faq#' + answers[index].id
+      )
+    }
+  }
+}
+
+/** Pinned facets move to the top. Both groups keep the usual order. */
+export const PinnedFacets: Story = {
+  args: {
+    facets: (['language', 'mediaSource', 'country', 'person', 'topic'] as const).map(
+      type => new FacetModel({ type })
+    )
+  },
+  decorators: [
+    () => ({
+      setup() {
+        useSettingsStore().pinnedFacetTypes = []
+      },
+      template: '<div style="max-width: 400px"><story /></div>'
+    })
+  ],
+  // pins are saved in the browser: remove them for the other stories
+  beforeEach: () => () => {
+    useSettingsStore().pinnedFacetTypes = []
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const order = () =>
+      [...canvasElement.querySelectorAll<HTMLElement>('.filter-facet')].map(({ dataset }) =>
+        dataset.testid?.replace('facet-filter-', '')
+      )
+    const pin = (name: RegExp) => canvas.getByRole('button', { name })
+    await expect(canvas.queryByText('Pinned')).toBeNull()
+
+    await userEvent.click(pin(/^Pin topic/i))
+    await userEvent.click(pin(/^Pin person/i))
+    await expect(order()).toEqual(['person', 'topic', 'language', 'mediaSource', 'country'])
+    await expect(canvas.getByText('Pinned')).toBeVisible()
+    await expect(canvas.getByText('More filters')).toBeVisible()
+    await expect(pin(/^Pin person/i)).toHaveAttribute('aria-pressed', 'true')
+    await expect(pin(/^Pin person/i)).toHaveFocus()
   }
 }

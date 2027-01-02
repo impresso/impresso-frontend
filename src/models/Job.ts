@@ -15,6 +15,7 @@ const StatusRemoved = JobStatuses.Removed
 const StatusError = JobStatuses.Error
 const TypeExport = 'EXP'
 const typeExportCollection = 'EXC'
+const TypeAddToCollection = 'BCQ'
 
 class JobExtra {
   channel: string
@@ -23,6 +24,8 @@ class JobExtra {
   progress: number
   message: string
   total: number
+  /** Number of new items, for additions to a collection. */
+  added?: number
   collection?: Record<string, any>
   query?: string
   sq?: string
@@ -34,6 +37,7 @@ class JobExtra {
     progress = 0.0,
     message = '',
     total = -1,
+    added = undefined as number | undefined,
     collection = {},
     query = '',
     sq = ''
@@ -43,6 +47,7 @@ class JobExtra {
     this.taskstate = String(taskstate)
     this.progress = progress
     this.total = total
+    this.added = added
     this.message = String(message)
     this.query = String(query)
     this.sq = String(sq)
@@ -104,6 +109,11 @@ export default class Job {
 
   isExportType() {
     return this.type === TypeExport || this.type === typeExportCollection
+  }
+
+  /** The results of a search are being added to a collection. */
+  isAdditionType() {
+    return this.type === TypeAddToCollection
   }
 
   isExportable() {

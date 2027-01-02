@@ -18,7 +18,9 @@ export const FeatureKeys: FeatureKey[] = [
   'textReuse',
   'viewPlans',
   'specialMemberships',
-  'specialMembershipRequests'
+  'specialMembershipRequests',
+  'enableUserCollection',
+  'quota'
 ]
 
 /**
@@ -45,6 +47,12 @@ export const useFeaturesStore = defineStore('features', () => {
   const isSpecialMembershipRequestsEnabled = computed(
     () => features.value?.specialMembershipRequests?.enabled ?? false
   )
+  /** True when user collections are available. Enabled unless explicitly disabled. */
+  const isUserCollectionEnabled = computed(
+    () => features.value?.enableUserCollection?.enabled ?? true
+  )
+  /** True when the quota display is shown. Enabled unless explicitly disabled. */
+  const isQuotaEnabled = computed(() => features.value?.quota?.enabled ?? true)
 
   /**
    * Replace the feature flags. Exposed so the init sequence can push the values
@@ -68,6 +76,8 @@ export const useFeaturesStore = defineStore('features', () => {
     isViewPlansEnabled,
     isSpecialMembershipsEnabled,
     isSpecialMembershipRequestsEnabled,
+    isUserCollectionEnabled,
+    isQuotaEnabled,
     setFeatures
   }
 })

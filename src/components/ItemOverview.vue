@@ -1,8 +1,9 @@
 <template>
   <div v-if="props.item" class="ItemOverview container-xxl ml-0">
     <ListOfSearchFacetsStackedBars
-      :facet-types="facetTypes"
+      :facet-types="props.facetTypes"
       :filters="props.listFilters"
+      :list-is-empty-message="props.listIsEmptyMessage"
       items-class=""
       :default-click-action-disabled="true"
       @bar-item-click="onBarItemClick"
@@ -30,22 +31,24 @@ export interface ItemOverviewProps {
   item?: ItemOverviewItem
   /** Search filters that scope the overview's facets to the item. */
   listFilters?: Filter[]
+  facetTypes?: FacetType[]
+  /** Shown when there is nothing to display in any of the facets. */
+  listIsEmptyMessage?: string
 }
 
 const props = withDefaults(defineProps<ItemOverviewProps>(), {
-  listFilters: () => []
+  listFilters: () => [],
+  facetTypes: () => [
+    'mediaSource',
+    'language',
+    'person',
+    'location',
+    'topic',
+    'type',
+    'organisation',
+    'nag'
+  ]
 })
-
-const facetTypes = [
-  'mediaSource',
-  'language',
-  'person',
-  'location',
-  'topic',
-  'type',
-  'organisation',
-  'nag'
-] satisfies FacetType[]
 
 const selectionMonitorStore = useSelectionMonitorStore()
 

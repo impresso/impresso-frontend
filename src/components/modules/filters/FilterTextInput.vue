@@ -17,7 +17,7 @@
 import { deserializeFilters } from '@/logic/filters'
 import { ref, watch } from 'vue'
 
-interface Props {
+export interface Props {
   modelValue: string
 }
 

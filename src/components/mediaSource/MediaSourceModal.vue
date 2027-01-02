@@ -5,7 +5,7 @@
     @hidden="$emit('close')"
     dialogClass="modal-xxl modal-dialog-centered modal-dialog-scrollable"
   >
-    <MediaSourceMetadata :media-source="props.item" />
+    <MediaSourceMetadata :item="props.item" />
   </Modal>
 </template>
 

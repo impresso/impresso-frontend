@@ -39,9 +39,41 @@ export const Routes = {
     path: '/issue/:issue_id/view',
     name: 'issue-viewer'
   },
+  issuePage: {
+    path: '/issue/:issue_id',
+    name: 'issue',
+    children: {
+      viewer: {
+        path: 'viewer',
+        name: 'issuePageViewer'
+      },
+      overview: {
+        path: 'overview',
+        name: 'issuePageOverview'
+      }
+    }
+  },
   contentItem: {
     path: '/content-item/:content_item_id',
-    name: 'contentItem'
+    name: 'contentItem',
+    children: {
+      transcript: {
+        path: '',
+        name: 'contentItemTranscript'
+      },
+      similarItems: {
+        path: 'similar-items',
+        name: 'contentItemSimilarItems'
+      },
+      citeAs: {
+        path: 'cite-as',
+        name: 'contentItemCiteAs'
+      },
+      debug: {
+        path: 'debug',
+        name: 'contentItemDebug'
+      }
+    }
   },
   emailVerification: {
     path: '/email-verification',
@@ -74,6 +106,20 @@ export const Routes = {
       firstPages: {
         path: 'first-pages',
         name: 'mediaSourceFirstPages'
+      }
+    }
+  },
+
+  dataProvider: {
+    path: '/provider/:provider_id',
+    children: {
+      overview: {
+        path: '',
+        name: 'dataProviderOverview'
+      },
+      contentItems: {
+        path: 'content-items',
+        name: 'dataProviderContentItems'
       }
     }
   },

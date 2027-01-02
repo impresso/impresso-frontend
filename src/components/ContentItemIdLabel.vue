@@ -17,8 +17,8 @@
     {{ ' ' }}
     <InfoButton
       style="margin-top: -2px"
-      :default-content="$t('id_description')"
-      :name="$t('id_text')"
+      :default-content="$t(props.isTopic ? 'topic_description' : 'id_description')"
+      :name="$t(props.isTopic ? 'topic_title' : 'id_text')"
     />
   </div>
 </template>
@@ -29,6 +29,7 @@ import InfoButton from './base/InfoButton.vue'
 
 export interface ContentItemIdLabelProps {
   id: string
+  isTopic?: boolean
 }
 
 const props = defineProps<ContentItemIdLabelProps>()
@@ -112,6 +113,8 @@ const copyToClipboard = async () => {
 <i18n lang="json">
 {
   "en": {
+    "topic_title": "What is a topic ID?",
+    "topic_description": "A topic ID identifies a specific topic within a particular version of a topic model. Record it in your research notes so others can find the same topic even if its label changes. Click the badge to copy the ID.",
     "id_text": "ID",
     "id_description": "This is a unique identifier in the Impresso system. Click the badge to copy it to your clipboard.",
     "copyToClipboard": "Copy ID to clipboard",

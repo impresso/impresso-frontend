@@ -211,6 +211,9 @@ function getTooltipLabel(bucket: Bucket) {
   if (isNaN(bucket.upper) || isNaN(bucket.lower)) return ''
 
   if (props.isPercentage) {
+    if (bucket.lower === 100 && bucket.upper === 100) {
+      return proxy.$t(props.valueLabel, { val: proxy.$n(bucket.lower) })
+    }
     if (bucket.upper !== bucket.lower) {
       return proxy.$t(props.valuePercentageLabel, {
         upper: proxy.$n(bucket.upper),
@@ -279,12 +282,18 @@ function handleClick({ bucket }: { bucket: Bucket }) {
   emit('clicked', rangeFilter)
 }
 
+// Responses can arrive in a different order than their requests: only the latest one counts.
+let latestRequest = 0
+
 watch(
   statsApiQueryParameters,
   async ({ query, hash }, previousValue) => {
     if (previousValue && previousValue.hash === hash) {
       return
     }
+
+    const request = ++latestRequest
+    const isOutdated = () => request !== latestRequest
 
     loading.value = true
     console.info(
@@ -295,6 +304,7 @@ watch(
     await props
       .statsProvider(props.facetType, { query })
       .then(response => {
+        if (isOutdated()) return
         start.value = parseInt(String(response.statistics.min), 10)
         end.value = parseInt(String(response.statistics.max), 10)
         total.value = parseInt(String(response.total), 10)
@@ -317,6 +327,8 @@ watch(
         console.error('[FilterDynamicRange] error', error)
       })
 
+    if (isOutdated()) return
+
     const facetSearchService = props.facetSearchProvider(props.index)
     const facetSearchServiceQuery = {
       filters: props.facetFilters,
@@ -337,6 +349,7 @@ watch(
       query: facetSearchServiceQuery
     })
       .then(response => {
+        if (isOutdated()) return
         buckets.value = response.buckets
           .sort((a, b) => {
             return (a.value as number) - (b.value as number)
@@ -344,9 +357,11 @@ watch(
           .map((bucket, i, arr) => {
             const bucketValueAsNumber =
               typeof bucket.value === 'number' ? bucket.value : parseInt(String(bucket.value), 10)
+            // The final bucket ends at the inclusive maximum from the stats query.
+            const next = arr[i + 1]
             return {
               lower: bucketValueAsNumber,
-              upper: Math.max((arr[i + 1]?.value as any as number) - 1, bucketValueAsNumber),
+              upper: next ? Math.max(Number(next.value) - 1, bucketValueAsNumber) : end.value,
               ...bucket
             }
           })
@@ -355,6 +370,8 @@ watch(
       .catch(error => {
         console.error('[FilterDynamicRange] loadFacet error', error)
       })
+
+    if (isOutdated()) return
 
     loading.value = false
     loaded.value = true
@@ -370,6 +387,7 @@ watch(
     "valueAsRange": "range: <span class='number'>{lower} - {upper}</span>",
     "textReuseClusterSizeValueLabel": "cluster size: <span class='number'>{val}</span> passages per cluster",
     "textReuseClusterSizeValueAsRangeLabel": "cluster size: <span class='number'>{lower} - {upper}</span>",
+    "textReuseClusterLexicalOverlapValueLabel": "<span class='number'>{val}%</span> lexical overlap",
     "textReuseClusterLexicalOverlapValuePercentageLabel": "<span class='number'>{lower}% - {upper}%</span> lexical overlap",
     "textReuseClusterDayDeltaValueLabel": "<span class='number'>{val}</span> days",
     "textReuseClusterDayDeltaValueAsRangeLabel": "<span class='number'>{lower} - {upper}</span> days"

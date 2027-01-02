@@ -20,7 +20,7 @@
             @click="$router.push(getRouteWithSearchQuery({ name: 'search' }))"
             variant="outline-primary"
           >
-            {{ $t('actions.browseAll') }}
+            {{ $t('actions.searchMore') }}
           </b-button>
         </p>
         <article-item

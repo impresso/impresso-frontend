@@ -33,6 +33,7 @@ export default ({ mode }: { mode: string }) => {
     // String(env.VITE_MIDDLELAYER_API_PATH).replace(/\/+$/, ''),
     '/media/iiif/'
   ].join('')
+  const ApiAudioProxyPath = '^/media/audio/'
   const WebAppBaseUrl: string = env.VITE_APP_BASE_URL ?? '/'
   const WebAppHost: string = env.VITE_APP_HOST ?? 'http://localhost:5173'
   const WidgetBaseUrl: string = env.VITE_WIDGET_BASE_URL ?? '/widget/'
@@ -41,6 +42,7 @@ export default ({ mode }: { mode: string }) => {
   if (mode === 'development') {
     console.log('SocketIoProxyPath', SocketIoProxyPath)
     console.log('ApiIiifProxyPath', ApiIiifProxyPath)
+    console.log('ApiAudioProxyPath', ApiAudioProxyPath)
     console.log('DatalabContentProxyPath', DatalabContentProxyPath)
     console.log('AssetsProxyPath', AssetsProxyPath)
     console.log('WebAppBaseUrl', WebAppBaseUrl)
@@ -146,6 +148,12 @@ export default ({ mode }: { mode: string }) => {
           // not changing origin on localhost to allow iiif proxy get the address of the web app instead of the downstream service
           changeOrigin: true
           // !isLocalhost(env.VITE_MIDDLELAYER_API)
+        },
+        [ApiAudioProxyPath]: {
+          target: env.VITE_MIDDLELAYER_API,
+          ws: false,
+          secure: false,
+          changeOrigin: true
         }
       }
     },

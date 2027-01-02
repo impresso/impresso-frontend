@@ -7,29 +7,34 @@
       }}</RouterLink>
     </h3>
 
-    <RouterLink class="font-weight-bold text-decoration-underline small" :to="newspaperRoute">
-      {{ newspaperName }}
-    </RouterLink>
-
     <ItemSelector
-      v-if="item.newspaper"
-      :id="item.newspaper.id"
+      v-if="newspaperId"
+      hide-icon
+      class="font-weight-bold text-decoration-underline small"
+      :id="newspaperId"
+      :label="newspaperName"
       :item="{
         ...item.newspaper,
-        id: item.newspaper.id
+        id: newspaperId,
+        name: newspaperName
       }"
       type="newspaper"
     />
     <span class="small ml-2">
-      {{ $d(new Date(item.date), 'short') }} &ndash;
-      {{ $t('pp', { pages: item.pageNumbers.join(',') }, item.pageNumbers.length) }}
+      {{ $d(new Date(item.date), 'short') }}
+      <template v-if="item.pageNumbers.length">
+        &ndash; {{ $t('pp', { pages: item.pageNumbers.join(',') }, item.pageNumbers.length) }}
+      </template>
     </span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { useMediaSourceName } from '@/composables/useMediaSourceName'
+import { getShortArticleId } from '@/logic/ids'
+import { Routes } from '@/router/routes'
+import { CommonQueryParameters } from '@/router/util'
 import ItemSelector from '../ItemSelector.vue'
 
 export interface Props {
@@ -40,64 +45,27 @@ const props = withDefaults(defineProps<Props>(), {
   item: null
 })
 
-const newspaperName = computed(() => {
-  if (!props.item.newspaper) {
-    console.warn('No newspaper found for item', props.item)
-    return '-'
-  }
-  if (props.item.newspaper.name) {
-    return props.item.newspaper.name
-  }
-  if ((window as any).impressoNewspapers) {
-    const newspaper = (window as any).impressoNewspapers[props.item.newspaper.id]
-    if (newspaper) {
-      return newspaper.name
-    }
-  }
-  console.warn('No newspaper found in cache for item', props.item)
-  return '-'
-})
+// Some passages come without the newspaper id: take it from the content item id.
+const newspaperId = computed<string | undefined>(
+  () => props.item.newspaper?.id || props.item.article?.id?.match(/^([^-]+)/)?.[1]
+)
 
-const contentItemRoute = computed(() => {
-  const p = props.item.pageNumbers[0]
-  const articleId = props.item.article.id.match(/-([i0-9]+$)/)[1]
+const newspaperName = useMediaSourceName(newspaperId, () => props.item.newspaper?.name)
 
-  return {
-    name: 'issue-viewer',
-    params: {
-      issue_id: props.item.issue.id
-    },
-    query: {
-      p,
-      articleId,
-      text: 1
-    }
+const contentItemRoute = computed(() => ({
+  name: Routes.issuePage.children.viewer.name,
+  params: { issue_id: props.item.issue.id },
+  query: {
+    [CommonQueryParameters.ContentItemId]: getShortArticleId(props.item.article.id),
+    [CommonQueryParameters.PageNumber]: props.item.pageNumbers[0]
   }
-})
-
-const newspaperRoute = computed(() => {
-  // Temporary bug fix
-  // for instance, La Sentinelle doesn't have the newspaper id :)
-  const newspaperId = props.item.newspaper.id
-    ? props.item.newspaper.id
-    : props.item.article.id.match(/^([^-]+)/)[1]
-
-  if (!newspaperId) {
-    console.error('No newspaper id found for item', props.item)
-    return null
-  }
-  return {
-    name: 'newspaper',
-    params: {
-      newspaper_id: newspaperId
-    }
-  }
-})
+}))
 </script>
 <style>
 .bg-dark .TextReusePassageItemLabel h3,
 .bg-dark .TextReusePassageItemLabel span,
-.bg-dark .TextReusePassageItemLabel a {
+.bg-dark .TextReusePassageItemLabel a,
+.bg-dark .TextReusePassageItemLabel .ItemSelector {
   color: var(--clr-white);
 }
 </style>
