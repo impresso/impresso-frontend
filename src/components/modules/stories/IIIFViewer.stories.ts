@@ -53,6 +53,17 @@ export const Default: Story = {
   } as IIIFViewerProps
 }
 
+/** One line is marked. The page-sized region around it only has an outline. */
+export const HighlightedLine: Story = {
+  args: {
+    ...Default.args,
+    overlays: [
+      { id: 'page', regions: [{ id: 'region', coords: { x: 100, y: 100, w: 4000, h: 5600 } }] }
+    ],
+    highlight: { itemIdx: 0, coords: { x: 181, y: 2058, w: 3767, h: 80 } }
+  } as IIIFViewerProps
+}
+
 export const ForbiddenAccess: Story = {
   parameters: {
     msw: {

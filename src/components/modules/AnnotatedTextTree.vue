@@ -1,6 +1,13 @@
 <template>
   <template v-if="typeof node === 'string'">{{ node }}</template>
-  <component v-else :is="itemTag" :class="itemClasses" :data-id="node.entity.id" @click="onClick">
+  <component
+    v-else
+    :is="itemTag"
+    :class="itemClasses"
+    :data-id="node.entity.id"
+    v-bind="lineAttributes"
+    @click="onClick"
+  >
     <ItemSelector
       class="p-0"
       v-if="shouldShowItemSelector"
@@ -39,10 +46,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import type { getAnnotateTextTree } from '@/logic/articleAnnotations'
 import Icon from '../base/Icon.vue'
 import ItemSelector from './ItemSelector.vue'
+import { TranscriptLinesKey } from '@/composables/useTranscriptLines'
 
 defineOptions({ name: 'AnnotatedTextTree' })
 
@@ -73,6 +81,20 @@ const itemClasses = computed(() => {
   return kind
 })
 
+/** Only set if a parent links the lines of the transcript to the facsimile. */
+const transcriptLines = inject(TranscriptLinesKey, undefined)
+
+const lineAttributes = computed(() => {
+  const lineIndex = typeof props.node === 'string' ? undefined : props.node.entity.lineIndex
+  if (lineIndex === undefined || !transcriptLines?.hasCoordinates(lineIndex)) return {}
+  return {
+    'data-line': lineIndex,
+    // One tab stop for the whole transcript: the arrow keys move between lines.
+    tabindex: transcriptLines.tabStop.value === lineIndex ? 0 : -1,
+    'aria-current': transcriptLines.selected.value === lineIndex ? ('true' as const) : undefined
+  }
+})
+
 const itemLabel = computed(() => {
   if (typeof props.node === 'string') return props.node
   if (!Array.isArray(props.node?.children)) return ''
@@ -91,3 +113,22 @@ function childKey(child: TreeNode | string, i: string | number) {
   return `${kind}-${offset.start}-${offset.end}`
 }
 </script>
+
+<style>
+[data-line] {
+  cursor: pointer;
+  border-radius: 0.125rem;
+}
+
+[data-line]:hover {
+  background-color: rgba(255, 200, 0, 0.2);
+}
+
+[data-line][aria-current='true'] {
+  background-color: rgba(255, 200, 0, 0.45);
+}
+
+[data-line]:focus-visible {
+  outline: 2px solid var(--impresso-color-black, #000);
+}
+</style>

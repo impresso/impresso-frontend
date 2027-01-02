@@ -47,19 +47,20 @@
           <div class="col-sm-6 col-xl-7">
             <div :style="{ position: 'sticky', top: `${iiifViewerMarginTop}px` }">
               <IIIFViewer
+                ref="facsimileViewer"
                 class="bg-dark rounded-md shadow border"
                 openseadragonCssClass="overflow-hidden rounded-md"
                 :style="{ height: `${iiifViewerHeight}px` }"
                 :manifestUrls="iiifManifestUrls"
                 :overlays="computedIIIFViewerOverlays"
                 :fitBoundsToOverlayIdx="fitBoundsToOverlayIdx"
-                @clickOnOverlayRegion="
-                  ({ fitBoundsToOverlayIdx: idx }) => annotatedTextClickHandler(idx)
-                "
+                :highlight="highlight"
+                @clickOnOverlayRegion="overlayRegionClickHandler"
+                @clickOnImage="onFacsimileClick"
               />
             </div>
           </div>
-          <div class="col-sm-6 col-xl-4">
+          <div ref="transcriptRef" class="col-sm-6 col-xl-4" v-on="transcriptListeners">
             <div class="p-2">
               <h4 class="small-caps m-0">{{ $t('snippet') }}</h4>
               <p class="py-2" v-if="contentItem">{{ contentItem.text?.snippet }}</p>
@@ -76,7 +77,7 @@
                 class="IssueViewerText__region region text-serif py-2"
                 v-for="(region, i) in page.regions"
                 :key="region.idx"
-                @click="annotatedTextClickHandler([pageIdx, i])"
+                @click="annotatedTextClickHandler($event, [pageIdx, i])"
               >
                 <AnnotatedTextTree
                   class="text-serif"
@@ -128,6 +129,7 @@ import { contentItems as contentItemsService } from '@/services'
 import type { ContentItem as ContentItemType } from '@/models/generated/canonical/contentItem'
 import Article from '@/models/Article'
 import { useContentItemAccess } from '@/composables/useContentItemAccess'
+import { useTranscriptLines } from '@/composables/useTranscriptLines'
 import { getAnnotateTextTree } from '@/logic/articleAnnotations'
 import { getNamedEntitiesFromContentItem } from '@/logic/contentItemAnnotations'
 import type { AnnotationTreeChild } from '@/logic/articleAnnotations'
@@ -135,7 +137,7 @@ import type { AnnotationTreeChild } from '@/logic/articleAnnotations'
 import ContentItem from './lists/ContentItem.vue'
 import AnnotatedTextTree from './AnnotatedTextTree.vue'
 import AnnotatedText from './AnnotatedText.vue'
-import IIIFViewer, { type Overlay } from './IIIFViewer.vue'
+import IIIFViewer, { type ImagePoint, type Overlay } from './IIIFViewer.vue'
 import IIIFFragment from '../IIIFFragment.vue'
 import CollectionLinks from '../contentItem/CollectionLinks.vue'
 import ContentItemCopyText from '../contentItem/ContentItemCopyText.vue'
@@ -244,8 +246,27 @@ function getRegionChildren(region: AnnotationTreeChild) {
   return typeof region === 'string' ? [] : region.children
 }
 
-function annotatedTextClickHandler(idx: [number, number]) {
+const facsimileViewer = ref<InstanceType<typeof IIIFViewer> | null>(null)
+const transcriptRef = ref<HTMLElement | null>(null)
+
+// Lines are linked to the facsimile if their coordinates are known, otherwise only regions.
+const { highlight, transcriptListeners, onTranscriptClick, onFacsimileClick } = useTranscriptLines(
+  () => resolvedContentItem.value,
+  facsimileViewer,
+  transcriptRef
+)
+
+function annotatedTextClickHandler(event: MouseEvent, idx: [number, number]) {
+  if (onTranscriptClick(event)) return
   fitBoundsToOverlayIdx.value = idx
+}
+
+function overlayRegionClickHandler(payload: {
+  fitBoundsToOverlayIdx: [number, number]
+  point: ImagePoint
+}) {
+  if (onFacsimileClick(payload.point)) return
+  fitBoundsToOverlayIdx.value = payload.fitBoundsToOverlayIdx
 }
 
 function resize() {

@@ -1,5 +1,5 @@
 <template>
-  <div class="IIIFViewer" ref="viewerContainer">
+  <div class="IIIFViewer" :class="{ 'has-highlight': highlight }" ref="viewerContainer">
     <div v-if="loadError" class="forbidden-overlay" role="alert">
       <div class="error forbidden-message m-3 d-flex flex-column align-items-center gap-2">
         <template v-if="loadError.kind === 'auth'">
@@ -39,6 +39,7 @@ import { onMounted, onBeforeUnmount, ref, shallowRef, watch, computed, nextTick 
 import {
   createOpenSeadragon,
   Viewer,
+  getPointInImage,
   getAuthOptions,
   isAuthRequired
 } from '@/services/openseadragon'
@@ -59,6 +60,19 @@ export interface Overlay {
   }[]
 }
 
+export interface ImageHighlight {
+  /** Index of the image in `manifestUrls`. */
+  itemIdx: number
+  coords: OverlayCoords
+}
+
+/** A position in image pixel units. */
+export interface ImagePoint {
+  itemIdx: number
+  x: number
+  y: number
+}
+
 export interface IIIFViewerProps {
   manifestUrls: string[]
   // zoom in and set bounds using this index
@@ -68,6 +82,8 @@ export interface IIIFViewerProps {
   // number of overlays is equal to number of manifestUrls
   overlays?: Overlay[]
   openseadragonCssClass?: string
+  /** One extra box to mark on the image, such as a line of text. */
+  highlight?: ImageHighlight | null
 }
 
 const showOverlays = ref(true)
@@ -83,7 +99,7 @@ const props = withDefaults(defineProps<IIIFViewerProps>(), {
 })
 
 // define emits
-const emit = defineEmits(['clickOnOverlayRegion', 'ready'])
+const emit = defineEmits(['clickOnOverlayRegion', 'clickOnImage', 'ready'])
 
 const viewerContainer = ref<HTMLDivElement | null>(null)
 // shallowRef: avoid Vue deep-proxying the whole OpenSeadragon instance.
@@ -166,6 +182,10 @@ const addOverlays = () => {
       const overlayElement = document.createElement('div') as HTMLDivElement
       overlayElement.setAttribute('data-id', `${itemIdx}-${regionIdx}`)
       overlayElement.classList.add('overlay', 'rounded-sm')
+      const { x: width, y: height } = tiledImage.getContentSize()
+      if (region.coords.w * region.coords.h > (width * height) / 2) {
+        overlayElement.classList.add('large')
+      }
       if (!showOverlays.value) {
         overlayElement.classList.add('hidden')
       }
@@ -178,7 +198,8 @@ const addOverlays = () => {
         emit('clickOnOverlayRegion', {
           fitBoundsToOverlayIdx: [itemIdx, regionIdx],
           overlayId: overlay.id,
-          regionId: region.id
+          regionId: region.id,
+          point: { itemIdx, ...getPointInImage(v, tiledImage, e) }
         })
       })
       // Add the overlay element to the viewer.
@@ -189,6 +210,32 @@ const addOverlays = () => {
   if (currentOverlayIdx.value[0] > -1) {
     toggleOverlayActive(currentOverlayIdx.value, true)
   }
+  // clearOverlays() has removed the highlight as well.
+  highlightElement = null
+  updateHighlight()
+}
+
+/** A single element that moves: a page can have more than a thousand lines. */
+let highlightElement: HTMLDivElement | null = null
+
+const updateHighlight = () => {
+  const v = viewer.value
+  if (!v) return
+  const tiledImage = props.highlight ? v.world.getItemAt(props.highlight.itemIdx) : undefined
+  if (!props.highlight || !tiledImage) {
+    if (highlightElement) v.removeOverlay(highlightElement)
+    highlightElement = null
+    return
+  }
+  const { x, y, w, h } = props.highlight.coords
+  const viewportRect = tiledImage.imageToViewportRectangle(x, y, w, h)
+  if (highlightElement) {
+    v.updateOverlay(highlightElement, viewportRect)
+    return
+  }
+  highlightElement = document.createElement('div')
+  highlightElement.classList.add('highlight')
+  v.addOverlay(highlightElement, viewportRect)
 }
 
 const toggleOverlayActive = (idx: [number, number], active: boolean) => {
@@ -212,7 +259,7 @@ const toggleOverlayActive = (idx: [number, number], active: boolean) => {
 /* Zoom / navigation                                                  */
 /* ------------------------------------------------------------------ */
 
-const resetZoom = () => {
+const resetZoom = (itemIdx = props.fitBoundsToOverlayIdx[0]) => {
   const v = viewer.value
   if (!v) {
     console.debug('[IIIFViewer] resetZoom -> viewer not found')
@@ -226,8 +273,7 @@ const resetZoom = () => {
   }
   currentOverlayIdx.value = [-1, -1]
 
-  const overlayIdx = props.fitBoundsToOverlayIdx[0]
-  const tiledImage = v.world.getItemAt(overlayIdx >= 0 ? overlayIdx : 0)
+  const tiledImage = v.world.getItemAt(itemIdx >= 0 ? itemIdx : 0)
   if (!tiledImage) {
     console.warn('[IIIFViewer] resetZoom: Tiled image not found')
     return
@@ -367,6 +413,20 @@ const createViewer = () => {
     })
   })
 
+  // Clicks next to the regions, or anywhere if the regions are hidden.
+  v.addHandler('canvas-click', event => {
+    if (!event.quick) return
+    for (let itemIdx = 0; itemIdx < v.world.getItemCount(); itemIdx += 1) {
+      const tiledImage = v.world.getItemAt(itemIdx)
+      const { x: width, y: height } = tiledImage.getContentSize()
+      const { x, y } = tiledImage.viewerElementToImageCoordinates(event.position)
+      if (x >= 0 && y >= 0 && x <= width && y <= height) {
+        emit('clickOnImage', { itemIdx, x, y } satisfies ImagePoint)
+        return
+      }
+    }
+  })
+
   // Failure to open a tile source (all items failed), a single item, or an individual tile.
   v.addHandler('open-failed', onLoadFailure)
   v.addHandler('add-item-failed', onLoadFailure)
@@ -405,6 +465,14 @@ watch(
         fitBoundsToOverlay(idx)
       }
     }
+  }
+)
+
+watch(
+  () => props.highlight,
+  () => {
+    // While images are opening, addOverlays() adds the highlight.
+    if (!isOpening) updateHighlight()
   }
 )
 
@@ -496,6 +564,21 @@ defineExpose({
 .IIIFViewer .overlay.active {
   background-color: rgba(86, 204, 242, 0.5);
   border-color: rgba(86, 204, 242, 1);
+}
+/* A filled region would cover the text: a page-sized one always, any other next to a highlight. */
+.IIIFViewer .overlay.large:hover,
+.IIIFViewer .overlay.large.active,
+.IIIFViewer.has-highlight .overlay:hover,
+.IIIFViewer.has-highlight .overlay.active {
+  background-color: transparent;
+}
+.IIIFViewer .highlight {
+  background-color: rgba(255, 200, 0, 0.45);
+  outline: 2px solid rgb(230, 150, 0);
+  outline-offset: 2px;
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 .IIIFViewer .overlay.active.hidden,
 .IIIFViewer .overlay.hidden {
