@@ -204,3 +204,10 @@ export const TypeChangedWhileLoading: Story = {
     await expect(list.queryByText(/article/)).toBeNull()
   }
 }
+
+export const ComparisonTitle: Story = {
+  args: { title: 'Add a filter to B', initialType: 'month' },
+  play: async () => {
+    await waitFor(() => expect(screen.getByText('Add a filter to B')).toBeVisible())
+  }
+}

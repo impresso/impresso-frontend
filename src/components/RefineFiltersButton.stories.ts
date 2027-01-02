@@ -30,6 +30,9 @@ const meta = {
   parameters: {
     msw: {
       handlers: [
+        http.get('/api/search-facets/search/:type', ({ params }) =>
+          HttpResponse.json({ type: params.type, numBuckets: 0, buckets: [] })
+        ),
         http.get('/api/media-sources', ({ request }) =>
           find(mediaSources, new URL(request.url).searchParams.get('term'))
         ),
@@ -93,4 +96,47 @@ export const OpenedFromSuggestions: Story = {
     await waitFor(() => expect(options()).toHaveLength(2))
     await expect(field()).toHaveValue('express')
   }
+}
+
+export const EmptyComparison: Story = {
+  args: { comparisonSide: 'B', filters: [{ type: 'hasTextContents', q: 'true' }] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Add filter/i }))
+    await waitFor(() => expect(screen.getByText('Add a filter to B')).toBeVisible())
+    await expect(screen.getByRole('radio', { name: /Current results/ })).toBeDisabled()
+    await expect(screen.getByRole('radio', { name: /Entire corpus/ })).toBeChecked()
+  }
+}
+
+export const Comparison: Story = {
+  args: {
+    comparisonSide: 'A',
+    resultTypes: ['mediaSource', 'language'],
+    filters: [{ type: 'string', q: 'railway' }]
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Add filter/i }))
+    const current = await screen.findByRole('radio', { name: /Current results/ })
+    const all = screen.getByRole('radio', { name: /Entire corpus/ })
+    await expect(current).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: /language/i }))
+    await userEvent.click(all)
+    await expect(screen.queryByRole('button', { name: /language/i })).toBeNull()
+    await userEvent.type(screen.getByTestId('search-field'), 'express')
+    await userEvent.click(current)
+    await expect(screen.queryByTestId('search-field')).toBeNull()
+    await userEvent.click(all)
+    await expect(screen.getByTestId('search-field')).toHaveValue('express')
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Daily Express/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /add selected option/i }))
+    await expect(args.onFiltersChanged).toHaveBeenCalledWith([
+      ...args.filters!,
+      expect.objectContaining({ type: 'mediaSource' })
+    ])
+  }
+}
+
+export const ComparisonFromSuggestions: Story = {
+  ...OpenedFromSuggestions,
+  args: Comparison.args
 }
