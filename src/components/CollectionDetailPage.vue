@@ -333,7 +333,7 @@ import SearchQuery from '@/models/SearchQuery'
 import Timeline from '@/components/modules/Timeline.vue'
 import StackedBarsPanel from '@/components/modules/vis/StackedBarsPanel.vue'
 import { mapFilters } from '@/logic/queryParams'
-import { containsFilter, serializeFilters } from '@/logic/filters'
+import { containsFilter, inSidebarOrder, serializeFilters } from '@/logic/filters'
 import CollectionRecommendationsPanel from '@/components/modules/collections/CollectionRecommendationsPanel.vue'
 import Icon from '@/components/base/Icon.vue'
 import InfoButton from '@/components/base/InfoButton.vue'
@@ -406,17 +406,17 @@ export default defineComponent({
       TAB_RECOMMENDATIONS,
       timevalues: [],
       facets: [],
-      facetTypes: [
-        'newspaper',
-        'country',
-        'type',
+      facetTypes: inSidebarOrder([
         'language',
+        'newspaper',
+        'type',
+        'country',
+        'partner',
+        'copyright',
         'person',
         'location',
-        'topic',
-        'partner',
-        'copyright'
-      ],
+        'topic'
+      ]),
       isConfirmDeleteModalVisible: false,
       shareLinkCopied: false
     }) as IData,

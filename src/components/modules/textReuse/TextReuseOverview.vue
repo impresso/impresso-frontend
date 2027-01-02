@@ -13,6 +13,7 @@
 
 <script setup lang="ts">
 import type { Filter, FacetType } from '@/models'
+import { inSidebarOrder } from '@/logic/filters'
 import ListOfSearchFacetsStackedBars from '@/components/ListOfSearchFacetsStackedBars.vue'
 
 withDefaults(
@@ -28,14 +29,14 @@ withDefaults(
   }
 )
 
-const facetTypes: FacetType[] = [
+const facetTypes: FacetType[] = inSidebarOrder([
+  'language',
   'newspaper',
   'country',
-  'language',
   'person',
   'location',
-  'topic',
+  'nag',
   'organisation',
-  'nag'
-]
+  'topic'
+])
 </script>

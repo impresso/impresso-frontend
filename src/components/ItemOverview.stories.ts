@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { http, HttpResponse } from 'msw'
+import { expect } from 'storybook/test'
 import ItemOverview from './ItemOverview.vue'
 import type { ItemOverviewProps } from './ItemOverview.vue'
 import { MockMediaSources } from '.storybook/mockData/mediaSources'
@@ -70,6 +71,28 @@ export const Default: Story = {
     item: MockMediaSources[0],
     listFilters: [{ type: 'newspaper', q: MockMediaSources[0].id }]
   } as ItemOverviewProps
+}
+
+/** The facets are in the same order as in the search sidebar. */
+export const FacetOrder: Story = {
+  args: Default.args,
+  play: async ({ canvas }) => {
+    const labels = await canvas.findAllByText(
+      /^(language|mediaSource|type|person|location|nag|organisation|topic)$/,
+      {},
+      { timeout: 5000 }
+    )
+    await expect(labels.map(label => label.textContent)).toEqual([
+      'language',
+      'mediaSource',
+      'type',
+      'person',
+      'location',
+      'nag',
+      'organisation',
+      'topic'
+    ])
+  }
 }
 
 export const CollectionFacets: Story = {
