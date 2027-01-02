@@ -16,7 +16,9 @@ import {
   PlanResearcher,
   SpecialMembershipRequestsEnabledGroup
 } from '@/constants'
+import { useUserPlanRequest } from '@/composables/useUserPlanRequest'
 import { useFeaturesStore } from '@/stores/features'
+import { useJobsStore } from '@/stores/jobs'
 import { removeCookie, setCookie } from '@/util/cookies'
 import { TermsOfUse } from '@/services/types'
 import { decodeJwt } from '@/util/auth'
@@ -128,6 +130,9 @@ export const useUserStore = defineStore('user', {
           this.acceptTermsDate = null
           this.acceptTermsDateOnLocalStorage = null
           this.termsOfUseChecked = false
+          // the next user may have another plan and other tasks
+          this.hasPendingChangePlanRequest = false
+          useJobsStore().$reset()
           // restore the global feature flags, dropping group-based overrides
           useFeaturesStore().setFeatures(
             (window as unknown as ImpressoGlobalMetadata).impressoFeatures
@@ -175,6 +180,9 @@ export const useUserStore = defineStore('user', {
       console.info('[store/user] Authentication response:', Object.keys(authResult))
       this.setBitmap(bitmap)
 
+      const { isPending, fetchPlanRequest } = useUserPlanRequest()
+      const planRequestLoaded = fetchPlanRequest()
+
       const termsOfuse: TermsOfUse | null = await termsOfUseService
         .find()
         .then((data: TermsOfUse) => {
@@ -214,6 +222,11 @@ export const useUserStore = defineStore('user', {
       // const expiredDate = new Date(authentication?.payload?.exp * 1000)
       // document.cookie =
       //   'feathers-jwt=' + accessToken + '; expires=' + expiredDate.toUTCString() + '; path=/'
+      // Known before the user data are set: otherwise a user who is waiting for
+      // a plan would be asked to select one.
+      await planRequestLoaded
+      this.setPendingChangePlanRequest(isPending.value)
+
       const user = await this.refreshUser()
       return user
     },
