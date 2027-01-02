@@ -435,7 +435,7 @@ export const PageDetails: Story = {
   }
 }
 
-/** An almanac without a type, with unknown rights and a provider with a long name. */
+/** A full page of an almanac, with unknown rights and a provider with a long name. */
 export const PageDetailsWithGaps: Story = {
   args: {
     ...PageDetails.args,
@@ -462,7 +462,7 @@ export const PageDetailsWithGaps: Story = {
     }
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvasElement).not.toHaveTextContent('No type provided')
+    await expect(canvasElement).toHaveTextContent('full page (not segmented)')
     await expect(canvasElement).toHaveTextContent('Rights unknown')
     // the abbreviation is only in the tooltip
     const provider = canvas.getByText('Cantonal and University Library of Lausanne')

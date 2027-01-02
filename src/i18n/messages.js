@@ -77,7 +77,8 @@ export default {
         chapter: 'chapter',
         dsc: 'radio documentary',
         ent: 'radio interview',
-        'no-type': 'No type provided'
+        // the titles without article segmentation have one item per page (#1767)
+        'no-type': 'full page (not segmented)'
       },
       sourceType: {
         newspaper: 'newspaper',

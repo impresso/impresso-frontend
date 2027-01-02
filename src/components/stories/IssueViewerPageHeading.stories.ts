@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
 import IssueViewerPageHeading, {
   IssueViewerPageHeadingProps
 } from '@/components/IssueViewerPageHeading.vue'
@@ -76,5 +77,19 @@ export const WithArticle: Story = {
       countPages: 6,
       date: new Date()
     }
+  }
+}
+
+/** Newspapers without article segmentation have one content item per page. */
+export const WithFullPage: Story = {
+  args: {
+    ...WithArticle.args,
+    article: {
+      title: 'Zaldoteatonn',
+      type: 'no-type'
+    }
+  } as IssueViewerPageHeadingProps,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('full page (not segmented)')).toBeVisible()
   }
 }

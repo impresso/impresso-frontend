@@ -34,9 +34,7 @@
       </div>
     </div>
     <div class="article-meta">
-      <span v-if="showType && !showMeta && item.type !== 'no-type'">{{
-        $t(`buckets.type.${item.type}`)
-      }}</span>
+      <span v-if="showType && !showMeta">{{ $t(`buckets.type.${item.type}`) }}</span>
       <span v-if="showPages && !showMeta"> – {{ pages }} </span>
     </div>
     <div

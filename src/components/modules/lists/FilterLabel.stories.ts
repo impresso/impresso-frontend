@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect } from 'storybook/test'
 import { vueRouter } from 'storybook-vue3-router'
 import type { Entity, FilterWithItems } from '@/models'
 import FilterLabel from './FilterLabel.vue'
@@ -153,4 +154,20 @@ export const ExcludedPurposeFilter: Story = {
       items: [{ id: 'advertising', label: 'Advertising' }]
     }
   } as FilterAsLabelProps
+}
+
+/** Newspapers without article segmentation have one content item per page. */
+export const FullPageFilter: Story = {
+  args: {
+    filter: {
+      context: 'include',
+      op: 'OR',
+      type: 'type',
+      q: ['no-type'],
+      items: [{ id: 'no-type' }]
+    }
+  } as FilterAsLabelProps,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('full page (not segmented)')).toBeVisible()
+  }
 }
