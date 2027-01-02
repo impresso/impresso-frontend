@@ -331,7 +331,8 @@ const filterType = computed(() => {
     persons: 'person',
     locations: 'location',
     organisations: 'organisation',
-    newsagencies: 'nag'
+    newsagencies: 'nag',
+    newspaper: 'mediaSource' // deprecated alias, not supported by the search services
   }
   const type = monitorType.value ?? ''
   return typeAliases[type] ?? type

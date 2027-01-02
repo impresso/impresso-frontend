@@ -84,6 +84,21 @@ describe('SelectionMonitor search actions', () => {
     }
   )
 
+  it('counts only the items of a newspaper and adds it to the search as a media source', async () => {
+    useSelectionMonitorStore().show({ type: 'newspaper', item: { id: 'IMP' } })
+    const wrapper = mount(SelectionMonitor, { props: { filters: [current] }, global })
+    const mediaSource = expect.objectContaining({ type: 'mediaSource', q: ['IMP'] })
+
+    const timeline = wrapper.getComponent({ name: 'SearchFacetTimeline' })
+    expect(timeline.props('filters')).toEqual([mediaSource])
+
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'actions.addToCurrentFilters')!
+      .trigger('click')
+    expect(wrapper.emitted('change')?.[0]?.[0]).toEqual([current, mediaSource])
+  })
+
   it('links a provider to its page and closes when the link is followed', async () => {
     const store = useSelectionMonitorStore()
     store.show({ type: 'partner', item: { id: 'BNL' } })
